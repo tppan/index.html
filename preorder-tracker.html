@@ -691,15 +691,59 @@ body.nav-hidden .header{transform:translateY(-100%)}
 .ticket{
   background:var(--surface);border-radius:14px;
   display:flex;align-items:stretch;position:relative;min-height:130px;
+  /* 只在最右邊「入場副券」左緣挖小缺口 */
   -webkit-mask:
-    radial-gradient(circle 8px at calc(100% - 64px) 0, transparent 8px, #000 8px) no-repeat,
-    radial-gradient(circle 8px at calc(100% - 64px) 100%, transparent 8px, #000 8px) no-repeat;
+    radial-gradient(circle 5px at calc(100% - 30px) 0, transparent 5px, #000 5px) no-repeat,
+    radial-gradient(circle 5px at calc(100% - 30px) 100%, transparent 5px, #000 5px) no-repeat;
   -webkit-mask-composite:source-in;
   mask:
-    radial-gradient(circle 8px at calc(100% - 64px) 0, transparent 8px, #000 8px) no-repeat,
-    radial-gradient(circle 8px at calc(100% - 64px) 100%, transparent 8px, #000 8px) no-repeat;
+    radial-gradient(circle 5px at calc(100% - 30px) 0, transparent 5px, #000 5px) no-repeat,
+    radial-gradient(circle 5px at calc(100% - 30px) 100%, transparent 5px, #000 5px) no-repeat;
   mask-composite:intersect;
 }
+/* 已入場（副券撕掉）：右緣鋸齒 */
+.ticket.admitted{
+  -webkit-mask:
+    linear-gradient(#000,#000) 0 0/calc(100% - 5px) 100% no-repeat,
+    conic-gradient(from 235deg at 100% 50%, #000 70deg, transparent 0) 100% 0/5px 8px repeat-y;
+  -webkit-mask-composite:source-over;
+  mask:
+    linear-gradient(#000,#000) 0 0/calc(100% - 5px) 100% no-repeat,
+    conic-gradient(from 235deg at 100% 50%, #000 70deg, transparent 0) 100% 0/5px 8px repeat-y;
+  mask-composite:add;
+}
+/* 入場副券 */
+.ticket-tab{
+  width:30px;flex-shrink:0;position:relative;background:#FFF4F6;
+  border-radius:0 14px 14px 0;touch-action:none;cursor:grab;
+  -webkit-user-select:none;user-select:none;
+  transition:width .38s cubic-bezier(.3,.8,.3,1);
+}
+.ticket-tab.locked{cursor:default}
+.ticket-tab .tab-dash{position:absolute;left:-.5px;top:7px;bottom:7px;width:1px;
+  background-image:repeating-linear-gradient(to bottom,#e0a2b0 0,#e0a2b0 3px,transparent 3px,transparent 6px)}
+.ticket-tab .tab-txt{position:absolute;left:0;right:0;top:12px;bottom:34px;display:flex;align-items:center;justify-content:center;
+  writing-mode:vertical-rl;font-family:var(--mono);font-weight:900;font-size:9.5px;letter-spacing:.22em;color:#D9536F}
+.ticket-tab.locked .tab-txt{opacity:.55}
+.ticket-tab .tab-bar{position:absolute;left:8px;right:8px;bottom:12px;height:16px;
+  background:repeating-linear-gradient(to right,#c9a0aa 0,#c9a0aa 1px,transparent 1px,transparent 3px,#c9a0aa 3px,#c9a0aa 5px,transparent 5px,transparent 6px)}
+.ticket-tab.fly{position:absolute;z-index:6;pointer-events:none;border-radius:0 14px 14px 0;
+  transition:transform .55s cubic-bezier(.5,0,.9,.6),opacity .55s}
+@media (prefers-color-scheme: dark){ .ticket-tab{background:#3a2028} }
+.stub-cd.admitted{font-size:8px;color:#D9536F;font-weight:900;letter-spacing:.1em}
+.badge-admitted{background:#FCE4EA;color:#D9536F;font-weight:800}
+.cv-adm-act{color:#3583CB;font-weight:700;font-size:12px;cursor:pointer;margin-left:8px;text-decoration:underline}
+/* 首頁：演出後問有沒有去 */
+.home-ask{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px;display:flex;gap:12px;align-items:center;margin-bottom:22px;box-shadow:0 2px 10px rgba(0,0,0,0.04)}
+.home-ask-cv{width:52px;height:52px;border-radius:10px;flex-shrink:0;overflow:hidden;position:relative;
+  background:linear-gradient(160deg,#3583CB 25%,#F7CAE1 100%);display:flex;align-items:center;justify-content:center;font-size:20px}
+.home-ask-cv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.home-ask-t{flex:1;min-width:0;font-size:13.5px;font-weight:700;line-height:1.4;color:var(--text)}
+.home-ask-t small{display:block;font-weight:500;color:var(--text3);font-size:11px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.home-ask-b{display:flex;flex-direction:column;gap:6px;flex-shrink:0}
+.home-ask-b button{border:none;border-radius:16px;padding:6px 14px;font-size:12px;font-weight:800;font-family:var(--sans);cursor:pointer}
+.home-ask-b .y{background:#D9536F;color:#fff}
+.home-ask-b .n{background:var(--surface2);color:var(--text3)}
 .ticket-cover-box{
   width:104px;flex-shrink:0;align-self:stretch;position:relative;overflow:hidden;
   border-radius:14px 0 0 14px;
@@ -1232,6 +1276,7 @@ if (location.hash && location.hash.indexOf('access_token') !== -1) {
 <div id="homePage" style="display:none;background:var(--bg);min-height:100vh">
   <div style="max-width:680px;margin:0 auto;padding:58px 16px 8px">
     <div id="homeRecap"></div>
+    <div id="homeAsk"></div>
     <div class="home-section">
       <div class="home-section-head">
         <span class="home-section-title">🎤 即將來臨</span>
@@ -2517,6 +2562,7 @@ function onFabClick() {
 // ── 首頁 Render ─────────────────────────────────────────────
 function renderHome() {
   try { renderHomeRecap(); } catch(e) {}
+  try { renderHomeAsk(); } catch(e) {}
   var fab = document.getElementById('fabBtn');
   if (fab) fab.style.display = (currentTab==='home') ? 'none' : 'flex';
 
@@ -2788,8 +2834,12 @@ function renderConcerts() {
         cdHtml = '<div class="stub-cd"><span class="cd-label">倒數 </span>'+cd.diff+'<span class="cd-label"> 天</span></div>';
       }
     }
+    var _adm = c.attended === true;
+    var _cdt = c.date ? rcDate(c.date) : null;
+    var _canTear = !!(_cdt && _cdt <= _t0);
+    if (_adm) cdHtml = '<div class="stub-cd admitted">ADMITTED</div>';
     return divider + '<div class="ticket-wrap" onclick="openConcertView('+c.id+')">'+
-      '<div class="ticket">'+
+      '<div class="ticket'+(_adm?' admitted':'')+'">'+
         coverHtml+
         '<div class="ticket-mid">'+
           '<div class="ticket-name">'+c.name+'</div>'+
@@ -2801,11 +2851,11 @@ function renderConcerts() {
           '<div class="ticket-statusbar" style="background:'+({unpurchased:'#FFE04B',pickup:'#3583CB',picked:'#FFB9C3'}[c.status||'unpurchased']||'#FFE04B')+'"></div>'+
         '</div>'+
         '<div class="ticket-stub">'+
-          '<div class="stub-dash-line"></div>'+
           (dStr?'<div class="stub-date"><div class="stub-date-inner"><div class="stub-year">'+yearStr+'</div><div class="stub-md"><span class="m">'+mStr+'</span><span class="slash">/</span><span class="d">'+dStr+'</span></div><div class="stub-dt'+(cd.passed?' passed':(cd.soon?' soon':''))+'"><span class="stub-wd">'+wdStr+'</span>'+(c.showTime?'<span class="stub-time">'+c.showTime+'</span>':'')+'</div></div></div>':'') +
           '<div class="stub-divider"></div>'+
           cdHtml +
         '</div>'+
+        (_adm ? '' : ticketTabHtml(c.id, _canTear))+
       '</div>'+
     '</div>';
   }).join('');
@@ -3010,6 +3060,7 @@ function openConcertView(id) {
   var _live = isLiveType(c.type);
   bodyHtml += '<div class="cv-card"><div class="cv-card-title">票券資訊</div><div class="cv-grid">';
   bodyHtml += cvRow('狀態', '<span class="badge '+info[1]+'">'+info[0]+'</span>');
+  bodyHtml += cvRow('入場', admitRowHtml(c));
   bodyHtml += cvRow('票價', c.price ? fmtMoney(c.price, c.currency) : '—');
   if (c.shipFee) bodyHtml += cvRow('寄送費', fmtMoney(c.shipFee, c.currency));
   if (_live) {
@@ -4049,6 +4100,7 @@ function syncConcertFrom(cb) {
     concertData = merged;
     concertNextId = concertData.reduce(function(m,d){ return Math.max(m,d.id||0); },0)+1;
     saveConcertLocal();
+    try { migrateAttended(); } catch(e) {}
     if (cb) cb();
     // 有 base64 封面但還沒上傳的，自動補上傳
     setTimeout(autoUploadPendingCovers, 500);
@@ -4846,6 +4898,7 @@ var PTR_THRESHOLD = 70;
 
 document.addEventListener('touchstart', function(e) {
   if (document.getElementById('photoViewer').classList.contains('show')) { ptrActive = false; return; }
+  if (e.target && e.target.closest && e.target.closest('.ticket-tab')) { ptrActive = false; return; }
   if (window.scrollY === 0) {
     ptrStartY = e.touches[0].clientY;
     ptrActive = true;
@@ -5543,6 +5596,8 @@ function rcBg(){
   catch(e){ return '#FEF9E5'; }
 }
 function rcHasTicket(c){ return c.status==='picked' || c.status==='pickup'; }
+// 有去：撕過副券（attended=true）；還沒標記的舊資料，已取票/待取票視為有去；標「沒去」就不算
+function rcAttended(c){ return c.attended === true || (c.attended === undefined && rcHasTicket(c)); }
 
 // 從場館名稱推城市（抓不到就用場館本身）
 var RC_CITY = [
@@ -5573,7 +5628,7 @@ function rcYears(){
   ys[rcDefaultYear()] = 1;
   concertData.forEach(function(c){
     var d = rcDate(c.date);
-    if (d && d <= today && (rcHasTicket(c) || (c.photos && c.photos.length))) ys[d.getFullYear()] = 1;
+    if (d && d <= today && rcAttended(c)) ys[d.getFullYear()] = 1;
   });
   data.forEach(function(d){ var y = rcYearOf(d.date); if (y) ys[y] = 1; });
   return Object.keys(ys).map(Number).sort(function(a,b){ return b-a; });
@@ -5587,12 +5642,10 @@ function rcCollect(y){
     var d = rcDate(c.date);
     if (!d || d.getFullYear() !== y) return;
     var has = rcHasTicket(c);
-    var photos = c.photos && c.photos.length;
     if (has) { rcAddSum(r.ticketSums, c.currency, c.price); rcAddSum(r.ticketSums, c.currency, c.shipFee); }
     if (d > today) { if (has) r.upcoming.push(c); return; }
-    if (isLiveType(c.type)) { if (has) r.online.push(c); return; }
-    // 現場：已購票/待取票，或沒標狀態但有上傳照片（免費活動）
-    if (has || photos) r.shows.push(c);
+    if (!rcAttended(c)) return;
+    if (isLiveType(c.type)) r.online.push(c); else r.shows.push(c);
   });
   r.shows.sort(function(a,b){ return (a.date||'').localeCompare(b.date||'') || (a.showTime||'').localeCompare(b.showTime||''); });
   r.shows.forEach(function(c){
@@ -5648,7 +5701,7 @@ function rcTicketHtml(c, no){
   var pin = '<svg class="ticket-pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" fill="currentColor"/><circle cx="12" cy="9" r="2.5" fill="#fff"/></svg>';
   var seatIc = '<svg class="ticket-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="8" rx="1.5" fill="currentColor"/><rect x="5.5" y="12.5" width="13" height="2.6" rx="1.3" fill="currentColor"/><path d="M7 15v5M17 15v5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
   return '<div class="ticket-wrap" onclick="openConcertView('+c.id+')">'+
-    '<div class="ticket">'+
+    '<div class="ticket admitted">'+
       coverHtml+
       '<div class="ticket-mid">'+
         '<div class="ticket-name">'+escHtml(c.name)+'</div>'+
@@ -5660,7 +5713,6 @@ function rcTicketHtml(c, no){
         '<div class="ticket-statusbar" style="background:#FFB9C3"></div>'+
       '</div>'+
       '<div class="ticket-stub">'+
-        '<div class="stub-dash-line"></div>'+
         '<div class="stub-date"><div class="stub-date-inner"><div class="stub-year">'+dp[0]+'</div>'+
           '<div class="stub-md"><span class="m">'+(+dp[1])+'</span><span class="slash">/</span><span class="d">'+(+dp[2])+'</span></div>'+
           '<div class="stub-dt"><span class="stub-wd">'+wd+'</span>'+(c.showTime?'<span class="stub-time">'+c.showTime+'</span>':'')+'</div>'+
@@ -5826,6 +5878,135 @@ function renderHomeRecap(){
 }
 
 attachSwipeBack(document.getElementById('recapView'), function(){ closeRecap(); });
+
+// ── 有去過：撕入場副券 ─────────────────────────────────────────
+function ticketTabHtml(id, canTear){
+  return '<div class="ticket-tab'+(canTear?'':' locked')+'" data-id="'+id+'" data-ok="'+(canTear?'1':'0')+'" onclick="event.stopPropagation()">'+
+    '<div class="tab-dash"></div><div class="tab-txt">ADMIT ONE</div><div class="tab-bar"></div></div>';
+}
+
+// 舊資料：演出日已過、已取票/待取票、還沒標記過的 → 視為有去（只補一次，之後以使用者標記為準）
+function migrateAttended(){
+  var today = rcToday(), changed = false;
+  concertData.forEach(function(c){
+    if (c.attended !== undefined) return;
+    var d = rcDate(c.date);
+    if (d && d < today && rcHasTicket(c)) { c.attended = true; changed = true; }
+  });
+  if (changed) { saveConcertLocal(); syncConcertTo(); }
+  return changed;
+}
+
+function setAttended(id, val, silent){
+  var c = concertData.find(function(x){ return x.id === id; });
+  if (!c) return;
+  c.attended = val;
+  saveConcertLocal();
+  syncConcertTo();
+  if (silent) return;
+  if (currentTab === 'concert' && viewConcertId == null) { var sy = window.scrollY; renderConcerts(); window.scrollTo(0, sy); }
+  if (currentTab === 'home') renderHome();
+}
+
+// 詳情頁「入場」欄
+function admitRowHtml(c){
+  var d = rcDate(c.date), today = rcToday();
+  if (c.attended === true)
+    return '<span class="badge badge-admitted">已入場</span><span class="cv-adm-act" onclick="setAttendedFromView('+c.id+',false)">復原</span>';
+  if (d && d <= today)
+    return '<span style="color:var(--text3)">未入場</span><span class="cv-adm-act" onclick="setAttendedFromView('+c.id+',true)">標記有去</span>';
+  return '<span style="color:var(--text3)">演出後可撕票入場</span>';
+}
+function setAttendedFromView(id, val){
+  setAttended(id, val, true);
+  var cv = document.getElementById('concertView'), st = cv.scrollTop;
+  openConcertView(id);
+  cv.scrollTop = st;
+  if (currentTab === 'concert') renderConcerts();
+  showToast(val ? '已入場 ✓' : '已改回未入場');
+}
+
+// 拖曳副券（列表上）
+var _tear = null;
+document.addEventListener('pointerdown', function(e){
+  var tab = e.target && e.target.closest && e.target.closest('.ticket-tab');
+  if (!tab || tab.classList.contains('fly')) return;
+  if (tab.getAttribute('data-ok') !== '1') { _tear = { tab:tab, locked:true }; return; }
+  _tear = { tab:tab, y:e.clientY, dy:0 };
+  tab.style.transition = 'none';
+  try { tab.setPointerCapture(e.pointerId); } catch(_){}
+});
+document.addEventListener('pointermove', function(e){
+  if (!_tear || _tear.locked) return;
+  var dy = Math.max(0, e.clientY - _tear.y); _tear.dy = dy;
+  var d = Math.min(dy, 140);
+  _tear.tab.style.transformOrigin = '0 0';
+  _tear.tab.style.transform = 'translateY('+(d*0.55)+'px) rotate('+(d*0.12)+'deg)';
+});
+function _tearEnd(){
+  if (!_tear) return;
+  var t = _tear; _tear = null;
+  if (t.locked) { showToast('演出當天之後就可以撕票入場'); return; }
+  t.tab.style.transition = '';
+  if (t.dy > 60) tearTicket(t.tab);
+  else { t.tab.style.transform = ''; if (t.dy < 6) showToast('把副券往下拉，就能撕票入場'); }
+}
+document.addEventListener('pointerup', _tearEnd);
+document.addEventListener('pointercancel', _tearEnd);
+
+function tearTicket(tab){
+  var id = +tab.getAttribute('data-id');
+  var wrap = tab.closest('.ticket-wrap'), tk = tab.closest('.ticket');
+  var r = tab.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
+  // 撕下來的副券複製一份飛走；原位收合，票根往右推滿
+  var fly = tab.cloneNode(true);
+  fly.classList.add('fly');
+  fly.style.cssText = 'left:'+(r.left-wr.left)+'px;top:'+(r.top-wr.top)+'px;height:'+r.height+'px;transform-origin:0 0;transform:'+tab.style.transform;
+  wrap.appendChild(fly);
+  tab.style.transform = ''; tab.style.visibility = 'hidden';
+  tk.classList.add('admitted');
+  var cd = tk.querySelector('.stub-cd');
+  if (cd) cd.outerHTML = '<div class="stub-cd admitted">ADMITTED</div>';
+  requestAnimationFrame(function(){ requestAnimationFrame(function(){
+    tab.style.width = '0px';
+    fly.style.transform = 'translate(30px,220px) rotate(38deg)';
+    fly.style.opacity = '0';
+  }); });
+  setTimeout(function(){ if (tab.parentNode) tab.parentNode.removeChild(tab); if (fly.parentNode) fly.parentNode.removeChild(fly); }, 700);
+  if (navigator.vibrate) navigator.vibrate([10,30,14]);
+  setAttended(id, true, true);
+}
+
+// 首頁：演出結束一週內、還沒標記的場次，問有沒有去
+function renderHomeAsk(){
+  var el = document.getElementById('homeAsk');
+  if (!el) return;
+  var today = rcToday(), wk = new Date(today); wk.setDate(wk.getDate() - 7);
+  var list = concertData.filter(function(c){
+    if (c.attended !== undefined) return false;
+    var d = rcDate(c.date);
+    return d && d < today && d >= wk;
+  }).sort(function(a,b){ return (b.date||'').localeCompare(a.date||''); });
+  if (!list.length) { el.innerHTML = ''; return; }
+  var c = list[0];
+  var diff = Math.round((today - rcDate(c.date)) / 86400000);
+  var when = diff === 1 ? '昨天' : (diff === 2 ? '前天' : (+c.date.slice(5,7))+'/'+(+c.date.slice(8,10)));
+  var who = c.artist ? String(c.artist).split(/[、,，]/)[0].trim() : c.name;
+  el.innerHTML = '<div class="home-ask">'+
+    '<div class="home-ask-cv">🎵'+(c.cover ? '<img id="homeAskCv" alt="" style="display:none" onload="this.style.display=\'block\'" onerror="this.remove()"'+(c.cover.indexOf('onedrive:')===0?'':' src="'+c.cover+'"')+'>' : '')+'</div>'+
+    '<div class="home-ask-t">'+when+(diff>2?' ':'')+'的 '+escHtml(who)+' 你有去嗎？<small>'+fmt(c.date)+(c.venue?' '+escHtml(c.venue):'')+'</small></div>'+
+    '<div class="home-ask-b"><button class="y" onclick="homeAskAnswer('+c.id+',true)">有去</button><button class="n" onclick="homeAskAnswer('+c.id+',false)">沒去</button></div>'+
+  '</div>';
+  if (c.cover && c.cover.indexOf('onedrive:') === 0) {
+    poolResolve(c.cover, function(url){ var im = document.getElementById('homeAskCv'); if (im && url) im.src = url; }, resolveThumb);
+  }
+}
+function homeAskAnswer(id, yes){
+  setAttended(id, yes, true);
+  renderHome();
+  showToast(yes ? '已入場 ✓ 已記到年度回顧' : '好，這場不列入回顧');
+}
+
 </script>
 </body>
 </html>
