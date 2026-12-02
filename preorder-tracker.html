@@ -1015,6 +1015,106 @@ body.cv-open .tabbar{display:none!important}
 #fxToast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
 
+/* ── 年度回顧 ── */
+/* 首頁入口卡片 */
+.home-recap{
+  position:relative;overflow:hidden;border-radius:16px;
+  padding:18px 18px 16px;margin-bottom:24px;cursor:pointer;color:#fff;
+  background:linear-gradient(135deg,#3583CB 0%,#5aa0e0 55%,#FFB9C3 100%);
+  box-shadow:0 4px 14px rgba(53,131,203,0.25);
+}
+.home-recap:active{transform:scale(0.99)}
+.home-recap-k{font-size:10.5px;letter-spacing:.22em;font-weight:700;opacity:.9}
+.home-recap-y{font-family:var(--mono);font-weight:900;font-size:42px;line-height:1.05;margin-top:4px;letter-spacing:-.01em}
+.home-recap-t{font-size:14px;font-weight:700;margin-top:2px}
+.home-recap-s{font-size:12px;margin-top:10px;opacity:.95}
+.home-recap-go{
+  position:absolute;right:16px;top:16px;
+  background:#fff;color:#3583CB;font-size:12px;font-weight:800;
+  padding:6px 14px;border-radius:20px;letter-spacing:.02em;
+}
+
+/* 回顧頁（全螢幕，疊在詳情頁下方：點票根可開演唱會詳情，返回回到回顧） */
+.recap-view{position:fixed;inset:0;z-index:69;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--bg);display:none}
+.recap-view.show{display:block}
+.rc-sb{position:fixed;top:0;left:0;right:0;height:8px;background:var(--bg);z-index:71;pointer-events:none}
+body.recap-open{min-height:0}
+body.recap-open .sb-fill,
+body.recap-open .tabbar,
+body.recap-open #fabBtn,
+body.recap-open .page-wrap,
+body.recap-open #homePage,
+body.recap-open #concertPage{display:none!important}
+.recap-inner{max-width:680px;margin:0 auto;padding:62px 16px calc(env(safe-area-inset-bottom,0px) + 40px)}
+
+.rc-hero{text-align:center;padding:4px 0 10px}
+.rc-kicker{font-size:11px;letter-spacing:.26em;color:var(--text3);font-weight:700}
+.rc-year{font-family:var(--mono);font-weight:900;font-size:78px;line-height:1;color:var(--accent);letter-spacing:-.02em;margin:8px 0 6px}
+.rc-sub{font-size:14px;color:var(--text2);font-weight:600}
+.rc-asof{font-size:11.5px;color:var(--text3);margin-top:4px}
+.rc-years{display:flex;gap:6px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.rc-ychip{
+  padding:5px 14px;border-radius:20px;border:1px solid var(--border2);
+  background:var(--surface);font-family:var(--mono);font-weight:800;font-size:12px;
+  color:var(--text2);cursor:pointer;
+}
+.rc-ychip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+
+.rc-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:16px;
+  padding:18px 16px;margin-top:14px;box-shadow:0 1px 8px rgba(0,0,0,0.05);
+}
+.rc-title{font-size:11px;font-weight:800;letter-spacing:.16em;color:var(--accent);margin-bottom:14px}
+.rc-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rc-num{background:var(--bg);border-radius:12px;padding:14px 12px 12px}
+.rc-num .v{font-family:var(--mono);font-weight:900;font-size:34px;line-height:1;color:var(--text)}
+.rc-num .v small{font-size:13px;font-weight:700;color:var(--text3);margin-left:3px}
+.rc-num .l{font-size:11.5px;color:var(--text3);margin-top:7px;font-weight:600}
+.rc-num.blue{background:#E8F1FA}
+.rc-num.blue .v{color:#3583CB}
+.rc-num.pink{background:#FFEEF1}
+.rc-num.pink .v{color:#D9667E}
+@media (prefers-color-scheme: dark){
+  .rc-num.blue{background:#0e2030}
+  .rc-num.pink{background:#300e20}
+}
+.rc-money{margin-top:14px;padding-top:12px;border-top:1px dashed var(--border)}
+.rc-money-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;font-size:12.5px;line-height:1.5;margin-bottom:6px}
+.rc-money-row .k{color:var(--text3);flex-shrink:0;padding-top:2px}
+.rc-money-row .v{display:flex;flex-direction:column;align-items:flex-end}
+.rc-money-row .v span{font-family:var(--mono);font-weight:900;font-size:16px;color:var(--accent);line-height:1.3}
+.rc-tip{margin-top:12px;font-size:12.5px;color:var(--text2);background:var(--bg);border-radius:10px;padding:9px 12px;line-height:1.55}
+.rc-tip b{color:var(--accent);font-family:var(--mono)}
+
+.rc-rank-row{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.rc-rank-row:last-child{margin-bottom:0}
+.rc-rank-no{font-family:var(--mono);font-weight:900;font-size:15px;color:var(--text3);width:18px;text-align:center;flex-shrink:0}
+.rc-rank-row.top .rc-rank-no{color:var(--accent)}
+.rc-rank-main{flex:1;min-width:0}
+.rc-rank-name{font-size:13.5px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc-rank-bar{height:8px;border-radius:4px;background:var(--surface2);margin-top:5px;overflow:hidden}
+.rc-rank-bar i{display:block;height:100%;border-radius:4px;background:#BADEF9}
+.rc-rank-row.top .rc-rank-bar i{background:linear-gradient(90deg,#3583CB,#FFB9C3)}
+.rc-rank-cnt{font-family:var(--mono);font-weight:900;font-size:17px;color:var(--text);flex-shrink:0;min-width:42px;text-align:right}
+.rc-rank-cnt small{font-size:10px;color:var(--text3);font-weight:700;margin-left:2px}
+
+.rc-kv{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:9px 0;border-bottom:1px dashed var(--border);font-size:12.5px}
+.rc-kv:last-child{border-bottom:none;padding-bottom:0}
+.rc-kv:first-child{padding-top:0}
+.rc-kv .k{color:var(--text3);flex-shrink:0}
+.rc-kv .v{text-align:right;color:var(--text);font-weight:700;min-width:0;word-break:break-word;line-height:1.45}
+.rc-kv .v small{display:block;font-weight:500;color:var(--text3);font-size:11.5px}
+
+.rc-month{display:flex;align-items:center;gap:8px;margin:20px 2px 10px;font-family:var(--mono);font-weight:900;font-size:14px;color:var(--text2)}
+.rc-month:first-child{margin-top:0}
+.rc-month::after{content:'';flex:1;height:1px;background:var(--border)}
+.rc-month em{font-style:normal;font-size:11px;color:var(--text3);font-weight:700}
+.rc-tl{display:flex;flex-direction:column;gap:12px}
+.stub-cd.rc-no{color:#3583CB}
+.rc-empty{text-align:center;padding:28px 12px;color:var(--text3);font-size:13px}
+.rc-foot{text-align:center;margin-top:26px;font-size:12px;color:var(--text3);letter-spacing:.06em}
+
+
 /* ── Empty ── */
 .empty{text-align:center;padding:56px 20px;color:var(--text3)}
 .empty-icon{font-size:44px;margin-bottom:12px}
@@ -1131,6 +1231,7 @@ if (location.hash && location.hash.indexOf('access_token') !== -1) {
 <!-- Home page (hidden by default) -->
 <div id="homePage" style="display:none;background:var(--bg);min-height:100vh">
   <div style="max-width:680px;margin:0 auto;padding:58px 16px 8px">
+    <div id="homeRecap"></div>
     <div class="home-section">
       <div class="home-section-head">
         <span class="home-section-title">🎤 即將來臨</span>
@@ -1162,6 +1263,13 @@ if (location.hash && location.hash.indexOf('access_token') !== -1) {
   <button class="cv-back" onclick="closePreorderView()">←</button>
   <button class="cv-edit" onclick="editFromPreorderView()">編輯</button>
   <div class="preorder-view-inner"><div class="po-top" id="poHero"></div><div class="cv-body" id="poBody"></div></div>
+</div>
+
+<!-- 年度回顧 -->
+<div class="recap-view" id="recapView">
+  <div class="rc-sb"></div>
+  <button class="cv-back" onclick="closeRecap()">←</button>
+  <div class="recap-inner" id="recapInner"></div>
 </div>
 
 <!-- Photo Viewer -->
@@ -1558,6 +1666,13 @@ if (location.hash && location.hash.indexOf('access_token') !== -1) {
       </div>
       <div class="btn-row" style="margin-top:10px">
         <button class="c-btn" onclick="mmReset()">回復預設選單</button>
+      </div>
+    </div>
+
+    <div class="config-block">
+      <h3>年度回顧</h3>
+      <div class="btn-row">
+        <button class="c-btn primary" onclick="closeConfig();openRecap()">打開年度回顧</button>
       </div>
     </div>
 
@@ -2056,6 +2171,7 @@ function showLogin() {
   document.body.classList.remove('cv-open');
   var cv = document.getElementById('concertView'); if (cv) cv.classList.remove('show');
   try { closeConfig(); } catch(e){}
+  try { if (recapOpen) closeRecap(); } catch(e){}
   // 顯示登入頁、隱藏所有主內容
   var pw = document.querySelector('.page-wrap'); if (pw) { pw.style.display = 'block'; pw.style.transition=''; pw.style.transform=''; }
   var lb = document.getElementById('loginBanner'); if (lb) lb.style.display = 'block';
@@ -2400,6 +2516,7 @@ function onFabClick() {
 
 // ── 首頁 Render ─────────────────────────────────────────────
 function renderHome() {
+  try { renderHomeRecap(); } catch(e) {}
   var fab = document.getElementById('fabBtn');
   if (fab) fab.style.display = (currentTab==='home') ? 'none' : 'flex';
 
@@ -2945,6 +3062,7 @@ function closeConcertView() {
   if (_tc) _tc.setAttribute('content', '#3583CB');
   resetGlassTint();
   viewConcertId = null;
+  if (typeof recapOpen !== 'undefined' && recapOpen) setThemeColor(rcBg()); // 從回顧頁點進來的，回到回顧頁
 }
 
 // 手機版：往下滾動收起 header、往上滾動顯示
@@ -5404,6 +5522,310 @@ function handleImport(e) {
   reader.readAsBinaryString(file);
   e.target.value = '';
 }
+
+// ── 年度回顧 ──────────────────────────────────────────────────
+var recapOpen = false;
+var recapYear = null;
+
+function rcToday(){ var t = new Date(); t.setHours(0,0,0,0); return t; }
+// 以本地時間解析 YYYY-MM-DD（避免 new Date('2026-01-23') 被當 UTC）
+function rcDate(s){
+  if (!s) return null;
+  var p = String(s).slice(0,10).split('-');
+  if (p.length < 3 || !+p[0]) return null;
+  return new Date(+p[0], +p[1]-1, +p[2]);
+}
+function rcYearOf(s){ var d = rcDate(s); return d ? d.getFullYear() : null; }
+// 一月時預設看去年，其餘月份看今年
+function rcDefaultYear(){ var t = new Date(); return t.getMonth()===0 ? t.getFullYear()-1 : t.getFullYear(); }
+function rcBg(){
+  try { return getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#FEF9E5'; }
+  catch(e){ return '#FEF9E5'; }
+}
+function rcHasTicket(c){ return c.status==='picked' || c.status==='pickup'; }
+
+// 從場館名稱推城市（抓不到就用場館本身）
+var RC_CITY = [
+  [/新北|新莊|板橋|三重|工商展覽/, '新北'],
+  [/台北|臺北|天母|TICC|Legacy|小巨蛋|南港|信義|國家音樂廳/i, '台北'],
+  [/林口體育館|國立體育大學|桃園|龜山|中壢/, '桃園'],
+  [/新竹/, '新竹'], [/台中|臺中/, '台中'], [/台南|臺南/, '台南'],
+  [/高雄|衛武營/, '高雄'], [/嘉義/, '嘉義'], [/屏東/, '屏東'],
+  [/宜蘭/, '宜蘭'], [/花蓮/, '花蓮'], [/台東|臺東/, '台東'], [/澎湖/, '澎湖'],
+  [/KSPO|Olympic|首爾|서울|Seoul|蠶室|高尺/i, '首爾'],
+  [/東京|Tokyo/i, '東京'], [/大阪|Osaka/i, '大阪'], [/香港|Hong Kong/i, '香港']
+];
+function rcCity(venue){
+  var v = String(venue||'').trim();
+  if (!v) return '';
+  for (var i=0;i<RC_CITY.length;i++) if (RC_CITY[i][0].test(v)) return RC_CITY[i][1];
+  return v;
+}
+function rcAddSum(sums, cur, n){ n = +n||0; if (!n) return; cur = cur||'TWD'; sums[cur] = (sums[cur]||0) + n; }
+function rcTop(map){
+  return Object.keys(map).map(function(k){ return [k, map[k]]; })
+    .sort(function(a,b){ return b[1]-a[1] || a[0].localeCompare(b[0]); });
+}
+
+// 有資料的年份（新到舊），一定包含預設年份
+function rcYears(){
+  var ys = {}; var today = rcToday();
+  ys[rcDefaultYear()] = 1;
+  concertData.forEach(function(c){
+    var d = rcDate(c.date);
+    if (d && d <= today && (rcHasTicket(c) || (c.photos && c.photos.length))) ys[d.getFullYear()] = 1;
+  });
+  data.forEach(function(d){ var y = rcYearOf(d.date); if (y) ys[y] = 1; });
+  return Object.keys(ys).map(Number).sort(function(a,b){ return b-a; });
+}
+
+function rcCollect(y){
+  var today = rcToday();
+  var r = { year:y, shows:[], online:[], upcoming:[], ticketSums:{}, cities:{}, artists:{}, venues:{}, months:{},
+            orders:[], itemQty:0, orderSums:{}, shops:{} };
+  concertData.forEach(function(c){
+    var d = rcDate(c.date);
+    if (!d || d.getFullYear() !== y) return;
+    var has = rcHasTicket(c);
+    var photos = c.photos && c.photos.length;
+    if (has) { rcAddSum(r.ticketSums, c.currency, c.price); rcAddSum(r.ticketSums, c.currency, c.shipFee); }
+    if (d > today) { if (has) r.upcoming.push(c); return; }
+    if (isLiveType(c.type)) { if (has) r.online.push(c); return; }
+    // 現場：已購票/待取票，或沒標狀態但有上傳照片（免費活動）
+    if (has || photos) r.shows.push(c);
+  });
+  r.shows.sort(function(a,b){ return (a.date||'').localeCompare(b.date||'') || (a.showTime||'').localeCompare(b.showTime||''); });
+  r.shows.forEach(function(c){
+    var city = rcCity(c.venue); if (city) r.cities[city] = (r.cities[city]||0) + 1;
+    if (c.venue) r.venues[c.venue] = (r.venues[c.venue]||0) + 1;
+    var m = rcDate(c.date).getMonth()+1; r.months[m] = (r.months[m]||0) + 1;
+  });
+  r.shows.concat(r.online).forEach(function(c){
+    String(c.artist||'').split(/[、,，\/]/).forEach(function(a){
+      a = a.trim(); if (a) r.artists[a] = (r.artists[a]||0) + 1;
+    });
+  });
+  // 最貴的一張票（以台幣票為主，沒有台幣才看其他幣別）
+  var priced = r.shows.filter(function(c){ return +c.price > 0; });
+  var tw = priced.filter(function(c){ return (c.currency||'TWD')==='TWD'; });
+  var pool = tw.length ? tw : priced;
+  r.priciest = pool.reduce(function(m,c){ return (!m || +c.price > +m.price) ? c : m; }, null);
+
+  // 預購：依訂購日期歸年
+  data.forEach(function(d){
+    if (rcYearOf(d.date) !== y) return;
+    r.orders.push(d);
+    rcAddSum(r.orderSums, d.currency, d.amount);
+    (d.itemList||[]).forEach(function(it){
+      if (/運費|運费|freight|shipping|運送/i.test(it.name||'')) return;
+      r.itemQty += (+it.qty||1);
+    });
+    var shop = String(d.shop||'').trim();
+    if (shop) r.shops[shop] = (r.shops[shop]||0) + 1;
+  });
+  return r;
+}
+
+function rcMoneyRow(label, sums){
+  var keys = Object.keys(sums).filter(function(k){ return sums[k]; });
+  if (!keys.length) return '';
+  var vals = buildCurrencyTotal(sums, 'TWD').map(function(v){ return '<span>'+v+'</span>'; }).join('');
+  return '<div class="rc-money-row"><span class="k">'+label+'</span><span class="v">'+vals+'</span></div>';
+}
+function rcShowLabel(c){
+  return escHtml(c.name)+'<small>'+fmt(c.date)+(c.venue?' · '+escHtml(c.venue):'')+'</small>';
+}
+
+// 回顧頁用的票根：沿用列表票根樣式，右側倒數改成「No. 第幾場」
+function rcTicketHtml(c, no){
+  var coverHtml = '<div class="ticket-cover-box">'+
+    (c.cover ? '<img class="ticket-cover" id="rct-'+c.id+'" style="opacity:0" onerror="imgError(this)">'
+             : '<span class="ticket-cover-ph-icon">🎵</span>')+
+    '</div>';
+  var dp = (c.date||'').split('-');
+  var wd = ['SUN','MON','TUE','WED','THU','FRI','SAT'][rcDate(c.date).getDay()];
+  var mic = '<svg class="ticket-mic" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(42 12 11)"><circle cx="12" cy="5" r="4.3" fill="currentColor"/><rect x="9.3" y="7.8" width="5.4" height="9.6" rx="2.7" fill="currentColor"/></g><path d="M7.8 15.4c-1.7 1-2.3 2.6-1.2 3.9.6.8.2 1.5-.7 1.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
+  var pin = '<svg class="ticket-pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" fill="currentColor"/><circle cx="12" cy="9" r="2.5" fill="#fff"/></svg>';
+  var seatIc = '<svg class="ticket-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="8" rx="1.5" fill="currentColor"/><rect x="5.5" y="12.5" width="13" height="2.6" rx="1.3" fill="currentColor"/><path d="M7 15v5M17 15v5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  return '<div class="ticket-wrap" onclick="openConcertView('+c.id+')">'+
+    '<div class="ticket">'+
+      coverHtml+
+      '<div class="ticket-mid">'+
+        '<div class="ticket-name">'+escHtml(c.name)+'</div>'+
+        '<div class="ticket-info">'+
+          (c.artist ? '<div class="ticket-info-line">'+mic+escHtml(c.artist)+'</div>' : '')+
+          (c.venue ? '<div class="ticket-info-line multi">'+pin+'<span>'+escHtml(c.venue)+'</span></div>' : '')+
+          ((c.ticketType||c.seat) ? '<div class="ticket-info-line">'+seatIc+(c.ticketType?escHtml(spaceCJK(c.ticketType))+'&nbsp;&nbsp;&nbsp;':'')+escHtml(spaceCJK(c.seat||''))+'</div>' : '')+
+        '</div>'+
+        '<div class="ticket-statusbar" style="background:#FFB9C3"></div>'+
+      '</div>'+
+      '<div class="ticket-stub">'+
+        '<div class="stub-dash-line"></div>'+
+        '<div class="stub-date"><div class="stub-date-inner"><div class="stub-year">'+dp[0]+'</div>'+
+          '<div class="stub-md"><span class="m">'+(+dp[1])+'</span><span class="slash">/</span><span class="d">'+(+dp[2])+'</span></div>'+
+          '<div class="stub-dt"><span class="stub-wd">'+wd+'</span>'+(c.showTime?'<span class="stub-time">'+c.showTime+'</span>':'')+'</div>'+
+        '</div></div>'+
+        '<div class="stub-divider"></div>'+
+        '<div class="stub-cd rc-no"><span class="cd-label">No. </span>'+no+'</div>'+
+      '</div>'+
+    '</div>'+
+  '</div>';
+}
+
+function renderRecap(){
+  var y = recapYear || rcDefaultYear();
+  var r = rcCollect(y);
+  var today = new Date();
+  var isCur = (y === today.getFullYear());
+  var html = '';
+
+  // 1. 開場
+  var years = rcYears();
+  html += '<div class="rc-hero">'+
+    '<div class="rc-kicker">FANAXY YEAR IN REVIEW</div>'+
+    '<div class="rc-year">'+y+'</div>'+
+    '<div class="rc-sub">追星年度回顧</div>'+
+    (isCur ? '<div class="rc-asof">統計至 '+(today.getMonth()+1)+'/'+today.getDate()+'</div>' : '')+
+    (years.length > 1 ? '<div class="rc-years">'+years.map(function(yy){
+      return '<button type="button" class="rc-ychip'+(yy===y?' on':'')+'" onclick="switchRecapYear('+yy+')">'+yy+'</button>';
+    }).join('')+'</div>' : '')+
+  '</div>';
+
+  if (!r.shows.length && !r.online.length && !r.orders.length && !r.upcoming.length) {
+    html += '<div class="rc-card"><div class="rc-empty">這一年還沒有紀錄</div></div>';
+    document.getElementById('recapInner').innerHTML = html;
+    return;
+  }
+
+  // 2. 數字總覽
+  var nCity = Object.keys(r.cities).length;
+  html += '<div class="rc-card"><div class="rc-title">數字總覽</div><div class="rc-grid">'+
+    '<div class="rc-num blue"><div class="v">'+r.shows.length+'<small>場</small></div><div class="l">現場演出</div></div>'+
+    '<div class="rc-num pink"><div class="v">'+nCity+'<small>個</small></div><div class="l">跑過的城市</div></div>'+
+    '<div class="rc-num"><div class="v">'+r.online.length+'<small>場</small></div><div class="l">線上直播</div></div>'+
+    '<div class="rc-num"><div class="v">'+r.orders.length+'<small>筆</small></div><div class="l">預購訂單</div></div>'+
+  '</div>';
+  var money = rcMoneyRow('票券花費', r.ticketSums) + rcMoneyRow('預購花費', r.orderSums);
+  if (money) html += '<div class="rc-money">'+money+'</div>';
+  if (r.upcoming.length) html += '<div class="rc-tip">'+y+' 還有 <b>'+r.upcoming.length+'</b> 場在等你：'+
+    r.upcoming.map(function(c){ return escHtml(c.artist||c.name)+'（'+fmt(c.date)+'）'; }).join('、')+'</div>';
+  html += '</div>';
+
+  // 3. 本命排行
+  var topA = rcTop(r.artists).slice(0,5);
+  if (topA.length) {
+    var maxA = topA[0][1];
+    html += '<div class="rc-card"><div class="rc-title">今年見最多次</div>'+
+      topA.map(function(a, i){
+        return '<div class="rc-rank-row'+(i===0?' top':'')+'"><div class="rc-rank-no">'+(i+1)+'</div>'+
+          '<div class="rc-rank-main"><div class="rc-rank-name">'+escHtml(a[0])+'</div>'+
+          '<div class="rc-rank-bar"><i style="width:'+Math.max(8, Math.round(a[1]/maxA*100))+'%"></i></div></div>'+
+          '<div class="rc-rank-cnt">'+a[1]+'<small>場</small></div></div>';
+      }).join('')+
+      (r.online.length ? '<div class="rc-tip" style="margin-top:14px">含線上直播；音樂節、拼盤會分別算進每位藝人</div>' : '')+
+    '</div>';
+  }
+
+  // 4. 年度小統計
+  var kv = '';
+  if (r.shows.length) {
+    kv += '<div class="rc-kv"><span class="k">第一場</span><span class="v">'+rcShowLabel(r.shows[0])+'</span></div>';
+    if (r.shows.length > 1) kv += '<div class="rc-kv"><span class="k">'+(isCur?'最近一場':'最後一場')+'</span><span class="v">'+rcShowLabel(r.shows[r.shows.length-1])+'</span></div>';
+    var topM = rcTop(r.months)[0];
+    if (topM && topM[1] > 1) kv += '<div class="rc-kv"><span class="k">最忙的月份</span><span class="v">'+topM[0]+' 月<small>跑了 '+topM[1]+' 場</small></span></div>';
+    var topV = rcTop(r.venues)[0];
+    if (topV && topV[1] > 1) kv += '<div class="rc-kv"><span class="k">最常去的場館</span><span class="v">'+escHtml(topV[0])+'<small>去了 '+topV[1]+' 次</small></span></div>';
+    var topC = rcTop(r.cities);
+    if (topC.length) kv += '<div class="rc-kv"><span class="k">城市足跡</span><span class="v">'+topC.map(function(c){ return escHtml(c[0])+' '+c[1]; }).join('・')+'</span></div>';
+    if (r.priciest) kv += '<div class="rc-kv"><span class="k">最貴的一張票</span><span class="v">'+fmtMoney(r.priciest.price, r.priciest.currency)+'<small>'+escHtml(r.priciest.name)+'</small></span></div>';
+  }
+  if (r.orders.length) {
+    kv += '<div class="rc-kv"><span class="k">預購商品</span><span class="v">'+r.itemQty+' 件<small>'+r.orders.length+' 筆訂單</small></span></div>';
+    var topS = rcTop(r.shops)[0];
+    if (topS) kv += '<div class="rc-kv"><span class="k">最常下單的店家</span><span class="v">'+escHtml(topS[0])+'<small>'+topS[1]+' 筆</small></span></div>';
+  }
+  if (kv) html += '<div class="rc-card"><div class="rc-title">年度小統計</div>'+kv+'</div>';
+
+  // 5. 票根時間軸
+  if (r.shows.length) {
+    html += '<div class="rc-card" style="background:transparent;border:none;box-shadow:none;padding:4px 0 0"><div class="rc-title" style="padding-left:2px">票根時間軸</div>';
+    var curM = 0, tl = '';
+    r.shows.forEach(function(c, i){
+      var m = rcDate(c.date).getMonth()+1;
+      if (m !== curM) {
+        if (curM) tl += '</div>';
+        curM = m;
+        tl += '<div class="rc-month">'+m+' 月<em>'+r.months[m]+' 場</em></div><div class="rc-tl">';
+      }
+      tl += rcTicketHtml(c, i+1);
+    });
+    tl += '</div>';
+    html += tl + '</div>';
+  }
+  html += '<div class="rc-foot">'+(isCur ? 'SEE YOU AT THE NEXT SHOW' : 'THANK YOU, '+y)+'</div>';
+
+  document.getElementById('recapInner').innerHTML = html;
+
+  // 非同步載入票根封面
+  r.shows.forEach(function(c){
+    if (!c.cover) return;
+    var el = document.getElementById('rct-'+c.id);
+    if (!el) return;
+    poolResolve(c.cover, function(url){
+      if (url) { el.src = url; el.style.opacity = '1'; }
+      else { el.outerHTML = '<span class="ticket-cover-ph-icon">🎵</span>'; }
+    }, resolveThumb);
+  });
+}
+
+function openRecap(y){
+  recapYear = y || rcDefaultYear();
+  renderRecap();
+  var el = document.getElementById('recapView');
+  el.style.transition = ''; el.style.transform = '';
+  el.classList.add('show');
+  document.body.classList.add('recap-open');
+  el.scrollTop = 0;
+  recapOpen = true;
+  setThemeColor(rcBg());
+}
+function closeRecap(){
+  var el = document.getElementById('recapView');
+  if (el) { el.style.transition = ''; el.style.transform = ''; el.classList.remove('show'); }
+  document.body.classList.remove('recap-open');
+  recapOpen = false;
+  setThemeColor('#3583CB');
+  window.scrollTo(0,0);
+}
+function switchRecapYear(y){
+  recapYear = y;
+  renderRecap();
+  document.getElementById('recapView').scrollTop = 0;
+}
+
+// 首頁入口：12 月與隔年 1 月顯示；其他時間從設定頁進入
+function renderHomeRecap(){
+  var el = document.getElementById('homeRecap');
+  if (!el) return;
+  var m = new Date().getMonth();
+  if (m !== 11 && m !== 0) { el.innerHTML = ''; return; }
+  var y = rcDefaultYear();
+  var r = rcCollect(y);
+  if (!r.shows.length && !r.orders.length && !r.online.length) { el.innerHTML = ''; return; }
+  var s = [];
+  if (r.shows.length) s.push('看了 '+r.shows.length+' 場');
+  if (Object.keys(r.cities).length) s.push('跑了 '+Object.keys(r.cities).length+' 個城市');
+  if (r.orders.length) s.push('預購 '+r.orders.length+' 筆');
+  el.innerHTML = '<div class="home-recap" onclick="openRecap('+y+')">'+
+    '<div class="home-recap-k">YEAR IN REVIEW</div>'+
+    '<div class="home-recap-y">'+y+'</div>'+
+    '<div class="home-recap-t">追星年度回顧</div>'+
+    '<div class="home-recap-s">'+s.join('・')+'</div>'+
+    '<div class="home-recap-go">查看 ›</div>'+
+  '</div>';
+}
+
+attachSwipeBack(document.getElementById('recapView'), function(){ closeRecap(); });
 </script>
 </body>
 </html>
