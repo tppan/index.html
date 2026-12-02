@@ -1057,6 +1057,18 @@ body.cv-open .tabbar{display:none!important}
   max-width:78vw;text-align:center;
 }
 #fxToast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#undoBar{
+  position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 124px);
+  transform:translateX(-50%) translateY(16px);
+  display:flex;align-items:center;gap:14px;
+  background:rgba(28,28,30,.95);color:#fff;font-size:13px;font-weight:500;
+  padding:8px 8px 8px 18px;border-radius:999px;z-index:301;
+  opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease;
+  max-width:92vw;white-space:nowrap;
+}
+#undoBar.show{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0)}
+#undoBar .ub-msg{overflow:hidden;text-overflow:ellipsis}
+#undoBar button{flex-shrink:0;border:none;border-radius:999px;background:#FFB9C3;color:#7a2a3c;font-family:var(--sans);font-size:13px;font-weight:800;padding:7px 16px;cursor:pointer}
 
 
 /* ── 年度回顧 ── */
@@ -5948,7 +5960,7 @@ function _tearEnd(){
   var t = _tear; _tear = null;
   if (t.locked) { showToast('演出當天之後就可以撕票入場'); return; }
   t.tab.style.transition = '';
-  if (t.dy > 60) tearTicket(t.tab);
+  if (t.dy > 90) tearTicket(t.tab);
   else { t.tab.style.transform = ''; if (t.dy < 6) showToast('把副券往下拉，就能撕票入場'); }
 }
 document.addEventListener('pointerup', _tearEnd);
@@ -5974,8 +5986,35 @@ function tearTicket(tab){
   }); });
   setTimeout(function(){ if (tab.parentNode) tab.parentNode.removeChild(tab); if (fly.parentNode) fly.parentNode.removeChild(fly); }, 700);
   if (navigator.vibrate) navigator.vibrate([10,30,14]);
+  var _c = concertData.find(function(x){ return x.id === id; });
+  var prev = _c ? _c.attended : undefined;
   setAttended(id, true, true);
+  if (_c) showUndoBar('已撕票入場 · '+(_c.artist ? String(_c.artist).split(/[、,，]/)[0].trim() : _c.name)+' '+(+_c.date.slice(5,7))+'/'+(+_c.date.slice(8,10)), function(){
+    if (prev === undefined) delete _c.attended; else _c.attended = prev;
+    saveConcertLocal(); syncConcertTo();
+    if (currentTab === 'concert') { var sy = window.scrollY; renderConcerts(); window.scrollTo(0, sy); }
+    if (currentTab === 'home') renderHome();
+    showToast('已復原，副券回來了');
+  });
 }
+
+// 撕完 5 秒內可以復原
+var _undoT = null, _undoFn = null;
+function showUndoBar(msg, onUndo){
+  var el = document.getElementById('undoBar');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'undoBar';
+    el.innerHTML = '<span class="ub-msg"></span><button type="button" onclick="runUndo()">復原</button>';
+    document.body.appendChild(el);
+  }
+  el.querySelector('.ub-msg').textContent = msg;
+  _undoFn = onUndo;
+  el.classList.add('show');
+  clearTimeout(_undoT);
+  _undoT = setTimeout(hideUndoBar, 5000);
+}
+function hideUndoBar(){ var el = document.getElementById('undoBar'); if (el) el.classList.remove('show'); _undoFn = null; }
+function runUndo(){ var f = _undoFn; hideUndoBar(); clearTimeout(_undoT); if (f) f(); }
 
 // 首頁：演出結束一週內、還沒標記的場次，問有沒有去
 function renderHomeAsk(){
