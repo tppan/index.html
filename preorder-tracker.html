@@ -2835,9 +2835,11 @@ function renderConcerts() {
   // 排序
   var sortMode = document.getElementById('concertSort')?document.getElementById('concertSort').value:'default';
   var today0 = new Date(); today0.setHours(0,0,0,0);
+  // 同一天有多場時，依演出時間排（演出日＋時間組成排序鍵）
+  function _dtKey(c){ return (c.date||'') + 'T' + (c.showTime||'00:00'); }
   var sorted = filtered.slice().sort(function(a,b){
-    if (sortMode==='date-asc') return new Date(a.date)-new Date(b.date);
-    if (sortMode==='date-desc') return new Date(b.date)-new Date(a.date);
+    if (sortMode==='date-asc') return _dtKey(a).localeCompare(_dtKey(b));
+    if (sortMode==='date-desc') return _dtKey(b).localeCompare(_dtKey(a));
     if (sortMode==='created-desc') return (b.id||0)-(a.id||0);
     if (sortMode==='created-asc') return (a.id||0)-(b.id||0);
     // default：未結束在前(演出日近到遠)，已結束移到最下方
@@ -2846,8 +2848,8 @@ function renderConcerts() {
     var aEnded = da < today0;
     var bEnded = db < today0;
     if (aEnded !== bEnded) return aEnded ? 1 : -1; // 已結束的排後面
-    if (aEnded && bEnded) return db - da; // 已結束組:最近到最遠(降序)
-    return da - db; // 未結束組:近到遠(升序)
+    if (aEnded && bEnded) return _dtKey(b).localeCompare(_dtKey(a)); // 已結束組:最近到最遠(降序)
+    return _dtKey(a).localeCompare(_dtKey(b)); // 未結束組:近到遠(升序)
   });
   var toResolve = [];
   var _t0 = new Date(); _t0.setHours(0,0,0,0);
@@ -6015,6 +6017,7 @@ function homeAskAnswer(id, yes){
 // ── 票根卡片（N3）：列表與年度回顧共用 ─────────────────────────
 // 底色：封面主色壓暗，確保白字好讀
 function n3Tint(c){
+  // 左深右淺：最左邊壓暗讓白字好讀，越靠近海報越接近抽出來的封面主色
   var hex = toHexColor(c.autoColor || c.coverColor || '#3583CB').replace('#','');
   var r = parseInt(hex.substr(0,2),16)/255, g = parseInt(hex.substr(2,2),16)/255, b = parseInt(hex.substr(4,2),16)/255;
   if (isNaN(r+g+b)) return '#1e3a5c';
@@ -6024,9 +6027,14 @@ function n3Tint(c){
     h = mx===r ? (g-b)/d + (g<b?6:0) : (mx===g ? (b-r)/d + 2 : (r-g)/d + 4);
     h /= 6;
   }
-  l = Math.min(l, 0.17); sat = Math.min(sat, 0.55);
-  function f(n){ var k=(n+h*12)%12, a=sat*Math.min(l,1-l); return Math.round(255*(l - a*Math.max(-1, Math.min(k-3, 9-k, 1)))); }
-  return 'rgb('+f(0)+','+f(8)+','+f(4)+')';
+  function hsl(L, S){
+    var a = S*Math.min(L,1-L);
+    function f(n){ var k=(n+h*12)%12; return Math.round(255*(L - a*Math.max(-1, Math.min(k-3, 9-k, 1)))); }
+    return 'rgb('+f(0)+','+f(8)+','+f(4)+')';
+  }
+  var dark = hsl(Math.min(l, 0.15), Math.min(sat, 0.5));
+  var near = hsl(Math.min(l, 0.36), Math.min(sat, 0.7));
+  return 'linear-gradient(90deg,'+dark+' 0%,'+dark+' 30%,'+near+' 100%)';
 }
 function n3Pill(c){
   if (c.attended === true) return '<span class="n3-pill adm">ADMITTED</span>';
