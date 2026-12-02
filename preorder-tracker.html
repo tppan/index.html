@@ -712,6 +712,49 @@ body.nav-hidden .header{transform:translateY(-100%)}
     conic-gradient(from 235deg at 100% 50%, #000 70deg, transparent 0) 100% 0/5px 8px repeat-y;
   mask-composite:add;
 }
+
+/* ── 票根 N3：左主色色塊＋右 4:5 海報 ── */
+.ticket.n3{background:var(--tint,#1e3a5c);height:150px;min-height:0;position:relative;overflow:hidden}
+.n3-poster{position:absolute;top:0;bottom:0;right:30px;width:120px;overflow:hidden;
+  background:linear-gradient(160deg,#3583CB 25%,#F7CAE1 100%);
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 34px);mask-image:linear-gradient(90deg,transparent 0,#000 34px);
+  transition:right .38s cubic-bezier(.3,.8,.3,1)}
+.n3-poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transition:opacity .25s}
+.n3-poster .ticket-cover-ph-icon{font-size:30px}
+.n3-in{flex:1;min-width:0;position:relative;z-index:2;color:#fff;padding:12px 0 11px 16px;margin-right:116px;display:flex;flex-direction:column}
+.n3-dt{display:flex;align-items:center;white-space:nowrap;min-width:0}
+.n3-dt b{font-family:var(--mono);font-weight:900;font-size:20px;line-height:1;letter-spacing:-.01em}
+.n3-dt em{font-style:normal;font-family:var(--mono);font-weight:800;font-size:10px;margin-left:5px;color:#BADEF9}
+.n3-pill{display:inline-flex;align-items:baseline;gap:2px;margin-left:8px;font-family:var(--mono);font-weight:900;font-size:10.5px;line-height:1.25;
+  color:#fff;background:rgba(255,255,255,.18);border-radius:20px;padding:2px 8px;white-space:nowrap}
+.n3-pill small{font-size:8.5px;font-weight:700}
+.n3-pill.soon{background:#FFB9C3;color:#fff}
+.n3-pill.end{background:rgba(255,255,255,.14);color:rgba(255,255,255,.8);font-size:9px}
+.n3-pill.adm{background:#FFB9C3;color:#7a2a3c;font-size:9px;letter-spacing:.1em}
+.n3-nm{font-size:13px;font-weight:700;line-height:1.3;margin-top:11px;letter-spacing:-.01em;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.n3-meta{margin-top:auto;display:flex;flex-direction:column;gap:2px;padding-top:6px}
+.n3-ln{display:flex;align-items:center;gap:4px;font-size:10.5px;color:rgba(255,255,255,.8);white-space:nowrap;overflow:hidden;min-width:0}
+.n3-ln span{overflow:hidden;text-overflow:ellipsis}
+.n3-ln svg{width:10px;height:10px;flex-shrink:0;color:#BADEF9}
+/* 撕掉副券後：海報延伸到邊緣，沿虛線撕開的細齒孔邊 */
+.n3-paper{display:none}
+.ticket.n3.admitted .n3-poster{right:0}
+.ticket.n3.admitted .n3-in{margin-right:124px}
+.ticket.n3.admitted{
+  border-radius:14px 0 0 14px;
+  -webkit-mask:linear-gradient(#000,#000) 0 0/calc(100% - 1.5px) 100% no-repeat,linear-gradient(to bottom,#000 0 3px,transparent 3px 6px) 100% 1px/1.5px 6px repeat-y;
+  -webkit-mask-composite:source-over;
+  mask:linear-gradient(#000,#000) 0 0/calc(100% - 1.5px) 100% no-repeat,linear-gradient(to bottom,#000 0 3px,transparent 3px 6px) 100% 1px/1.5px 6px repeat-y;
+  mask-composite:add;
+}
+/* 沒有封面：整張票延伸藍粉漸層 */
+.ticket.n3.nocover .n3-poster{background:none;-webkit-mask-image:none;mask-image:none}
+/* 年度回顧：沒有副券、沒有狀態，右邊圓角 */
+.ticket.n3.rc{-webkit-mask:none;mask:none}
+.ticket.n3.rc .n3-poster{right:0}
+.ticket.n3.rc .n3-in{margin-right:124px}
+
 /* 入場副券 */
 .ticket-tab{
   width:30px;flex-shrink:0;position:relative;background:#FFF4F6;
@@ -2819,57 +2862,9 @@ function renderConcerts() {
         divider = '<div class="ended-divider"><span class="ended-divider-bar"></span></div>';
       }
     }
-    var info = CONCERT_STATUS[c.status] || CONCERT_STATUS.unpurchased;
-    var cd = calcCountdown(c.date);
-    var coverHtml = '<div class="ticket-cover-box">'+
-      (c.cover
-        ? '<img class="ticket-cover" id="tc-'+c.id+'" style="opacity:0" onerror="imgError(this)">'
-        : '<span class="ticket-cover-ph-icon">🎵</span>')+
-      '</div>';
-    var dateStr = c.date ? fmt(c.date) : '';
-    var mStr = ''; var dStr = ''; var yearStr = ''; var wdStr = '';
-    if (c.date) {
-      var dp = c.date.split('-');
-      yearStr = dp[0]; mStr = parseInt(dp[1]); dStr = parseInt(dp[2]);
-      var wdArr = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
-      var wdDate = new Date(+dp[0], +dp[1]-1, +dp[2]);
-      wdStr = wdArr[wdDate.getDay()];
-    }
     if (c.cover) toResolve.push({id:c.id, ref:c.cover});
-    var cdHtml = '';
-    if (cd) {
-      if (cd.passed) {
-        cdHtml = '<div class="stub-cd passed">已結束</div>';
-      } else if (cd.soon) {
-        cdHtml = '<div class="stub-cd soon"><span class="stub-cd-pill">'+cd.text.replace('！','')+'</span></div>';
-      } else {
-        cdHtml = '<div class="stub-cd"><span class="cd-label">倒數 </span>'+cd.diff+'<span class="cd-label"> 天</span></div>';
-      }
-    }
-    var _adm = c.attended === true;
     var _cdt = c.date ? rcDate(c.date) : null;
-    var _canTear = !!(_cdt && _cdt <= _t0);
-    if (_adm) cdHtml = '<div class="stub-cd admitted">ADMITTED</div>';
-    return divider + '<div class="ticket-wrap" onclick="openConcertView('+c.id+')">'+
-      '<div class="ticket'+(_adm?' admitted':'')+'">'+
-        coverHtml+
-        '<div class="ticket-mid">'+
-          '<div class="ticket-name">'+c.name+'</div>'+
-          '<div class="ticket-info">'+
-            (c.artist?'<div class="ticket-info-line"><svg class="ticket-mic" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(42 12 11)"><circle cx="12" cy="5" r="4.3" fill="currentColor"/><rect x="9.3" y="7.8" width="5.4" height="9.6" rx="2.7" fill="currentColor"/></g><path d="M7.8 15.4c-1.7 1-2.3 2.6-1.2 3.9.6.8.2 1.5-.7 1.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>'+c.artist+'</div>':'')+
-            (c.venue?'<div class="ticket-info-line multi"><svg class="ticket-pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" fill="currentColor"/><circle cx="12" cy="9" r="2.5" fill="#fff"/></svg><span>'+escHtml(c.venue)+'</span></div>':'')+
-            ((c.ticketType||c.seat)?'<div class="ticket-info-line"><svg class="ticket-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="8" rx="1.5" fill="currentColor"/><rect x="5.5" y="12.5" width="13" height="2.6" rx="1.3" fill="currentColor"/><path d="M7 15v5M17 15v5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'+((c.ticketType?escHtml(spaceCJK(c.ticketType))+'&nbsp;&nbsp;&nbsp;':'')+escHtml(spaceCJK(c.seat||'')))+'</div>':'')+
-          '</div>'+
-          '<div class="ticket-statusbar" style="background:'+({unpurchased:'#FFE04B',pickup:'#3583CB',picked:'#FFB9C3'}[c.status||'unpurchased']||'#FFE04B')+'"></div>'+
-        '</div>'+
-        '<div class="ticket-stub">'+
-          (dStr?'<div class="stub-date"><div class="stub-date-inner"><div class="stub-year">'+yearStr+'</div><div class="stub-md"><span class="m">'+mStr+'</span><span class="slash">/</span><span class="d">'+dStr+'</span></div><div class="stub-dt'+(cd.passed?' passed':(cd.soon?' soon':''))+'"><span class="stub-wd">'+wdStr+'</span>'+(c.showTime?'<span class="stub-time">'+c.showTime+'</span>':'')+'</div></div></div>':'') +
-          '<div class="stub-divider"></div>'+
-          cdHtml +
-        '</div>'+
-        (_adm ? '' : ticketTabHtml(c.id, _canTear))+
-      '</div>'+
-    '</div>';
+    return divider + concertCardHtml(c, { imgId:'tc-'+c.id, canTear: !!(_cdt && _cdt <= _t0) });
   }).join('');
   // 非同步載入票根封面
   toResolve.forEach(function(item){
@@ -5703,37 +5698,7 @@ function rcShowLabel(c){
 
 // 回顧頁用的票根：沿用列表票根樣式，右側倒數改成「No. 第幾場」
 function rcTicketHtml(c, no){
-  var coverHtml = '<div class="ticket-cover-box">'+
-    (c.cover ? '<img class="ticket-cover" id="rct-'+c.id+'" style="opacity:0" onerror="imgError(this)">'
-             : '<span class="ticket-cover-ph-icon">🎵</span>')+
-    '</div>';
-  var dp = (c.date||'').split('-');
-  var wd = ['SUN','MON','TUE','WED','THU','FRI','SAT'][rcDate(c.date).getDay()];
-  var mic = '<svg class="ticket-mic" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(42 12 11)"><circle cx="12" cy="5" r="4.3" fill="currentColor"/><rect x="9.3" y="7.8" width="5.4" height="9.6" rx="2.7" fill="currentColor"/></g><path d="M7.8 15.4c-1.7 1-2.3 2.6-1.2 3.9.6.8.2 1.5-.7 1.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
-  var pin = '<svg class="ticket-pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" fill="currentColor"/><circle cx="12" cy="9" r="2.5" fill="#fff"/></svg>';
-  var seatIc = '<svg class="ticket-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="8" rx="1.5" fill="currentColor"/><rect x="5.5" y="12.5" width="13" height="2.6" rx="1.3" fill="currentColor"/><path d="M7 15v5M17 15v5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
-  return '<div class="ticket-wrap" onclick="openConcertView('+c.id+')">'+
-    '<div class="ticket admitted">'+
-      coverHtml+
-      '<div class="ticket-mid">'+
-        '<div class="ticket-name">'+escHtml(c.name)+'</div>'+
-        '<div class="ticket-info">'+
-          (c.artist ? '<div class="ticket-info-line">'+mic+escHtml(c.artist)+'</div>' : '')+
-          (c.venue ? '<div class="ticket-info-line multi">'+pin+'<span>'+escHtml(c.venue)+'</span></div>' : '')+
-          ((c.ticketType||c.seat) ? '<div class="ticket-info-line">'+seatIc+(c.ticketType?escHtml(spaceCJK(c.ticketType))+'&nbsp;&nbsp;&nbsp;':'')+escHtml(spaceCJK(c.seat||''))+'</div>' : '')+
-        '</div>'+
-        '<div class="ticket-statusbar" style="background:#FFB9C3"></div>'+
-      '</div>'+
-      '<div class="ticket-stub">'+
-        '<div class="stub-date"><div class="stub-date-inner"><div class="stub-year">'+dp[0]+'</div>'+
-          '<div class="stub-md"><span class="m">'+(+dp[1])+'</span><span class="slash">/</span><span class="d">'+(+dp[2])+'</span></div>'+
-          '<div class="stub-dt"><span class="stub-wd">'+wd+'</span>'+(c.showTime?'<span class="stub-time">'+c.showTime+'</span>':'')+'</div>'+
-        '</div></div>'+
-        '<div class="stub-divider"></div>'+
-        '<div class="stub-cd rc-no"><span class="cd-label">No. </span>'+no+'</div>'+
-      '</div>'+
-    '</div>'+
-  '</div>';
+  return concertCardHtml(c, { imgId:'rct-'+c.id, recap:true });
 }
 
 function renderRecap(){
@@ -5977,8 +5942,8 @@ function tearTicket(tab){
   wrap.appendChild(fly);
   tab.style.transform = ''; tab.style.visibility = 'hidden';
   tk.classList.add('admitted');
-  var cd = tk.querySelector('.stub-cd');
-  if (cd) cd.outerHTML = '<div class="stub-cd admitted">ADMITTED</div>';
+  var cd = tk.querySelector('.n3-pill');
+  if (cd) cd.outerHTML = '<span class="n3-pill adm">ADMITTED</span>';
   requestAnimationFrame(function(){ requestAnimationFrame(function(){
     tab.style.width = '0px';
     fly.style.transform = 'translate(30px,220px) rotate(38deg)';
@@ -6046,6 +6011,61 @@ function homeAskAnswer(id, yes){
   showToast(yes ? '已入場 ✓ 已記到年度回顧' : '好，這場不列入回顧');
 }
 
+
+// ── 票根卡片（N3）：列表與年度回顧共用 ─────────────────────────
+// 底色：封面主色壓暗，確保白字好讀
+function n3Tint(c){
+  var hex = toHexColor(c.autoColor || c.coverColor || '#3583CB').replace('#','');
+  var r = parseInt(hex.substr(0,2),16)/255, g = parseInt(hex.substr(2,2),16)/255, b = parseInt(hex.substr(4,2),16)/255;
+  if (isNaN(r+g+b)) return '#1e3a5c';
+  var mx = Math.max(r,g,b), mn = Math.min(r,g,b), l = (mx+mn)/2, h = 0, sat = 0, d = mx-mn;
+  if (d) {
+    sat = l > .5 ? d/(2-mx-mn) : d/(mx+mn);
+    h = mx===r ? (g-b)/d + (g<b?6:0) : (mx===g ? (b-r)/d + 2 : (r-g)/d + 4);
+    h /= 6;
+  }
+  l = Math.min(l, 0.17); sat = Math.min(sat, 0.55);
+  function f(n){ var k=(n+h*12)%12, a=sat*Math.min(l,1-l); return Math.round(255*(l - a*Math.max(-1, Math.min(k-3, 9-k, 1)))); }
+  return 'rgb('+f(0)+','+f(8)+','+f(4)+')';
+}
+function n3Pill(c){
+  if (c.attended === true) return '<span class="n3-pill adm">ADMITTED</span>';
+  var cd = calcCountdown(c.date);
+  if (!cd) return '';
+  if (cd.passed) return '<span class="n3-pill end">已結束</span>';
+  if (cd.soon) return '<span class="n3-pill soon">'+cd.text.replace('！','')+'</span>';
+  return '<span class="n3-pill"><small>倒數</small> '+cd.diff+' <small>天</small></span>';
+}
+function concertCardHtml(c, o){
+  o = o || {};
+  var adm = !o.recap && c.attended === true;
+  var d = c.date ? rcDate(c.date) : null;
+  var dt = d ? ((d.getMonth()+1)+'.'+d.getDate()) : '—';
+  var wd = d ? ['SUN','MON','TUE','WED','THU','FRI','SAT'][d.getDay()] : '';
+  var mic = '<svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(42 12 11)"><circle cx="12" cy="5" r="4.3" fill="currentColor"/><rect x="9.3" y="7.8" width="5.4" height="9.6" rx="2.7" fill="currentColor"/></g></svg>';
+  var pin = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" fill="currentColor"/></svg>';
+  var seatIc = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="8" rx="1.5" fill="currentColor"/><rect x="5.5" y="12.5" width="13" height="2.6" rx="1.3" fill="currentColor"/><path d="M7 15v5M17 15v5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  var seat = (!o.recap && !isLiveType(c.type) && (c.ticketType || c.seat))
+    ? '<div class="n3-ln">'+seatIc+'<span>'+(c.ticketType?escHtml(spaceCJK(c.ticketType))+'&nbsp;&nbsp;':'')+escHtml(spaceCJK(c.seat||''))+'</span></div>' : '';
+  return '<div class="ticket-wrap" onclick="openConcertView('+c.id+')">'+
+    '<div class="ticket n3'+(adm?' admitted':'')+(o.recap?' rc':'')+(c.cover?'':' nocover')+'" style="--tint:'+(c.cover?n3Tint(c):'linear-gradient(160deg,#3583CB 25%,#F7CAE1 100%)')+'">'+
+      '<div class="n3-paper"></div>'+
+      '<div class="n3-poster">'+(c.cover
+        ? '<img id="'+o.imgId+'" alt="" style="opacity:0" onerror="imgError(this)">'
+        : '<span class="ticket-cover-ph-icon">🎵</span>')+'</div>'+
+      '<div class="n3-in">'+
+        '<div class="n3-dt"><b>'+dt+'</b><em>'+wd+(c.showTime?' '+c.showTime:'')+'</em>'+(o.recap?'':n3Pill(c))+'</div>'+
+        '<div class="n3-nm">'+escHtml(c.name)+'</div>'+
+        '<div class="n3-meta">'+
+          (c.artist?'<div class="n3-ln">'+mic+'<span>'+escHtml(c.artist)+'</span></div>':'')+
+          (c.venue?'<div class="n3-ln">'+pin+'<span>'+escHtml(c.venue)+'</span></div>':'')+
+          seat+
+        '</div>'+
+      '</div>'+
+      ((o.recap || adm) ? '' : ticketTabHtml(c.id, o.canTear))+
+    '</div>'+
+  '</div>';
+}
 </script>
 </body>
 </html>
