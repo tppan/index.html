@@ -762,7 +762,10 @@ body.nav-hidden .header{transform:translateY(-100%)}
 /* 撕掉副券後：海報延伸到邊緣，沿虛線撕開的細齒孔邊 */
 .n3-paper{display:none}
 .ticket.n3.admitted .n3-poster{right:0}
-.ticket.n3.admitted .n3-in{margin-right:124px}
+.ticket.n3.admitted .n3-in{margin-right:116px}
+/* 撕完不展開：票身維持原本寬度，副券的位置空出來 */
+.ticket.n3{transition:margin-right .38s cubic-bezier(.3,.8,.3,1)}
+.ticket.n3.admitted:not(.rc){margin-right:30px}
 .ticket.n3.admitted{
   border-radius:14px 0 0 14px;
   -webkit-mask:linear-gradient(#000,#000) 0 0/calc(100% - 1.5px) 100% no-repeat,linear-gradient(to bottom,#000 0 3px,transparent 3px 6px) 100% 1px/1.5px 6px repeat-y;
@@ -832,7 +835,15 @@ html[data-theme="dark"] .filter-sel,
 html[data-theme="dark"] .card,
 html[data-theme="dark"] .home-empty,
 html[data-theme="dark"] .home-ask{background:rgba(20,26,60,.72);border-color:rgba(127,178,255,.16)}
-html[data-theme="dark"] .ticket.n3::before{background:linear-gradient(90deg,rgba(6,8,28,.68) 0%,rgba(6,8,28,.58) 30%,rgba(6,8,28,.12) 100%)}
+html[data-theme="dark"] .ticket.n3::before{background:none}
+/* 底色太淺時改用深色字，避免白字看不見 */
+html[data-theme="dark"] .ticket.n3.lightbg .n3-in{color:#1c1a16}
+html[data-theme="dark"] .ticket.n3.lightbg .n3-dt em{color:#2568a8}
+html[data-theme="dark"] .ticket.n3.lightbg .n3-ln{color:rgba(28,26,22,.75)}
+html[data-theme="dark"] .ticket.n3.lightbg .n3-ln svg{color:#2568a8}
+html[data-theme="dark"] .ticket.n3.lightbg .n3-pill{background:rgba(28,26,22,.1);color:#1c1a16}
+html[data-theme="dark"] .ticket.n3.lightbg .n3-pill.soon{color:#c23a5a}
+html[data-theme="dark"] .ticket.n3.lightbg .n3-pill.end{background:rgba(28,26,22,.08);color:rgba(28,26,22,.6)}
 html[data-theme="dark"] .sb-fill{background:#0b0f2a}
 html[data-theme="dark"] .ticket-tab .tab-txt{color:#ffb9c3}
 
@@ -6207,6 +6218,12 @@ function homeAskAnswer(id, yes){
 
 // ── 票根卡片（N3）：列表與年度回顧共用 ─────────────────────────
 // 底色：封面主色壓暗，確保白字好讀
+function n3IsLight(hex){
+  var h = String(hex||'').replace('#','');
+  if (h.length !== 6) return false;
+  var r = parseInt(h.substr(0,2),16), g = parseInt(h.substr(2,2),16), b = parseInt(h.substr(4,2),16);
+  return (0.299*r + 0.587*g + 0.114*b) / 255 > 0.62;
+}
 function n3Tint(c){
   // 底色＝檢視頁底色（自選 coverColor 優先，其次抽色 autoColor）；淺色／深色漸層由主題 CSS 疊上
   return toHexColor(c.coverColor || c.autoColor || '#3583CB');
@@ -6231,7 +6248,7 @@ function concertCardHtml(c, o){
   var seat = (!o.recap && !isLiveType(c.type) && (c.ticketType || c.seat))
     ? '<div class="n3-ln">'+seatIc+'<span>'+(c.ticketType?escHtml(spaceCJK(c.ticketType))+'&nbsp;&nbsp;':'')+escHtml(spaceCJK(c.seat||''))+'</span></div>' : '';
   return '<div class="ticket-wrap" onclick="openConcertView('+c.id+')">'+
-    '<div class="ticket n3'+(adm?' admitted':'')+(o.recap?' rc':'')+(c.cover?'':' nocover')+'" style="--tint:'+(c.cover?n3Tint(c):'linear-gradient(160deg,#3583CB 25%,#F7CAE1 100%)')+'">'+
+    '<div class="ticket n3'+(adm?' admitted':'')+(o.recap?' rc':'')+(c.cover?'':' nocover')+((c.cover && n3IsLight(n3Tint(c)))?' lightbg':'')+'" style="--tint:'+(c.cover?n3Tint(c):'linear-gradient(160deg,#3583CB 25%,#F7CAE1 100%)')+'">'+
       '<div class="n3-paper"></div>'+
       '<div class="n3-poster">'+(c.cover
         ? '<img id="'+o.imgId+'" alt="" style="opacity:0" onerror="imgError(this)">'
