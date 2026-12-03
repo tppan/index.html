@@ -1527,9 +1527,24 @@ html .ticket.n3.lightbg.cv-miss .n3-stars svg{fill:rgba(28,26,22,.35)}
 .n3-stamp{position:absolute;right:126px;bottom:9px;width:46px;height:46px;z-index:1;pointer-events:none;
   color:#CDDDE2;opacity:.6;transform:rotate(-14deg)}
 .n3-stamp svg{width:100%;height:100%;display:block;overflow:visible}
-html .ticket.n3.lightbg .n3-stamp{color:#667381;opacity:.6}
+/* 淺底：同色系加深（色彩相乘），紫底變深紫、灰底變深灰 */
+html .ticket.n3.lightbg .n3-stamp{color:#1C1A16;opacity:.55;mix-blend-mode:multiply}
 .n3-stamp.pop{animation:n3stamp .42s cubic-bezier(.2,.9,.3,1.2) .18s both}
 @keyframes n3stamp{0%{opacity:0;transform:rotate(-14deg) scale(1.7)}60%{opacity:.8;transform:rotate(-14deg) scale(.95)}100%{opacity:.6;transform:rotate(-14deg) scale(1)}}
+/* 海報邊緣延伸：左邊 30px 接回底色（畫在票根背景，不動版型）；百分比定位是「圖右緣對齊」，所以減的是海報＋副券寬 */
+html .ticket.n3.n3-edge-ready:not(.nocover):not(.cv-miss){
+  background:var(--n3-edge-left) no-repeat calc(100% - 150px) 0/30px 100%, var(--tint)}
+html .ticket.n3.n3-edge-ready.admitted:not(.nocover):not(.cv-miss){
+  background:var(--n3-edge-left) no-repeat calc(100% - 120px) 0/30px 100%, var(--tint)}
+html .ticket.n3.n3-edge-ready.rc{
+  background:var(--n3-edge-left) no-repeat calc(100% - 120px) 0/30px 100%, var(--tint)}
+/* 副券也用海報右緣延伸色；字、虛線、條碼依延伸色深淺自動切換 */
+html .ticket.n3.n3-edge-ready:not(.nocover):not(.cv-miss) .ticket-tab{background:var(--n3-edge-right) 0 0/100% 100% no-repeat,var(--tint)}
+html .ticket.n3.n3-edge-ready:not(.nocover):not(.cv-miss) .ticket-tab .tab-txt{color:var(--n3-edge-ink);text-shadow:var(--n3-edge-shadow)}
+html .ticket.n3.n3-edge-ready:not(.nocover):not(.cv-miss) .ticket-tab .tab-dash{background-image:repeating-linear-gradient(to bottom,var(--n3-edge-ink) 0,var(--n3-edge-ink) 3px,transparent 3px,transparent 6px);opacity:.6}
+html .ticket.n3.n3-edge-ready:not(.nocover):not(.cv-miss) .ticket-tab .tab-bar{background:repeating-linear-gradient(to right,var(--n3-edge-ink) 0,var(--n3-edge-ink) 1px,transparent 1px,transparent 3px,var(--n3-edge-ink) 3px,var(--n3-edge-ink) 5px,transparent 5px,transparent 6px);opacity:.7}
+/* 有延伸時不用 12px 淡出：延伸色本身就從海報邊緣接起 */
+html .ticket.n3.n3-edge-ready:not(.nocover):not(.cv-miss) .n3-poster{-webkit-mask-image:none;mask-image:none}
 </style>
 <script>
 // 外觀：主題（淺色／深色／跟隨系統）與工具列樣式，越早套用越不會閃
@@ -6315,6 +6330,13 @@ function tearTicket(tab){
   var _tcs = getComputedStyle(tab), _txt = tab.querySelector('.tab-txt');
   fly.style.cssText = 'left:'+(r.left-wr.left)+'px;top:'+(r.top-wr.top)+'px;height:'+r.height+'px;transform-origin:0 0;transform:'+tab.style.transform+';background:'+_tcs.backgroundColor;
   if (_txt) { var _ft = fly.querySelector('.tab-txt'); if (_ft) _ft.style.color = getComputedStyle(_txt).color; }
+  if (_tcs.backgroundImage && _tcs.backgroundImage !== 'none') {
+    fly.style.backgroundImage = _tcs.backgroundImage; fly.style.backgroundSize = '100% 100%'; fly.style.backgroundRepeat = 'no-repeat';
+    ['.tab-txt','.tab-dash','.tab-bar'].forEach(function(sel){
+      var a = tab.querySelector(sel), b2 = fly.querySelector(sel); if (!a || !b2) return;
+      var cs = getComputedStyle(a); b2.style.color = cs.color; b2.style.textShadow = cs.textShadow; b2.style.backgroundImage = cs.backgroundImage; b2.style.opacity = cs.opacity;
+    });
+  }
   wrap.appendChild(fly);
   tab.style.transform = ''; tab.style.visibility = 'hidden';
   tk.classList.add('admitted');
@@ -6430,7 +6452,7 @@ function n3StampHtml(c){
       '<circle cx="25" cy="25" r="23" fill="none" stroke="currentColor" stroke-width="1.7"/>'+
       '<circle cx="25" cy="25" r="11.2" fill="none" stroke="currentColor" stroke-width="1"/>'+
       '<text font-size="6.4" font-weight="900" letter-spacing="1.05" fill="currentColor"><textPath href="#'+pid+'" xlink:href="#'+pid+'">ADMITTED ★ ADMITTED ★</textPath></text>'+
-      '<text x="25" y="27.6" text-anchor="middle" font-size="7.6" font-weight="900" fill="currentColor" font-family="var(--mono)">'+dt+'</text>'+
+      '<path d="M25 18.6 C25.7 22.6 27.4 24.3 31.4 25 C27.4 25.7 25.7 27.4 25 31.4 C24.3 27.4 22.6 25.7 18.6 25 C22.6 24.3 24.3 22.6 25 18.6Z" fill="currentColor"/>'+
     '</g>'+
   '</svg></div>';
 }
@@ -6457,7 +6479,7 @@ function concertCardHtml(c, o){
     '<div data-cid="'+c.id+'" class="ticket n3'+(adm?' admitted':'')+(o.recap?' rc':'')+(c.cover?'':' nocover')+((c.cover && n3IsLight(n3Tint(c)))?' lightbg':'')+(n3AccentFor(c)?' has-acc':'')+'" style="'+(n3AccentFor(c)?'--acc:'+n3AccentFor(c)+';':'')+'--tint:'+(c.cover?n3Tint(c):'linear-gradient(160deg,#3583CB 25%,#F7CAE1 100%)')+'">'+
       '<div class="n3-paper"></div>'+
       '<div class="n3-poster">'+(c.cover
-        ? '<img id="'+o.imgId+'" alt="" style="opacity:0" onerror="imgError(this)">'
+        ? '<img id="'+o.imgId+'" alt="" style="opacity:0" onload="n3PosterEdgeLoaded(this)" onerror="imgError(this)">'
         : n3StarCluster())+'</div>'+
       '<div class="n3-in">'+
         '<div class="n3-dt"><b>'+dt+'</b><em>'+wd+(c.showTime?' '+c.showTime:'')+'</em>'+(o.recap?'':n3Pill(c))+'</div>'+
@@ -6496,6 +6518,7 @@ syncAppearanceUI();
 function n3CoverMiss(el){
   var tk = el && el.closest ? el.closest('.ticket') : null;
   if (!tk) { if (el) el.outerHTML = '<span class="ticket-cover-ph-icon">🎵</span>'; return; }
+  n3EdgeClear(tk);
   tk.classList.add('cv-miss');
   var ps = tk.querySelector('.n3-poster');
   if (ps) ps.innerHTML = n3StarCluster();
@@ -6633,6 +6656,104 @@ function _accNext(){
     if (acc) document.querySelectorAll('[data-cid="'+job.c.id+'"]').forEach(function(t){ t.classList.add('has-acc'); t.style.setProperty('--acc', acc); });
     _accBusy = false; setTimeout(_accNext, 60);
   });
+}
+// ── 海報邊緣延伸：讀「裁切後看得到的海報」左右邊緣，往外接回票根底色 ──
+// OneDrive 縮圖是別的網域：先 fetch 成 blob 再畫進 canvas（跟抽強調色同一招），才讀得到像素
+var N3_EDGE_LEFT = 30, N3_EDGE_RIGHT = 30, N3_EDGE_W = 240, N3_EDGE_H = 300;
+var n3EdgeCache = {}, n3EdgeCacheKeys = [];
+function n3EdgeMix(a,b,t){ return a+(b-a)*t; }
+function n3EdgeEase(t){ return t*t*(3-2*t); }
+function n3EdgeHex(h){ h = toHexColor(h).replace('#',''); return [parseInt(h.substr(0,2),16),parseInt(h.substr(2,2),16),parseInt(h.substr(4,2),16)]; }
+function n3EdgeLum(rgb){ var v = rgb.map(function(a){ a/=255; return a<=.04045?a/12.92:Math.pow((a+.055)/1.055,2.4); }); return .2126*v[0]+.7152*v[1]+.0722*v[2]; }
+function n3EdgeCR(a,b){ var l=n3EdgeLum(a), r=n3EdgeLum(b); return (Math.max(l,r)+.05)/(Math.min(l,r)+.05); }
+function n3EdgeRows(d,w,h,side){
+  var edge=[], band=[], strip=16;
+  for (var y=0;y<h;y++){
+    var p=(y*w+(side==='left'?0:w-1))*4; edge.push([d[p],d[p+1],d[p+2]]);
+    var s=[0,0,0];
+    for (var j=0;j<strip;j++){ var q=(y*w+(side==='left'?j:w-1-j))*4; s[0]+=d[q]; s[1]+=d[q+1]; s[2]+=d[q+2]; }
+    band.push([s[0]/strip,s[1]/strip,s[2]/strip]);
+  }
+  return {edge:edge, band:band};
+}
+function n3EdgeBlur(rows,r){
+  return rows.map(function(_,y){ var s=[0,0,0], wt=0;
+    for (var d=-r; d<=r; d++){ var v=rows[Math.max(0,Math.min(rows.length-1,y+d))], k=r+1-Math.abs(d); s[0]+=v[0]*k; s[1]+=v[1]*k; s[2]+=v[2]*k; wt+=k; }
+    return [s[0]/wt,s[1]/wt,s[2]/wt]; });
+}
+function n3EdgeStrip(rows,width,height,side,base){
+  var cv=document.createElement('canvas'); cv.width=width; cv.height=height;
+  var ctx=cv.getContext('2d'), out=ctx.createImageData(width,height), blur=n3EdgeBlur(n3EdgeBlur(rows.band,side==='left'?26:14),side==='left'?26:0), samples=[];
+  var edgeRows = side==='left' ? n3EdgeBlur(rows.edge, 2) : rows.edge;
+  for (var y=0;y<height;y++) for (var x=0;x<width;x++){
+    var t = side==='left' ? 1-x/(width-1) : x/(width-1);   // t=0 貼著海報，t=1 最外側
+    var sm = n3EdgeEase(Math.min(1,t/(side==='left'?.14:.38))), fd = side==='left' ? 1-Math.pow(1-t,2.2) : n3EdgeEase(t), p=(y*width+x)*4, rgb=[];
+    for (var c=0;c<3;c++){
+      var local = n3EdgeMix(edgeRows[y][c], blur[y][c], sm);
+      var target = side==='left' ? base[c] : n3EdgeMix(blur[y][c], base[c], .28);
+      rgb[c] = Math.round(n3EdgeMix(local, target, fd)); out.data[p+c] = rgb[c];
+    }
+    out.data[p+3]=255;
+    if (side==='right' && y%5===0 && x%5===0) samples.push(rgb);
+  }
+  ctx.putImageData(out,0,0);
+  return {url:cv.toDataURL('image/png'), samples:samples};
+}
+function n3EdgeInk(samples){
+  var light=[235,239,246], dark=[34,43,60], a=Infinity, b=Infinity;
+  samples.forEach(function(rgb){ a=Math.min(a,n3EdgeCR(light,rgb)); b=Math.min(b,n3EdgeCR(dark,rgb)); });
+  var L = a>=b;
+  return {ink: L?'#EBEFF6':'#222B3C', shadow: Math.max(a,b)>=4.5 ? 'none' : (L?'0 0 2px rgba(0,0,0,.8)':'0 0 2px rgba(255,255,255,.8)')};
+}
+function n3EdgeClear(tk){
+  if (!tk) return;
+  tk.classList.remove('n3-edge-ready');
+  ['--n3-edge-left','--n3-edge-right','--n3-edge-ink','--n3-edge-shadow'].forEach(function(k){ tk.style.removeProperty(k); });
+}
+function n3EdgeApply(tk, r){
+  tk.style.setProperty('--n3-edge-left','url("'+r.left+'")');
+  tk.style.setProperty('--n3-edge-right','url("'+r.right+'")');
+  tk.style.setProperty('--n3-edge-ink', r.ink);
+  tk.style.setProperty('--n3-edge-shadow', r.shadow);
+  tk.classList.add('n3-edge-ready');
+}
+function n3PosterEdgeLoaded(img){
+  var tk = img && img.closest && img.closest('.ticket.n3');
+  if (!tk || tk.classList.contains('nocover') || tk.classList.contains('cv-miss')) return;
+  var src = img.currentSrc || img.src; if (!src) return;
+  var base = n3EdgeHex(getComputedStyle(tk).getPropertyValue('--tint').trim() || '#384E78');
+  var key = (src.indexOf('data:')===0 ? src.length+':'+src.slice(-64) : src)+'|'+base.join(',');
+  if (n3EdgeCache[key]) { n3EdgeApply(tk, n3EdgeCache[key]); return; }
+  function draw(url, done){
+    var im = new Image();
+    im.onload = function(){
+      try {
+        var cv=document.createElement('canvas'); cv.width=N3_EDGE_W; cv.height=N3_EDGE_H;
+        var ctx=cv.getContext('2d');
+        // 跟 object-fit:cover 一樣置中裁切，讀「實際看得到的那一塊」的邊緣
+        var sc=Math.max(N3_EDGE_W/im.naturalWidth, N3_EDGE_H/im.naturalHeight), w=N3_EDGE_W/sc, h=N3_EDGE_H/sc;
+        ctx.drawImage(im,(im.naturalWidth-w)/2,(im.naturalHeight-h)/2,w,h,0,0,N3_EDGE_W,N3_EDGE_H);
+        var d=ctx.getImageData(0,0,N3_EDGE_W,N3_EDGE_H).data;
+        var L=n3EdgeStrip(n3EdgeRows(d,N3_EDGE_W,N3_EDGE_H,'left'),N3_EDGE_LEFT*2,N3_EDGE_H,'left',base);
+        var R=n3EdgeStrip(n3EdgeRows(d,N3_EDGE_W,N3_EDGE_H,'right'),N3_EDGE_RIGHT*2,N3_EDGE_H,'right',base);
+        var ink=n3EdgeInk(R.samples);
+        done({left:L.url, right:R.url, ink:ink.ink, shadow:ink.shadow});
+      } catch(e) { done(null); }
+    };
+    im.onerror = function(){ done(null); };
+    im.src = url;
+  }
+  function finish(r){
+    if (!r) { n3EdgeClear(tk); return; }
+    n3EdgeCache[key] = r; n3EdgeCacheKeys.push(key);
+    if (n3EdgeCacheKeys.length > 40) delete n3EdgeCache[n3EdgeCacheKeys.shift()];
+    if (tk.contains(img)) n3EdgeApply(tk, r);
+  }
+  if (src.indexOf('data:')===0 || src.indexOf('blob:')===0) { draw(src, finish); return; }
+  fetch(src).then(function(r){ return r.blob(); }).then(function(b){
+    var bu = URL.createObjectURL(b);
+    draw(bu, function(r){ URL.revokeObjectURL(bu); finish(r); });
+  }).catch(function(){ finish(null); });   // 讀不到就維持原本純色，不影響海報顯示
 }
 </script>
 </body>
