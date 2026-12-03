@@ -11,7 +11,7 @@
 <link rel="manifest" href="data:application/manifest+json;base64,eyJuYW1lIjoiRmFuYXh5Iiwic2hvcnRfbmFtZSI6IkZhbmF4eSIsImRpc3BsYXkiOiJzdGFuZGFsb25lIiwib3JpZW50YXRpb24iOiJwb3J0cmFpdCIsImJhY2tncm91bmRfY29sb3IiOiIjRkVGOUU1IiwidGhlbWVfY29sb3IiOiIjMzU4M0NCIiwic3RhcnRfdXJsIjoiLi8ifQ==">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#3583CB">
+<meta name="theme-color" content="#384E78">
 <title>Fanaxy</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1407,6 +1407,103 @@ html .ticket.n3.lightbg .n3-pill{background:rgba(28,26,22,.1);color:#1c1a16}
 html .ticket.n3.lightbg .n3-pill.soon{color:#c23a5a}
 html .ticket.n3.lightbg .n3-pill.end{background:rgba(28,26,22,.08);color:rgba(28,26,22,.6)}
 html .ticket.n3.lightbg .n3-pill.adm{background:#FCE4EA;color:#D9536F}
+
+/* ════════ Deep Horizon 深空彼端（色彩與視覺規範 2026-12-04）════════ */
+:root{
+  --bg:#EEF0F1; --surface:#FBFCFC; --surface2:#DFE4E8; --border:#CCD3DA; --border2:#B9C2CB;
+  --text:#222B3C; --text2:#667381; --text3:#8C97A3;
+  --accent:#384E78; --accent2:#4E6694; --accent-lt:#DCE3EE; --accent-h:#2B3D60;
+  --c-pending:#687582; --c-pbg:#E3E7EB; --c-shipped:#466483; --c-sbg:#DCE5EE; --c-arrived:#527E86; --c-abg:#DCEAEC;
+  --statusbar-bg:#384E78; --tabbar-bg:#FBFCFC; --tabbar-line:#CCD3DA; --starlight:#CDDDE2;
+  --ticket-default-bg:#384E78; --ticket-default-text:#EBEFF6;
+}
+html[data-theme="dark"]{
+  --bg:#0B1120; --surface:#131D30; --surface2:#273340; --border:#354454; --border2:#43546A;
+  --text:#EBEFF6; --text2:#99A7B6; --text3:#6E7C8C;
+  --accent:#A1B6CC; --accent2:#C2D1E0; --accent-lt:#1E2A40; --accent-h:#C2D1E0;
+  --c-pending:#B4C0CB; --c-pbg:#2A3442; --c-shipped:#A5BFD9; --c-sbg:#22324A; --c-arrived:#9FC5CD; --c-abg:#1F3539;
+  --statusbar-bg:#384E78; --tabbar-bg:#131D30; --tabbar-line:#354454; --starlight:#CDDDE2;
+  --ticket-default-bg:#273340; --ticket-default-text:#EBEFF6;
+  background:#0B1120;
+}
+/* 上方狀態列：純色＋細密低反光星塵，高度與齒輪位置不變 */
+.sb-fill{background-color:var(--statusbar-bg);
+  background-image:
+    radial-gradient(1px 1px at 8% 30%,rgba(224,234,255,.55) 50%,transparent 51%),
+    radial-gradient(1px 1px at 19% 72%,rgba(205,221,226,.45) 50%,transparent 51%),
+    radial-gradient(1.2px 1.2px at 33% 22%,rgba(255,255,255,.5) 50%,transparent 51%),
+    radial-gradient(1px 1px at 47% 64%,rgba(205,221,226,.4) 50%,transparent 51%),
+    radial-gradient(1px 1px at 61% 38%,rgba(224,234,255,.5) 50%,transparent 51%),
+    radial-gradient(1px 1px at 74% 78%,rgba(205,221,226,.42) 50%,transparent 51%),
+    radial-gradient(1.2px 1.2px at 88% 26%,rgba(255,255,255,.45) 50%,transparent 51%);
+  background-size:140px 34px;background-repeat:repeat}
+/* 統計數字：石墨灰 × 星海藍 × 深海青 */
+.stat-val.amber{color:var(--c-pending)}
+.stat-val.blue{color:var(--c-shipped)}
+.stat-val.green{color:var(--c-arrived)}
+.card-bar.pending{background:var(--c-pending)}
+.card-bar.shipped{background:var(--c-shipped)}
+.card-bar.arrived{background:var(--c-arrived)}
+.badge-pending,.badge-unpurchased{background:var(--c-pending);color:var(--surface);text-shadow:none}
+.badge-shipped,.badge-pickup{background:var(--c-shipped);color:var(--surface);text-shadow:none}
+.badge-arrived,.badge-picked{background:var(--c-arrived);color:var(--surface);text-shadow:none}
+.status-pill.sel-pending{background:var(--c-pending);border-color:transparent;color:var(--surface)}
+.status-pill.sel-arrived{background:var(--c-arrived);border-color:transparent;color:var(--surface)}
+.status-pill.sel-shipped{background:var(--c-shipped);border-color:transparent;color:var(--surface)}
+/* 下方導覽列：純色，圖示用品牌主色 */
+.tabbar{background:var(--tabbar-bg);border-top-color:var(--tabbar-line)}
+.tab-item .tab-ic{color:var(--accent)}
+.tab-item .tab-label{color:var(--text2)}
+.tab-item.active .tab-label{color:var(--accent)}
+/* 深色頁面：午夜深空純色＋少量星光，不用星雲與大面積漸層 */
+html[data-theme="dark"] body::before{
+  background:
+    radial-gradient(1px 1px at 12% 18%,rgba(205,221,226,.7) 50%,transparent 51%),
+    radial-gradient(1px 1px at 78% 9%,rgba(205,221,226,.55) 50%,transparent 51%),
+    radial-gradient(1.2px 1.2px at 33% 62%,rgba(205,221,226,.6) 50%,transparent 51%),
+    radial-gradient(1px 1px at 88% 44%,rgba(205,221,226,.5) 50%,transparent 51%),
+    radial-gradient(1px 1px at 58% 84%,rgba(205,221,226,.55) 50%,transparent 51%),
+    radial-gradient(1px 1px at 6% 76%,rgba(205,221,226,.5) 50%,transparent 51%),
+    #0B1120;
+}
+html[data-theme="dark"] body::after{
+  background:
+    radial-gradient(1.4px 1.4px at 22% 28%,#CDDDE2 50%,transparent 51%),
+    radial-gradient(1.2px 1.2px at 66% 22%,#E0EAFF 50%,transparent 51%),
+    radial-gradient(1.4px 1.4px at 82% 66%,#CDDDE2 50%,transparent 51%);
+  opacity:.6;
+}
+html[data-theme="dark"] .fx-sparkles i:nth-child(n+4){display:none}
+html[data-theme="dark"] .fx-sparkles i{filter:drop-shadow(0 0 3px rgba(205,221,226,.6))}
+/* 功能卡片、搜尋、篩選：純色表面 */
+html[data-theme="dark"] .stat,
+html[data-theme="dark"] .stat-total,
+html[data-theme="dark"] .search-wrap input,
+html[data-theme="dark"] .filter-sel,
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .home-empty,
+html[data-theme="dark"] .home-ask{background:var(--surface);border-color:var(--border)}
+html[data-theme="dark"] .sb-fill{background-color:var(--statusbar-bg)}
+/* 無封面票根：深空底＋疏落星辰紋理（右側較集中）、星辰群圖示、星海銀倒數標籤 */
+html .ticket.n3.nocover{--tint:var(--ticket-default-bg)!important}
+html .ticket.n3.nocover::before{background:
+  radial-gradient(1.2px 1.2px at 92% 16%,rgba(205,221,226,.75) 50%,transparent 51%),
+  radial-gradient(1px 1px at 84% 42%,rgba(224,234,255,.6) 50%,transparent 51%),
+  radial-gradient(1.4px 1.4px at 96% 70%,rgba(205,221,226,.7) 50%,transparent 51%),
+  radial-gradient(1px 1px at 76% 86%,rgba(205,221,226,.55) 50%,transparent 51%),
+  radial-gradient(1px 1px at 70% 24%,rgba(224,234,255,.5) 50%,transparent 51%),
+  radial-gradient(1px 1px at 63% 62%,rgba(205,221,226,.45) 50%,transparent 51%),
+  radial-gradient(1px 1px at 44% 12%,rgba(205,221,226,.35) 50%,transparent 51%),
+  radial-gradient(1px 1px at 30% 88%,rgba(205,221,226,.3) 50%,transparent 51%)}
+html .ticket.n3.nocover .n3-in{color:var(--ticket-default-text)}
+html .ticket.n3.nocover .n3-dt em,html .ticket.n3.nocover .n3-ln svg{color:var(--starlight)}
+html .ticket.n3.nocover .n3-ln{color:rgba(235,239,246,.82)}
+html .ticket.n3.nocover .n3-pill:not(.adm){background:#CDDDE2;color:#222B3C}
+.n3-stars{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.n3-stars svg{width:62px;height:62px}
+/* 海報抽出的文字強調色：星期時間與小圖示 */
+html .ticket.n3.has-acc .n3-dt em,
+html .ticket.n3.has-acc .n3-ln svg{color:var(--acc)}
 </style>
 <script>
 // 外觀：主題（淺色／深色／跟隨系統）與工具列樣式，越早套用越不會閃
@@ -3094,7 +3191,7 @@ function renderConcerts() {
     var el = document.getElementById('tc-'+item.id);
     if (!el) return;
     poolResolve(item.ref, function(url){
-      if (url) { el.src=url; el.style.opacity='1'; }
+      if (url) { el.src=url; el.style.opacity='1'; queueAccent(concertData.find(function(x){ return x.id===item.id; }), url); }
       else { el.outerHTML='<span class="ticket-cover-ph-icon">🎵</span>'; }
     }, resolveThumb);
   });
@@ -3184,7 +3281,7 @@ function openConcertView(id) {
     resolveUrl(c.cover, function(url){ if(url) extractColorFromRef(url, onCvExtracted); });
   } else {
     document.getElementById('concertView').style.setProperty('--cv-color', '#3583CB');
-    setGlassTint('#3583CB'); setThemeColor('#3583CB');
+    setGlassTint('#3583CB'); setThemeColor('#384E78');
     // 封面失敗時 placeholder 顯示
     var ph = document.getElementById('cvHeroPh');
     if (ph && c.cover) {
@@ -3340,7 +3437,7 @@ function closeConcertView() {
   if (cv) { cv.style.transition=''; cv.style.transform=''; cv.classList.remove('show'); }
   document.body.classList.remove('cv-open');
   var _tc = document.querySelector('meta[name="theme-color"]');
-  if (_tc) _tc.setAttribute('content', '#3583CB');
+  if (_tc) _tc.setAttribute('content', '#384E78');
   resetGlassTint();
   viewConcertId = null;
   if (typeof recapOpen !== 'undefined' && recapOpen) setThemeColor(rcBg()); // 從回顧頁點進來的，回到回顧頁
@@ -5618,7 +5715,7 @@ function closePreorderView(){
   pv.classList.remove('show'); pv.style.transition=''; pv.style.transform='';
   if (pv) pv.style.removeProperty('--po-color');
   document.body.classList.remove('cv-open');
-  setThemeColor('#3583CB');
+  setThemeColor('#384E78');
   resetGlassTint();
   viewPreorderId = null;
 }
@@ -6046,7 +6143,7 @@ function closeRecap(){
   if (el) { el.style.transition = ''; el.style.transform = ''; el.classList.remove('show'); }
   document.body.classList.remove('recap-open');
   recapOpen = false;
-  setThemeColor('#3583CB');
+  setThemeColor('#384E78');
   window.scrollTo(0,0);
 }
 function switchRecapYear(y){
@@ -6271,11 +6368,11 @@ function concertCardHtml(c, o){
   var seat = (!o.recap && !isLiveType(c.type) && (c.ticketType || c.seat))
     ? '<div class="n3-ln">'+seatIc+'<span>'+(c.ticketType?escHtml(spaceCJK(c.ticketType))+'&nbsp;&nbsp;':'')+escHtml(spaceCJK(c.seat||''))+'</span></div>' : '';
   return '<div class="ticket-wrap" onclick="openConcertView('+c.id+')">'+
-    '<div class="ticket n3'+(adm?' admitted':'')+(o.recap?' rc':'')+(c.cover?'':' nocover')+((c.cover && n3IsLight(n3Tint(c)))?' lightbg':'')+'" style="--tint:'+(c.cover?n3Tint(c):'linear-gradient(160deg,#3583CB 25%,#F7CAE1 100%)')+'">'+
+    '<div data-cid="'+c.id+'" class="ticket n3'+(adm?' admitted':'')+(o.recap?' rc':'')+(c.cover?'':' nocover')+((c.cover && n3IsLight(n3Tint(c)))?' lightbg':'')+(n3AccentFor(c)?' has-acc':'')+'" style="'+(n3AccentFor(c)?'--acc:'+n3AccentFor(c)+';':'')+'--tint:'+(c.cover?n3Tint(c):'linear-gradient(160deg,#3583CB 25%,#F7CAE1 100%)')+'">'+
       '<div class="n3-paper"></div>'+
       '<div class="n3-poster">'+(c.cover
         ? '<img id="'+o.imgId+'" alt="" style="opacity:0" onerror="imgError(this)">'
-        : '<span class="ticket-cover-ph-icon">🎵</span>')+'</div>'+
+        : n3StarCluster())+'</div>'+
       '<div class="n3-in">'+
         '<div class="n3-dt"><b>'+dt+'</b><em>'+wd+(c.showTime?' '+c.showTime:'')+'</em>'+(o.recap?'':n3Pill(c))+'</div>'+
         '<div class="n3-nm">'+escHtml(c.name)+'</div>'+
@@ -6306,6 +6403,98 @@ function syncAppearanceUI(){
   });
 }
 syncAppearanceUI();
+
+// ── Deep Horizon：無封面票根的星辰群圖示（E：四顆大小錯落的四芒星）──
+function n3StarCluster(){
+  function star(x, y, r){
+    var k = r*0.28;
+    return '<path d="M'+x+' '+(y-r)+' C'+(x+k*0.4)+' '+(y-k)+' '+(x+k)+' '+(y-k*0.4)+' '+(x+r)+' '+y+
+      ' C'+(x+k)+' '+(y+k*0.4)+' '+(x+k*0.4)+' '+(y+k)+' '+x+' '+(y+r)+
+      ' C'+(x-k*0.4)+' '+(y+k)+' '+(x-k)+' '+(y+k*0.4)+' '+(x-r)+' '+y+
+      ' C'+(x-k)+' '+(y-k*0.4)+' '+(x-k*0.4)+' '+(y-k)+' '+x+' '+(y-r)+'Z"/>';
+  }
+  return '<span class="n3-stars"><svg viewBox="0 0 64 64" fill="#CDDDE2" aria-hidden="true">'+
+    star(26,30,15)+star(46,16,7.5)+star(48,44,9.5)+star(14,52,5)+'</svg></span>';
+}
+
+// ── 海報文字強調色：從海報色盤挑「夠鮮豔、跟票根底色對比夠高」的顏色 ──
+function n3Lum(hex){
+  var h = String(hex||'').replace('#','');
+  if (h.length !== 6) return null;
+  function ch(i){ var v = parseInt(h.substr(i,2),16)/255; return v <= 0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055, 2.4); }
+  return 0.2126*ch(0) + 0.7152*ch(2) + 0.0722*ch(4);
+}
+function n3Contrast(a, b){
+  var la = n3Lum(a), lb = n3Lum(b);
+  if (la == null || lb == null) return 0;
+  var hi = Math.max(la,lb), lo = Math.min(la,lb);
+  return (hi+0.05)/(lo+0.05);
+}
+function extractAccentFromRef(url, cb){
+  if (!url) { cb(null); return; }
+  function run(src, done){
+    var img = new Image();
+    img.onload = function(){
+      try {
+        var W = 80, H = 100, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+        var ctx = cv.getContext('2d'); ctx.drawImage(img, 0, 0, W, H);
+        var d = ctx.getImageData(0, 0, W, H).data, bk = {}, total = 0;
+        for (var i = 0; i < d.length; i += 4) {
+          if (d[i+3] < 125) continue; total++;
+          var key = (d[i]/24|0)+'_'+(d[i+1]/24|0)+'_'+(d[i+2]/24|0);
+          var b = bk[key] || (bk[key] = {n:0,r:0,g:0,b:0}); b.n++; b.r+=d[i]; b.g+=d[i+1]; b.b+=d[i+2];
+        }
+        var list = Object.keys(bk).map(function(k){ var b = bk[k]; return {n:b.n, hex:rgbToHex(b.r/b.n, b.g/b.n, b.b/b.n), r:b.r/b.n/255, g:b.g/b.n/255, bl:b.b/b.n/255}; })
+          .sort(function(a,b){ return b.n - a.n; });
+        if (!list.length) { done(null); return; }
+        var dom = list[0].hex, best = null;
+        list.forEach(function(c){
+          if (c.n/total < 0.004) return;
+          var mx = Math.max(c.r,c.g,c.bl), mn = Math.min(c.r,c.g,c.bl), l = (mx+mn)/2, dd = mx-mn;
+          var sat = dd ? (l > .5 ? dd/(2-mx-mn) : dd/(mx+mn)) : 0;
+          if (sat < 0.28 || l > 0.92) return;
+          var cr = n3Contrast(c.hex, dom); if (cr < 4.5) return;
+          var score = sat * Math.log(c.n+1) * Math.min(cr, 8);
+          if (!best || score > best.s) best = {s:score, hex:c.hex};
+        });
+        done(best ? best.hex : null);
+      } catch(e) { done(null); }
+    };
+    img.onerror = function(){ done(null); };
+    img.src = src;
+  }
+  if (url.indexOf('data:') === 0 || url.indexOf('blob:') === 0) { run(url, cb); return; }
+  fetch(url).then(function(r){ return r.blob(); }).then(function(b){
+    var bu = URL.createObjectURL(b);
+    run(bu, function(col){ URL.revokeObjectURL(bu); cb(col); });
+  }).catch(function(){ cb(null); });
+}
+// 票根上要不要套強調色：跟票根底色對比要夠（≥ 4.5）
+function n3AccentFor(c){
+  var a = c.autoTextColor;
+  if (!a || a === 'none' || !c.cover) return '';
+  return n3Contrast(a, n3Tint(c)) >= 4.5 ? a : '';
+}
+// 一張一張補算還沒有強調色的場次（只算一次，結果存進資料同步）
+var _accQueue = [], _accBusy = false, _accSyncT = null;
+function queueAccent(c, url){
+  if (!c || c.autoTextColor || !url) return;
+  if (_accQueue.some(function(x){ return x.c.id === c.id; })) return;
+  _accQueue.push({c:c, url:url}); _accNext();
+}
+function _accNext(){
+  if (_accBusy || !_accQueue.length) return;
+  _accBusy = true;
+  var job = _accQueue.shift();
+  extractAccentFromRef(job.url, function(hex){
+    job.c.autoTextColor = hex || 'none';
+    try { saveConcertLocal(); } catch(e) {}
+    clearTimeout(_accSyncT); _accSyncT = setTimeout(function(){ try { syncConcertTo(); } catch(e){} }, 4000);
+    var acc = n3AccentFor(job.c);
+    if (acc) document.querySelectorAll('[data-cid="'+job.c.id+'"]').forEach(function(t){ t.classList.add('has-acc'); t.style.setProperty('--acc', acc); });
+    _accBusy = false; setTimeout(_accNext, 60);
+  });
+}
 </script>
 </body>
 </html>
