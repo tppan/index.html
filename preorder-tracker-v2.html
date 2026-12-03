@@ -1501,9 +1501,20 @@ html .ticket.n3.nocover .n3-ln{color:rgba(235,239,246,.82)}
 html .ticket.n3.nocover .n3-pill:not(.adm){background:#CDDDE2;color:#222B3C}
 .n3-stars{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
 .n3-stars svg{width:62px;height:62px}
-/* 海報抽出的文字強調色：星期時間與小圖示 */
-html .ticket.n3.has-acc .n3-dt em,
+/* 海報抽出的文字強調色：演唱會名稱與下方資訊（日期／星期／時間維持原色） */
+html .ticket.n3.has-acc .n3-nm,
+html .ticket.n3.has-acc .n3-ln,
 html .ticket.n3.has-acc .n3-ln svg{color:var(--acc)}
+
+/* 副券跟票根延伸底色相同；字色、虛線、條碼依底色深淺自動切換 */
+html .ticket.n3 .ticket-tab{background:var(--tint)}
+html .ticket.n3 .ticket-tab .tab-txt{color:rgba(235,239,246,.88)}
+html .ticket.n3 .ticket-tab .tab-dash{background-image:repeating-linear-gradient(to bottom,rgba(235,239,246,.5) 0,rgba(235,239,246,.5) 3px,transparent 3px,transparent 6px)}
+html .ticket.n3 .ticket-tab .tab-bar{background:repeating-linear-gradient(to right,rgba(235,239,246,.55) 0,rgba(235,239,246,.55) 1px,transparent 1px,transparent 3px,rgba(235,239,246,.55) 3px,rgba(235,239,246,.55) 5px,transparent 5px,transparent 6px)}
+html .ticket.n3.lightbg .ticket-tab .tab-txt{color:rgba(28,26,22,.78)}
+html .ticket.n3.lightbg .ticket-tab .tab-dash{background-image:repeating-linear-gradient(to bottom,rgba(28,26,22,.4) 0,rgba(28,26,22,.4) 3px,transparent 3px,transparent 6px)}
+html .ticket.n3.lightbg .ticket-tab .tab-bar{background:repeating-linear-gradient(to right,rgba(28,26,22,.45) 0,rgba(28,26,22,.45) 1px,transparent 1px,transparent 3px,rgba(28,26,22,.45) 3px,rgba(28,26,22,.45) 5px,transparent 5px,transparent 6px)}
+html .ticket.n3.nocover .ticket-tab .tab-txt{color:var(--starlight)}
 </style>
 <script>
 // 外觀：主題（淺色／深色／跟隨系統）與工具列樣式，越早套用越不會閃
@@ -6258,7 +6269,9 @@ function tearTicket(tab){
   // 撕下來的副券複製一份飛走；原位收合，票根往右推滿
   var fly = tab.cloneNode(true);
   fly.classList.add('fly');
-  fly.style.cssText = 'left:'+(r.left-wr.left)+'px;top:'+(r.top-wr.top)+'px;height:'+r.height+'px;transform-origin:0 0;transform:'+tab.style.transform;
+  var _tcs = getComputedStyle(tab), _txt = tab.querySelector('.tab-txt');
+  fly.style.cssText = 'left:'+(r.left-wr.left)+'px;top:'+(r.top-wr.top)+'px;height:'+r.height+'px;transform-origin:0 0;transform:'+tab.style.transform+';background:'+_tcs.backgroundColor;
+  if (_txt) { var _ft = fly.querySelector('.tab-txt'); if (_ft) _ft.style.color = getComputedStyle(_txt).color; }
   wrap.appendChild(fly);
   tab.style.transform = ''; tab.style.visibility = 'hidden';
   tk.classList.add('admitted');
