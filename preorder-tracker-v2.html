@@ -838,9 +838,9 @@ html[data-theme="dark"] .home-ask{background:rgba(20,26,60,.72);border-color:rgb
 html[data-theme="dark"] .ticket.n3::before{background:none}
 /* 底色太淺時改用深色字，避免白字看不見 */
 html[data-theme="dark"] .ticket.n3.lightbg .n3-in{color:#1c1a16}
-html[data-theme="dark"] .ticket.n3.lightbg .n3-dt em{color:#2568a8}
+html[data-theme="dark"] .ticket.n3.lightbg .n3-dt em{color:rgba(28,26,22,.72)}
 html[data-theme="dark"] .ticket.n3.lightbg .n3-ln{color:rgba(28,26,22,.75)}
-html[data-theme="dark"] .ticket.n3.lightbg .n3-ln svg{color:#2568a8}
+html[data-theme="dark"] .ticket.n3.lightbg .n3-ln svg{color:rgba(28,26,22,.72)}
 html[data-theme="dark"] .ticket.n3.lightbg .n3-pill{background:rgba(28,26,22,.1);color:#1c1a16}
 html[data-theme="dark"] .ticket.n3.lightbg .n3-pill.soon{color:#c23a5a}
 html[data-theme="dark"] .ticket.n3.lightbg .n3-pill.end{background:rgba(28,26,22,.08);color:rgba(28,26,22,.6)}
@@ -867,7 +867,7 @@ html[data-theme="dark"] .tab-item.active .tab-label{color:var(--accent)}
 .ticket.n3 .n3-pill.end{background:rgba(28,26,22,.06);color:#a89e88}
 .ticket.n3 .n3-pill.adm{background:#FCE4EA;color:#D9536F}
 /* 深色主題：壓深色漸層、白字 */
-html[data-theme="dark"] .ticket.n3::before{background:linear-gradient(90deg,rgba(0,0,0,.62) 0%,rgba(0,0,0,.55) 30%,rgba(0,0,0,.12) 100%)}
+html[data-theme="dark"] .ticket.n3::before{background:none}
 html[data-theme="dark"] .ticket.n3 .n3-in{color:#fff}
 html[data-theme="dark"] .ticket.n3 .n3-dt em{color:#BADEF9}
 html[data-theme="dark"] .ticket.n3 .n3-ln{color:rgba(255,255,255,.8)}
@@ -6219,10 +6219,14 @@ function homeAskAnswer(id, yes){
 // ── 票根卡片（N3）：列表與年度回顧共用 ─────────────────────────
 // 底色：封面主色壓暗，確保白字好讀
 function n3IsLight(hex){
+  // 比較白字與深色字的對比度（WCAG），深色字比較清楚就回傳 true
   var h = String(hex||'').replace('#','');
   if (h.length !== 6) return false;
-  var r = parseInt(h.substr(0,2),16), g = parseInt(h.substr(2,2),16), b = parseInt(h.substr(4,2),16);
-  return (0.299*r + 0.587*g + 0.114*b) / 255 > 0.62;
+  function ch(i){ var v = parseInt(h.substr(i,2),16)/255; return v <= 0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055, 2.4); }
+  var L = 0.2126*ch(0) + 0.7152*ch(2) + 0.0722*ch(4);
+  var withWhite = 1.05 / (L + 0.05);
+  var withDark = (L + 0.05) / (0.0105 + 0.05);
+  return withDark > withWhite;
 }
 function n3Tint(c){
   // 底色＝檢視頁底色（自選 coverColor 優先，其次抽色 autoColor）；淺色／深色漸層由主題 CSS 疊上
