@@ -1503,8 +1503,12 @@ html .ticket.n3.nocover .n3-pill:not(.adm){background:#CDDDE2;color:#222B3C}
 .n3-stars svg{width:62px;height:62px}
 /* 海報抽出的文字強調色：演唱會名稱與下方資訊（日期／星期／時間維持原色） */
 html[data-theme] .ticket.n3.has-acc.has-acc .n3-nm,
-html[data-theme] .ticket.n3.has-acc.has-acc .n3-ln,
-html[data-theme] .ticket.n3.has-acc.has-acc .n3-ln svg{color:var(--acc)}
+html[data-theme] .ticket.n3.has-acc.has-acc .n3-ln{color:var(--acc)}
+/* 日期、星期、時間、小圖示：深底一律白字；淺底維持深色 */
+html[data-theme] .ticket.n3.n3 .n3-dt em,
+html[data-theme] .ticket.n3.n3 .n3-ln svg{color:#fff}
+html[data-theme] .ticket.n3.n3.lightbg .n3-dt em,
+html[data-theme] .ticket.n3.n3.lightbg .n3-ln svg{color:rgba(28,26,22,.72)}
 
 /* 副券跟票根延伸底色相同；字色、虛線、條碼依底色深淺自動切換 */
 html .ticket.n3 .ticket-tab{background:var(--tint)}
@@ -1515,6 +1519,19 @@ html .ticket.n3.lightbg .ticket-tab .tab-txt{color:rgba(28,26,22,.78)}
 html .ticket.n3.lightbg .ticket-tab .tab-dash{background-image:repeating-linear-gradient(to bottom,rgba(28,26,22,.4) 0,rgba(28,26,22,.4) 3px,transparent 3px,transparent 6px)}
 html .ticket.n3.lightbg .ticket-tab .tab-bar{background:repeating-linear-gradient(to right,rgba(28,26,22,.45) 0,rgba(28,26,22,.45) 1px,transparent 1px,transparent 3px,rgba(28,26,22,.45) 3px,rgba(28,26,22,.45) 5px,transparent 5px,transparent 6px)}
 html .ticket.n3.nocover .ticket-tab .tab-txt{color:var(--starlight)}
+/* 已入場印章：打凸壓印，小、淡，蓋在座位跟海報之間 */
+.n3-stamp{position:absolute;right:126px;bottom:9px;width:46px;height:46px;z-index:3;pointer-events:none;transform:rotate(-14deg)}
+.n3-stamp svg{width:100%;height:100%;display:block;overflow:visible}
+.n3-stamp .st-sh{color:rgba(0,0,0,.55)}
+.n3-stamp .st-hi{color:rgba(255,255,255,.26)}
+.n3-stamp .st-face{color:var(--tint,#273340);opacity:.96}
+.ticket.n3.nocover .n3-stamp .st-face{color:var(--ticket-default-bg)}
+.n3-stamp .st-ink{color:#CDDDE2;opacity:.32}
+html .ticket.n3.lightbg .n3-stamp .st-ink{color:#667381;opacity:.3}
+html .ticket.n3.lightbg .n3-stamp .st-sh{color:rgba(0,0,0,.24)}
+html .ticket.n3.lightbg .n3-stamp .st-hi{color:rgba(255,255,255,.75)}
+.n3-stamp.pop{animation:n3stamp .42s cubic-bezier(.2,.9,.3,1.2) .18s both}
+@keyframes n3stamp{0%{opacity:0;transform:rotate(-14deg) scale(1.7)}60%{opacity:1;transform:rotate(-14deg) scale(.95)}100%{opacity:1;transform:rotate(-14deg) scale(1)}}
 </style>
 <script>
 // 外觀：主題（淺色／深色／跟隨系統）與工具列樣式，越早套用越不會閃
@@ -6303,7 +6320,9 @@ function tearTicket(tab){
   tab.style.transform = ''; tab.style.visibility = 'hidden';
   tk.classList.add('admitted');
   var cd = tk.querySelector('.n3-pill');
-  if (cd) cd.outerHTML = '<span class="n3-pill adm">ADMITTED</span>';
+  if (cd) cd.parentNode.removeChild(cd);
+  var _c0 = concertData.find(function(x){ return x.id === id; });
+  if (_c0) { tk.insertAdjacentHTML('beforeend', n3StampHtml(_c0)); var _st = tk.querySelector('.n3-stamp'); if (_st) _st.classList.add('pop'); }
   requestAnimationFrame(function(){ requestAnimationFrame(function(){
     tab.style.width = '0px';
     fly.style.transform = 'translate(30px,220px) rotate(38deg)';
@@ -6393,8 +6412,31 @@ function n3Tint(c){
   // 底色＝檢視頁底色（自選 coverColor 優先，其次抽色 autoColor）；淺色／深色漸層由主題 CSS 疊上
   return toHexColor(c.coverColor || c.autoColor || '#3583CB');
 }
+// 已入場印章：小小、淡淡地蓋在座位跟海報中間
+function n3StampHtml(c){
+  var d = c.date ? rcDate(c.date) : null;
+  var dt = d ? (('0'+(d.getMonth()+1)).slice(-2)+'.'+('0'+d.getDate()).slice(-2)) : '';
+  var k = c.id, pid = 'stp'+k, gid = 'stg'+k, bid = 'stb'+k;
+  // 打凸（壓印）：同一個圖形疊三層——右下暗影、左上亮邊、中間面
+  return '<div class="n3-stamp" aria-label="已入場"><svg viewBox="0 0 50 50" aria-hidden="true">'+
+    '<defs>'+
+      '<path id="'+pid+'" d="M25 25 m-16.2 0 a16.2 16.2 0 1 1 32.4 0 a16.2 16.2 0 1 1 -32.4 0"/>'+
+      '<filter id="'+bid+'" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation=".35"/></filter>'+
+      '<g id="'+gid+'">'+
+        '<circle cx="25" cy="25" r="23" fill="none" stroke="currentColor" stroke-width="1.7"/>'+
+        '<circle cx="25" cy="25" r="11.2" fill="none" stroke="currentColor" stroke-width="1"/>'+
+        '<text font-size="6.4" font-weight="900" letter-spacing="1.05" fill="currentColor"><textPath href="#'+pid+'" xlink:href="#'+pid+'">ADMITTED ★ ADMITTED ★</textPath></text>'+
+        '<text x="25" y="27.6" text-anchor="middle" font-size="7.6" font-weight="900" fill="currentColor" font-family="var(--mono)">'+dt+'</text>'+
+      '</g>'+
+    '</defs>'+
+    '<use href="#'+gid+'" xlink:href="#'+gid+'" class="st-sh" x=".7" y=".7" filter="url(#'+bid+')"/>'+
+    '<use href="#'+gid+'" xlink:href="#'+gid+'" class="st-hi" x="-.55" y="-.55"/>'+
+    '<use href="#'+gid+'" xlink:href="#'+gid+'" class="st-face"/>'+
+    '<use href="#'+gid+'" xlink:href="#'+gid+'" class="st-ink"/>'+
+  '</svg></div>';
+}
 function n3Pill(c){
-  if (c.attended === true) return '<span class="n3-pill adm">ADMITTED</span>';
+  if (c.attended === true) return '';
   var cd = calcCountdown(c.date);
   if (!cd) return '';
   if (cd.passed) return '<span class="n3-pill end">已結束</span>';
@@ -6427,6 +6469,7 @@ function concertCardHtml(c, o){
           seat+
         '</div>'+
       '</div>'+
+      (adm ? n3StampHtml(c) : '')+
       ((o.recap || adm) ? '' : ticketTabHtml(c.id, o.canTear))+
     '</div>'+
   '</div>';
