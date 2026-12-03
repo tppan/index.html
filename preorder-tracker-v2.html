@@ -1502,9 +1502,9 @@ html .ticket.n3.nocover .n3-pill:not(.adm){background:#CDDDE2;color:#222B3C}
 .n3-stars{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
 .n3-stars svg{width:62px;height:62px}
 /* 海報抽出的文字強調色：演唱會名稱與下方資訊（日期／星期／時間維持原色） */
-html .ticket.n3.has-acc .n3-nm,
-html .ticket.n3.has-acc .n3-ln,
-html .ticket.n3.has-acc .n3-ln svg{color:var(--acc)}
+html[data-theme] .ticket.n3.has-acc.has-acc .n3-nm,
+html[data-theme] .ticket.n3.has-acc.has-acc .n3-ln,
+html[data-theme] .ticket.n3.has-acc.has-acc .n3-ln svg{color:var(--acc)}
 
 /* 副券跟票根延伸底色相同；字色、虛線、條碼依底色深淺自動切換 */
 html .ticket.n3 .ticket-tab{background:var(--tint)}
@@ -1897,10 +1897,23 @@ if (location.hash && location.hash.indexOf('access_token') !== -1) {
       <div class="form-group">
         <label class="form-label">檢視頁底色</label>
         <div style="display:flex;align-items:center;gap:10px">
-          <input type="color" id="c-cover-color" value="#3583CB" title="點我自己選色" oninput="onCoverColorManual()" style="width:46px;height:38px;padding:2px;border:1px solid var(--border2);border-radius:8px;background:var(--surface);cursor:pointer;flex:0 0 auto">
+          <input type="color" id="c-cover-color" value="#3583CB" title="點我自己選色" oninput="onCoverColorManual();updateAccUI()" style="width:46px;height:38px;padding:2px;border:1px solid var(--border2);border-radius:8px;background:var(--surface);cursor:pointer;flex:0 0 auto">
           <button type="button" class="c-btn" id="c-color-btn" onclick="resetCvColorToAuto()" style="flex:0 0 auto">恢復預設</button>
         </div>
         <div id="c-color-hint" style="color:var(--text3);font-size:11px;margin-top:6px;line-height:1.5">上傳封面時會自動抓主色；點左邊色塊可自己挑色</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">票根文字強調色</label>
+        <div class="seg-row" id="c-acc-seg" style="margin-bottom:10px">
+          <button type="button" class="seg-btn" data-v="auto" onclick="setAccMode('auto')">自動</button>
+          <button type="button" class="seg-btn" data-v="manual" onclick="setAccMode('manual')">自選</button>
+          <button type="button" class="seg-btn" data-v="off" onclick="setAccMode('off')">不使用</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <input type="color" id="c-acc-color" value="#FFFFFF" title="點我選文字色" oninput="onAccColorInput()" style="width:46px;height:38px;padding:2px;border:1px solid var(--border2);border-radius:8px;background:var(--surface);cursor:pointer;flex:0 0 auto">
+          <div id="c-acc-prev" style="flex:1;min-width:0;border-radius:8px;padding:8px 12px;font-size:13px;font-weight:700;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">演唱會名稱 · 場地</div>
+        </div>
+        <div id="c-acc-hint" style="color:var(--text3);font-size:11px;margin-top:6px;line-height:1.5"></div>
       </div>
       <div class="form-group">
         <label class="form-label">備註</label>
@@ -4747,6 +4760,8 @@ function openConcertModal(id) {
     cvColorManual = !!c.coverColor;
     var ccol = document.getElementById('c-cover-color'); if (ccol) ccol.value = toHexColor(c.coverColor || c.autoColor || '#3583CB');
     setColorBtnLabel(false);
+    cvAccNew = '';
+    loadAccForm(c);
     var delBtn = document.getElementById('c-cover-del');
     if (c.cover) {
       resolveAndSet(c.cover, img, ph);
@@ -4771,6 +4786,8 @@ function openConcertModal(id) {
     cvAutoColor=''; cvColorManual=false;
     var ccol0 = document.getElementById('c-cover-color'); if (ccol0) ccol0.value='#3583CB';
     setColorBtnLabel(false);
+    cvAccNew = '';
+    loadAccForm(null);
     img.style.display='none'; ph.style.display='flex';
     var delBtn0 = document.getElementById('c-cover-del');
     if (delBtn0) delBtn0.style.display='none';
@@ -4808,6 +4825,9 @@ function previewCover(e) {
       var ci = document.getElementById('c-cover-color'); if (ci) ci.value = hex;
       setColorBtnLabel(false);
     });
+    // 換新封面 → 重新抽文字強調色
+    cvAccNew = '';
+    extractAccentFromRef(currentCoverBase64, function(hex){ cvAccNew = hex || 'none'; cvAccAuto = hex || ''; updateAccUI(); });
   };
   reader.readAsDataURL(file);
   e.target.value = ''; // 清空，讓下次選同一張也能觸發 onchange
@@ -4945,7 +4965,9 @@ function setColorBtnLabel(manual){
   if (hint) hint.textContent = manual
     ? '已自己調色；按「恢復預設」可回到海報主色'
     : '上傳封面時會自動抓主色；點左邊色塊可自己挑色';
+  try { updateAccUI(); } catch(e) {}
 }
+var cvAccNew = '';
 var cvColorManual = false;
 function onCoverColorManual(){ cvColorManual = true; setColorBtnLabel(true); }
 
@@ -5065,7 +5087,9 @@ function saveConcert() {
     pickupSeq:document.getElementById('c-pickup-seq').value.trim(),
     pickupCode:document.getElementById('c-pickup-code').value.trim(),
     note:document.getElementById('c-note').value.trim(),
-    status:currentConcertStatus
+    status:currentConcertStatus,
+    accentMode: cvAccMode === 'auto' ? '' : cvAccMode,
+    accentColor: cvAccMode === 'manual' ? toHexColor((document.getElementById('c-acc-color')||{}).value || '#FFFFFF') : ''
   };
   var savedId;
   var colorVal = (document.getElementById('c-cover-color') && document.getElementById('c-cover-color').value) || '#3583CB';
@@ -5076,8 +5100,10 @@ function saveConcert() {
     obj.autoColor = cvAutoColor || (existing && existing.autoColor) || '';
     if (coverRemovedInForm) {
       obj.cover = '';
+      obj.autoTextColor = '';
     } else if (currentCoverBase64 && currentCoverBase64.startsWith('data:')) {
       obj.cover = currentCoverBase64; // 有新封面
+      obj.autoTextColor = cvAccNew; // 新封面的強調色（還沒抽完就留空，之後自動補）
     } else {
       obj.cover = existing.cover||''; // 沒動封面，保留原本
     }
@@ -5086,6 +5112,7 @@ function saveConcert() {
     savedId = editConcertId;
   } else {
     obj.cover = currentCoverBase64||'';
+    obj.autoTextColor = currentCoverBase64 ? cvAccNew : '';
     obj.coverColor = cvColorManual ? colorVal : '';
     obj.autoColor = cvAutoColor || '';
     obj.photos = [];
@@ -6282,7 +6309,12 @@ function tearTicket(tab){
     fly.style.transform = 'translate(30px,220px) rotate(38deg)';
     fly.style.opacity = '0';
   }); });
-  setTimeout(function(){ if (tab.parentNode) tab.parentNode.removeChild(tab); if (fly.parentNode) fly.parentNode.removeChild(fly); }, 700);
+  setTimeout(function(){
+    if (tab.parentNode) tab.parentNode.removeChild(tab); if (fly.parentNode) fly.parentNode.removeChild(fly);
+    // iPhone Safari 不會重畫外層的描邊陰影（filter），撕完會留下原本整張的框 → 關掉再打開，逼它重畫
+    wrap.style.filter = 'none'; void wrap.offsetWidth;
+    requestAnimationFrame(function(){ wrap.style.filter = ''; });
+  }, 700);
   if (navigator.vibrate) navigator.vibrate([10,30,14]);
   var _c = concertData.find(function(x){ return x.id === id; });
   var prev = _c ? _c.attended : undefined;
@@ -6484,9 +6516,53 @@ function extractAccentFromRef(url, cb){
 }
 // 票根上要不要套強調色：跟票根底色對比要夠（≥ 4.5）
 function n3AccentFor(c){
+  if (c.accentMode === 'off') return '';
+  if (c.accentMode === 'manual' && c.accentColor) return toHexColor(c.accentColor); // 自選：照你選的套，不擋對比
   var a = c.autoTextColor;
   if (!a || a === 'none' || !c.cover) return '';
   return n3Contrast(a, n3Tint(c)) >= 4.5 ? a : '';
+}
+// ── 編輯頁：票根文字強調色（自動／自選／不使用）──
+var cvAccMode = 'auto', cvAccAuto = '';
+function setAccMode(m){
+  cvAccMode = m;
+  var ci = document.getElementById('c-acc-color');
+  if (m === 'manual' && ci && ci.dataset.touched !== '1') ci.value = cvAccAuto || '#FFFFFF';
+  updateAccUI();
+}
+function onAccColorInput(){
+  var ci = document.getElementById('c-acc-color'); if (ci) ci.dataset.touched = '1';
+  cvAccMode = 'manual'; updateAccUI();
+}
+function loadAccForm(c){
+  cvAccMode = (c && c.accentMode) || 'auto';
+  cvAccAuto = (c && c.autoTextColor && c.autoTextColor !== 'none') ? toHexColor(c.autoTextColor) : '';
+  var ci = document.getElementById('c-acc-color');
+  if (ci) { ci.value = toHexColor((c && c.accentColor) || cvAccAuto || '#FFFFFF'); ci.dataset.touched = (c && c.accentColor) ? '1' : ''; }
+  updateAccUI();
+}
+function updateAccUI(){
+  var seg = document.getElementById('c-acc-seg');
+  if (seg) [].forEach.call(seg.querySelectorAll('.seg-btn'), function(x){ x.classList.toggle('on', x.getAttribute('data-v') === cvAccMode); });
+  var ci = document.getElementById('c-acc-color'), prev = document.getElementById('c-acc-prev'), hint = document.getElementById('c-acc-hint');
+  var bg = toHexColor((document.getElementById('c-cover-color') || {}).value || '#3583CB');
+  var base = n3IsLight(bg) ? '#1C1A16' : '#FFFFFF', col = base, msg = '';
+  if (ci) ci.style.opacity = cvAccMode === 'manual' ? '1' : '.45';
+  if (cvAccMode === 'manual') {
+    col = toHexColor(ci ? ci.value : '#FFFFFF');
+    var cr = n3Contrast(col, bg);
+    msg = cr < 3 ? '⚠️ 跟底色對比偏低，可能不好讀（仍會照選的顏色套用）' : '名稱、藝人、場地會用這個顏色；日期時間維持原色';
+  } else if (cvAccMode === 'off') {
+    msg = '不使用強調色，票根文字維持預設顏色';
+  } else {
+    var ok = cvAccAuto && n3Contrast(cvAccAuto, bg) >= 4.5;
+    if (ok) col = cvAccAuto;
+    msg = !cvAccAuto ? '會從海報自動抓文字色；還沒抓到或沒有適合的顏色時用預設色'
+        : ok ? '從海報自動抓到的文字色'
+        : '海報抓到的顏色跟底色對比不夠，目前用預設色';
+  }
+  if (prev) { prev.style.background = bg; prev.style.color = col; }
+  if (hint) hint.textContent = msg;
 }
 // 一張一張補算還沒有強調色的場次（只算一次，結果存進資料同步）
 var _accQueue = [], _accBusy = false, _accSyncT = null;
