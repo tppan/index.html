@@ -1519,6 +1519,10 @@ html .ticket.n3.lightbg .ticket-tab .tab-txt{color:rgba(28,26,22,.78)}
 html .ticket.n3.lightbg .ticket-tab .tab-dash{background-image:repeating-linear-gradient(to bottom,rgba(28,26,22,.4) 0,rgba(28,26,22,.4) 3px,transparent 3px,transparent 6px)}
 html .ticket.n3.lightbg .ticket-tab .tab-bar{background:repeating-linear-gradient(to right,rgba(28,26,22,.45) 0,rgba(28,26,22,.45) 1px,transparent 1px,transparent 3px,rgba(28,26,22,.45) 3px,rgba(28,26,22,.45) 5px,transparent 5px,transparent 6px)}
 html .ticket.n3.nocover .ticket-tab .tab-txt{color:var(--starlight)}
+/* 封面讀不到：海報位跟底色一樣，只放星星 */
+.ticket.n3.cv-miss .n3-poster{background:none;-webkit-mask-image:none;mask-image:none}
+.ticket.n3.cv-miss .n3-stars svg{opacity:.85}
+html .ticket.n3.lightbg.cv-miss .n3-stars svg{fill:rgba(28,26,22,.35)}
 /* 已入場印章：打凸壓印，小、淡，蓋在座位跟海報之間 */
 .n3-stamp{position:absolute;right:126px;bottom:9px;width:46px;height:46px;z-index:3;pointer-events:none;transform:rotate(-14deg)}
 .n3-stamp svg{width:100%;height:100%;display:block;overflow:visible}
@@ -2822,6 +2826,7 @@ var CONCERT_STATUS = {
 };
 
 function imgError(img, isHero) {
+  if (!isHero && img.closest && img.closest('.n3-poster')) { n3CoverMiss(img); return; }
   img.style.display = 'none';
   if (isHero) {
     var ph = document.createElement('div');
@@ -3233,7 +3238,7 @@ function renderConcerts() {
     if (!el) return;
     poolResolve(item.ref, function(url){
       if (url) { el.src=url; el.style.opacity='1'; queueAccent(concertData.find(function(x){ return x.id===item.id; }), url); }
-      else { el.outerHTML='<span class="ticket-cover-ph-icon">🎵</span>'; }
+      else n3CoverMiss(el);
     }, resolveThumb);
   });
   // 縮圖載完後，背景低優先預熱檢視頁原圖，讓點進去時原圖已在瀏覽器快取（秒開）
@@ -6177,7 +6182,7 @@ function renderRecap(){
     if (!el) return;
     poolResolve(c.cover, function(url){
       if (url) { el.src = url; el.style.opacity = '1'; }
-      else { el.outerHTML = '<span class="ticket-cover-ph-icon">🎵</span>'; }
+      else n3CoverMiss(el);
     }, resolveThumb);
   });
 }
@@ -6493,6 +6498,14 @@ function syncAppearanceUI(){
 syncAppearanceUI();
 
 // ── Deep Horizon：無封面票根的星辰群圖示（E：四顆大小錯落的四芒星）──
+// 票根封面讀不到（沒登入／網路斷／檔案不見）：海報位改放星星，不顯示藍粉漸層＋音符
+function n3CoverMiss(el){
+  var tk = el && el.closest ? el.closest('.ticket') : null;
+  if (!tk) { if (el) el.outerHTML = '<span class="ticket-cover-ph-icon">🎵</span>'; return; }
+  tk.classList.add('cv-miss');
+  var ps = tk.querySelector('.n3-poster');
+  if (ps) ps.innerHTML = n3StarCluster();
+}
 function n3StarCluster(){
   function star(x, y, r){
     var k = r*0.28;
