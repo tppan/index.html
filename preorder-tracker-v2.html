@@ -1545,19 +1545,18 @@ html .ticket.n3.n3-edge-ready:not(.nocover):not(.cv-miss) .ticket-tab .tab-dash{
 html .ticket.n3.n3-edge-ready:not(.nocover):not(.cv-miss) .ticket-tab .tab-bar{background:repeating-linear-gradient(to right,var(--n3-edge-ink) 0,var(--n3-edge-ink) 1px,transparent 1px,transparent 3px,var(--n3-edge-ink) 3px,var(--n3-edge-ink) 5px,transparent 5px,transparent 6px);opacity:.7}
 /* 交接處最上層的色彩漸層（文字之下、海報之上） */
 .n3-wash{display:none}
-html .ticket.n3.n3-edge-ready:not(.nocover):not(.cv-miss) .n3-wash{display:block;position:absolute;top:0;bottom:0;right:120px;width:150px;z-index:0;pointer-events:none;background:var(--n3-wash)}
-html .ticket.n3.n3-edge-ready.admitted .n3-wash,html .ticket.n3.n3-edge-ready.rc .n3-wash{right:90px}
+html .ticket.n3.n3-edge-ready:not(.nocover):not(.cv-miss) .n3-wash{display:block;position:absolute;top:0;bottom:0;right:130px;width:80px;z-index:0;pointer-events:none;background:var(--n3-wash)}
+html .ticket.n3.n3-edge-ready.admitted .n3-wash,html .ticket.n3.n3-edge-ready.rc .n3-wash{right:100px}
 /* 純色模式：海報羽化那 25px 底下墊平均色（不然會透出較淺的底色，夾出一條深色帶） */
-html .ticket.n3.n3-edge-ready:not(.nocover):not(.cv-miss){background:linear-gradient(to right,var(--tint),var(--n3-avg) 45%) no-repeat calc(100% - 125px) 0/65px 100%,var(--tint)}
-html .ticket.n3.n3-edge-ready.admitted:not(.nocover):not(.cv-miss),html .ticket.n3.n3-edge-ready.rc{background:linear-gradient(to right,var(--tint),var(--n3-avg) 45%) no-repeat calc(100% - 95px) 0/65px 100%,var(--tint)}
-/* 海報左側暗角 */
+html .ticket.n3.n3-edge-ready:not(.nocover):not(.cv-miss){background:linear-gradient(to right,var(--tint),var(--n3-avg) 45%) no-repeat calc(100% - 130px) 0/60px 100%,var(--tint)}
+html .ticket.n3.n3-edge-ready.admitted:not(.nocover):not(.cv-miss),html .ticket.n3.n3-edge-ready.rc{background:linear-gradient(to right,var(--tint),var(--n3-avg) 45%) no-repeat calc(100% - 100px) 0/60px 100%,var(--tint)}
+/* 海報左邊 20px 淡淡融進底色（深淺底都一樣） */
 html .ticket.n3.n3-edge-ready:not(.nocover):not(.cv-miss) .n3-poster::after{content:'';position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(to right,rgba(0,0,0,.42) 0,rgba(0,0,0,.22) 18px,rgba(0,0,0,.08) 36px,transparent 54px),
-             radial-gradient(120% 90% at 100% 50%,transparent 62%,rgba(0,0,0,.28) 100%)}
+  background:linear-gradient(to right,rgba(var(--n3-tint-rgb),.55) 0,rgba(var(--n3-tint-rgb),.25) 7px,rgba(var(--n3-tint-rgb),.08) 14px,transparent 20px)}
 /* 有延伸時不用 12px 淡出：延伸色本身就從海報邊緣接起 */
 html .ticket.n3.n3-edge-ready:not(.nocover):not(.cv-miss) .n3-poster{-webkit-mask-image:none;mask-image:none}
-/* 海報最左 25px 柔柔淡進底下同色的延伸（不是淡進底色），清楚和模糊之間不留線 */
-html .ticket.n3.n3-edge-ready:not(.nocover):not(.cv-miss) .n3-poster{-webkit-mask-image:linear-gradient(to right,transparent 0,rgba(0,0,0,.12) 5px,rgba(0,0,0,.4) 11px,rgba(0,0,0,.75) 17px,rgba(0,0,0,.94) 22px,#000 25px);mask-image:linear-gradient(to right,transparent 0,rgba(0,0,0,.12) 5px,rgba(0,0,0,.4) 11px,rgba(0,0,0,.75) 17px,rgba(0,0,0,.94) 22px,#000 25px)}
+/* 海報最左 20px 柔柔淡進底下同色的延伸（不是淡進底色），清楚和模糊之間不留線 */
+html .ticket.n3.n3-edge-ready:not(.nocover):not(.cv-miss) .n3-poster{-webkit-mask-image:linear-gradient(to right,transparent 0,rgba(0,0,0,.12) 4px,rgba(0,0,0,.4) 9px,rgba(0,0,0,.75) 14px,rgba(0,0,0,.94) 18px,#000 20px);mask-image:linear-gradient(to right,transparent 0,rgba(0,0,0,.12) 4px,rgba(0,0,0,.4) 9px,rgba(0,0,0,.75) 14px,rgba(0,0,0,.94) 18px,#000 20px)}
 </style>
 <script>
 // 外觀：主題（淺色／深色／跟隨系統）與工具列樣式，越早套用越不會閃
@@ -6750,7 +6749,7 @@ function n3EdgeInk(samples){
 function n3EdgeClear(tk){
   if (!tk) return;
   tk.classList.remove('n3-edge-ready');
-  ['--n3-edge-left','--n3-edge-right','--n3-edge-ink','--n3-edge-shadow','--n3-wash','--n3-avg'].forEach(function(k){ tk.style.removeProperty(k); });
+  ['--n3-edge-left','--n3-edge-right','--n3-edge-ink','--n3-edge-shadow','--n3-wash','--n3-avg','--n3-tint-rgb'].forEach(function(k){ tk.style.removeProperty(k); });
   var w = tk.querySelector('.n3-wash'); if (w) w.remove();
 }
 function n3EdgeApply(tk, r){
@@ -6760,9 +6759,16 @@ function n3EdgeApply(tk, r){
   tk.style.setProperty('--n3-edge-shadow', r.shadow);
   // 最上層的顏色漸層：左吃底色、右吃延伸區的平均色（字在它上面）
   if (r.avg) {
-    var a = r.avg.join(','), b = (r.base||[0,0,0]).join(',');
+    // 海報邊緣平均色跟底色差太多（例如淺底配深色/花色海報）時，只混一點點，避免整片變髒
+    var bs = r.base||[0,0,0], av = r.avg;
+    var dd = Math.sqrt(Math.pow(av[0]-bs[0],2)+Math.pow(av[1]-bs[1],2)+Math.pow(av[2]-bs[2],2));
+    var light = tk.classList.contains('lightbg');
+    var w = light ? Math.max(.1, Math.min(.3, 1-(dd-20)/100)) : Math.max(.25, Math.min(1, 1-(dd-60)/160));
+    var mixc = av.map(function(v,i){ return Math.round(bs[i] + (v-bs[i])*w); });
+    var a = mixc.join(','), b = bs.join(',');
+    tk.style.setProperty('--n3-tint-rgb', b);
     tk.style.setProperty('--n3-avg', 'rgb('+a+')');
-    tk.style.setProperty('--n3-wash', 'linear-gradient(to right,rgb('+b+') 0%,rgba('+a+',.94) 60%,rgba('+a+',.86) 80%,rgba('+a+',.5) 92%,rgba('+a+',0) 100%)');
+    tk.style.setProperty('--n3-wash', 'linear-gradient(to right,rgb('+b+') 0%,rgba('+a+',.92) 62%,rgba('+a+',.86) 75%,rgba('+a+',.45) 88%,rgba('+a+',0) 100%)');
     if (!tk.querySelector('.n3-wash')) tk.insertAdjacentHTML('beforeend','<i class="n3-wash" aria-hidden="true"></i>');
   }
   tk.classList.add('n3-edge-ready');
