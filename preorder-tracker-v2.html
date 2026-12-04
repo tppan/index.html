@@ -1625,6 +1625,40 @@ html .ticket.n3.n3-edge-ready:not(.nocover):not(.cv-miss):not(.admitted):not(.rc
   #homePage .fxh-hero-line {gap:8px;}
   #homePage .fxh-count {font-size:13px;}
 }
+
+/* 首頁 B+C：僅覆寫 fxh 無框排版；不影響其他頁面 */
+#homePage .fxh-hero {padding:4px 0 13px;}
+#homePage .fxh-hero-line {margin:6px 0 5px; gap:10px;}
+#homePage .fxh-hero-date {font-size:clamp(40px,15vw,66px);}
+#homePage .fxh-arrival .fxh-hero-date {font-size:clamp(36px,12vw,52px);}
+#homePage .fxh-hero-name {margin-top:4px; font-size:19px; line-height:1.35;}
+#homePage .fxh-hero .fxh-meta {margin-top:3px;}
+#homePage .fxh-hero::before {top:12px; height:78px; opacity:.58;}
+#homePage .fxh-hero::after {
+  content:""; position:absolute; z-index:0; pointer-events:none;
+  right:29%; top:17px; width:7px; height:7px;
+  background:var(--accent); opacity:.38;
+  clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);
+}
+#homePage .fxh-follow {padding-top:8px;}
+#homePage .fxh-follow > .fxh-kicker {font-size:9px;}
+#homePage .fxh-row {grid-template-columns:72px minmax(0,1fr); padding:9px 0; gap:10px;}
+#homePage .fxh-row .fxh-date {font-size:24px; margin-bottom:2px;}
+#homePage .fxh-row-top {gap:7px;}
+#homePage .fxh-row .fxh-meta {margin-top:3px;}
+#homePage .fxh-clip {display:block; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; overflow-wrap:normal;}
+#homePage .fxh-row-name {flex:1;}
+#homePage .fxh-order-line {display:flex; align-items:baseline; gap:8px; min-width:0; margin-top:3px; font-size:11px; line-height:1.5; color:var(--text2);}
+#homePage .fxh-hero .fxh-order-line {font-size:12px;}
+#homePage .fxh-summary {display:flex; align-items:baseline; min-width:0; flex:1; gap:4px;}
+#homePage .fxh-summary .fxh-clip {flex:0 1 auto;}
+#homePage .fxh-item-more, #homePage .fxh-order-line .fxh-status {flex-shrink:0; white-space:nowrap;}
+@media(max-width:340px){
+  #homePage .fxh-row {grid-template-columns:61px minmax(0,1fr); gap:8px;}
+  #homePage .fxh-row .fxh-date {font-size:22px;}
+  #homePage .fxh-row .fxh-count {font-size:10px;}
+}
+
 </style>
 <script>
 // 外觀：主題（淺色／深色／跟隨系統）與工具列樣式，越早套用越不會閃
@@ -3115,22 +3149,29 @@ function fxhButton(kind, record, body, hero) {
 }
 function fxhEntry(kind, r, d, now, hero) {
   var arrival=kind==='order', cd=fxhCountdown(fxhDayDiff(d,now),arrival);
-  var day=d.day+' · '+d.year;
   var count='<span class="fxh-count '+cd.cls+'">'+fxhText(cd.text)+'</span>';
   var name=arrival?(r.store||'未命名商店'):(r.artist||r.name||'未命名演出');
-  var items=arrival?fxhItems(r):[];
-  var title=arrival?items.slice(0,2).join('、')+(items.length>2?' 等 '+items.length+' 項':''):(r.artist?r.name:'');
-  var meta=arrival?fxhJoin([r.delivery?'到貨方式：'+r.delivery:'',r.date?'訂購：'+r.date:'']):fxhJoin([r.showTime,r.venue]);
-  var tags=arrival?fxhOrderTags(r):'<span class="fxh-tags">'+fxhConcertStatus(r)+(fxhConcertDetails(r)?'<span>'+fxhText(fxhConcertDetails(r))+'</span>':'')+'</span>';
-  var titleHtml=title?'<span class="'+(arrival?'fxh-items':'fxh-title')+'">'+fxhText(title)+'</span>':'';
-  var metaHtml=meta?'<span class="fxh-meta">'+meta+'</span>':'';
-  if (hero) return fxhButton(kind,r,
-    '<span class="fxh-kicker">'+(arrival?'NEXT ARRIVAL · 預計出貨／到貨':'NEXT CONCERT')+'</span>'+
+  var nameHtml=fxhText(name);
+  var day=fxhText(d.day+(d.year!==now.getFullYear()?' · '+d.year:''));
+  var detail='';
+  if(arrival){
+    var items=fxhItems(r);
+    var summary=items.length?items[0]:'尚無商品資訊';
+    var more=items.length>1?'<span class="fxh-item-more">等 '+items.length+' 項</span>':'';
+    var info=STATUS_INFO[r.status]||STATUS_INFO.pending;
+    var cls=r.status==='shipped'?'shipped':'pending';
+    detail='<span class="fxh-order-line"><span class="fxh-summary"><span class="fxh-clip">'+fxhText(summary)+'</span>'+more+'</span>'+fxhStatus(info[0],cls)+'</span>';
+  } else {
+    var meta=fxhJoin([r.showTime,r.venue||((typeof isLiveType==='function'&&isLiveType(r.type))?'線上演出':'')]);
+    if(meta) detail='<span class="fxh-meta fxh-clip">'+meta+'</span>';
+  }
+  if(hero) return fxhButton(kind,r,
+    '<span class="fxh-kicker">'+(arrival?'NEXT ARRIVAL':'NEXT CONCERT')+'</span>'+
     '<span class="fxh-hero-line"><span class="fxh-date fxh-hero-date">'+d.short+'</span><span class="fxh-hero-side"><span class="fxh-day">'+day+'</span>'+count+'</span></span>'+
-    (!arrival?metaHtml:'')+'<span class="fxh-hero-name">'+fxhText(name)+'</span>'+titleHtml+(arrival?metaHtml:'')+tags,true);
+    '<span class="fxh-hero-name fxh-clip">'+nameHtml+'</span>'+detail,true);
   return fxhButton(kind,r,
-    '<span><span class="fxh-date">'+d.short+'</span><span class="fxh-day">'+d.day+(arrival?'':(r.showTime?' · '+fxhText(r.showTime):''))+'</span><span class="fxh-day">'+d.year+'</span></span>'+
-    '<span class="fxh-row-info"><span class="fxh-row-top"><span class="fxh-row-name">'+fxhText(name)+'</span>'+count+'</span>'+titleHtml+metaHtml+tags+'</span>',false);
+    '<span><span class="fxh-date">'+d.short+'</span><span class="fxh-day">'+day+'</span></span>'+
+    '<span class="fxh-row-info"><span class="fxh-row-top"><span class="fxh-row-name fxh-clip">'+nameHtml+'</span>'+count+'</span>'+detail+'</span>',false);
 }
 function fxhRenderSection(el, kind, rows, now) {
   if (!el) return;
