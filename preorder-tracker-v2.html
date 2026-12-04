@@ -1561,6 +1561,70 @@ html .ticket.n3.n3-edge-ready:not(.nocover):not(.cv-miss) .n3-poster{-webkit-mas
 html .ticket.n3.n3-edge-ready:not(.nocover):not(.cv-miss) .n3-poster{-webkit-mask-image:var(--n3-pmask,linear-gradient(to right,transparent 0,rgba(0,0,0,.1) 6px,rgba(0,0,0,.35) 14px,rgba(0,0,0,.7) 22px,rgba(0,0,0,.93) 29px,#000 32px));-webkit-mask-size:100% 100%;mask-image:var(--n3-pmask,linear-gradient(to right,transparent 0,rgba(0,0,0,.1) 6px,rgba(0,0,0,.35) 14px,rgba(0,0,0,.7) 22px,rgba(0,0,0,.93) 29px,#000 32px));mask-size:100% 100%}
 /* 沒撕的票：海報左右都用不規則光暈（右邊溶進副券） */
 html .ticket.n3.n3-edge-ready:not(.nocover):not(.cv-miss):not(.admitted):not(.rc) .n3-poster{-webkit-mask-image:var(--n3-pmask2,var(--n3-pmask));mask-image:var(--n3-pmask2,var(--n3-pmask))}
+
+/* Fanaxy 首頁 C：僅限兩個首頁容器，不改共用 .card 或票根 */
+#homePage #homeUpcoming, #homePage #homeArriving {
+  display:block !important; min-width:0;
+}
+#homePage .fxh-entry {
+  -webkit-appearance:none; appearance:none; display:block; width:100%;
+  box-sizing:border-box; border:0; border-radius:0; background:none; box-shadow:none;
+  margin:0; padding:0; color:var(--text); font:inherit; text-align:left; cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+#homePage .fxh-entry:focus-visible {outline:2px solid var(--accent); outline-offset:3px;}
+#homePage .fxh-entry:active {opacity:.75;}
+#homePage .fxh-hero {position:relative; padding:8px 0 18px; isolation:isolate;}
+#homePage .fxh-hero > * {position:relative; z-index:1;}
+#homePage .fxh-hero::before {
+  content:""; position:absolute; z-index:0; pointer-events:none; right:0; top:22px;
+  width:43%; height:96px; opacity:.46;
+  background:
+    radial-gradient(1px 1px at 12% 18%,var(--accent) 60%,transparent 100%),
+    radial-gradient(1px 1px at 33% 62%,var(--accent) 60%,transparent 100%),
+    radial-gradient(1.5px 1.5px at 51% 20%,var(--starlight) 60%,transparent 100%),
+    radial-gradient(1px 1px at 72% 46%,var(--accent) 60%,transparent 100%),
+    radial-gradient(1px 1px at 88% 77%,var(--accent) 60%,transparent 100%),
+    radial-gradient(1px 1px at 91% 14%,var(--starlight) 60%,transparent 100%);
+}
+#homePage .fxh-kicker {display:block; color:var(--text2); font-size:10px; letter-spacing:.19em; font-weight:600; line-height:1.5;}
+#homePage .fxh-hero-line {display:flex; align-items:center; justify-content:space-between; gap:12px; margin:9px 0 6px; min-width:0;}
+#homePage .fxh-date {font-family:var(--mono,inherit); color:var(--accent); font-variant-numeric:tabular-nums; letter-spacing:-.055em; white-space:nowrap; line-height:1.04;}
+#homePage .fxh-hero-date {font-size:clamp(42px,16vw,70px); font-weight:300;}
+#homePage .fxh-arrival .fxh-hero-date {font-size:clamp(38px,12vw,54px);}
+#homePage .fxh-hero-side {min-width:0; flex-shrink:0; text-align:right;}
+#homePage .fxh-day {display:block; font-size:10px; color:var(--text2); letter-spacing:.065em; line-height:1.5;}
+#homePage .fxh-count {display:block; font-size:15px; font-weight:700; color:var(--c-shipped); line-height:1.5;}
+#homePage .fxh-count.today {color:var(--c-arrived);}
+#homePage .fxh-count.late {color:var(--danger);}
+#homePage .fxh-meta {display:block; color:var(--text2); font-size:12px; line-height:1.55; overflow-wrap:anywhere;}
+#homePage .fxh-hero-name {display:block; color:var(--text); font-size:20px; line-height:1.25; font-weight:800; margin-top:10px; overflow-wrap:anywhere;}
+#homePage .fxh-title {display:block; font-size:13px; line-height:1.4; color:var(--text); overflow-wrap:anywhere;}
+#homePage .fxh-hero .fxh-title {margin-top:4px;}
+#homePage .fxh-follow {border-top:1px solid var(--border); padding-top:13px;}
+#homePage .fxh-row {display:grid; grid-template-columns:72px minmax(0,1fr); gap:10px; padding:12px 0; align-items:start;}
+#homePage .fxh-row + .fxh-row {border-top:1px solid var(--border);}
+#homePage .fxh-row .fxh-date {display:block; font-size:25px; font-weight:400; margin-bottom:4px;}
+#homePage .fxh-row-info {min-width:0;}
+#homePage .fxh-row-top {display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
+#homePage .fxh-row-name {font-size:14px; font-weight:750; line-height:1.3; overflow-wrap:anywhere; min-width:0;}
+#homePage .fxh-row .fxh-count {font-size:11px; flex-shrink:0; white-space:nowrap;}
+#homePage .fxh-row .fxh-title {margin-top:3px;}
+#homePage .fxh-row .fxh-meta {margin-top:3px; font-size:11px;}
+#homePage .fxh-tags {display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; margin-top:7px; font-size:11px; line-height:1.4; color:var(--text2);}
+#homePage .fxh-status {font-weight:700; color:var(--c-pending);}
+#homePage .fxh-status.shipped {color:var(--c-shipped);}
+#homePage .fxh-status.picked, #homePage .fxh-status.arrived, #homePage .fxh-status.paid {color:var(--c-arrived);}
+#homePage .fxh-status.pickup {color:var(--c-shipped);}
+#homePage .fxh-amount {margin-left:auto; font-variant-numeric:tabular-nums; color:var(--text); font-weight:600;}
+#homePage .fxh-items {display:block; margin-top:4px; font-size:13px; color:var(--text); line-height:1.5; overflow-wrap:anywhere;}
+#homePage .fxh-empty {color:var(--text2); font-size:13px; padding:20px 0; text-align:left;}
+@media(max-width:340px) {
+  #homePage .fxh-row {grid-template-columns:61px minmax(0,1fr); gap:8px;}
+  #homePage .fxh-row .fxh-date {font-size:22px;}
+  #homePage .fxh-hero-line {gap:8px;}
+  #homePage .fxh-count {font-size:13px;}
+}
 </style>
 <script>
 // 外觀：主題（淺色／深色／跟隨系統）與工具列樣式，越早套用越不會閃
@@ -1693,14 +1757,14 @@ if (location.hash && location.hash.indexOf('access_token') !== -1) {
     <div id="homeAsk"></div>
     <div class="home-section">
       <div class="home-section-head">
-        <span class="home-section-title">🎤 即將來臨</span>
+        <span class="home-section-title">即將到來</span>
         <span class="home-section-more" onclick="switchTab('concert')">查看全部 ›</span>
       </div>
       <div id="homeUpcoming"></div>
     </div>
     <div class="home-section" style="margin-top:24px">
       <div class="home-section-head">
-        <span class="home-section-title">📦 即將到貨</span>
+        <span class="home-section-title">即將到貨</span>
         <span class="home-section-more" onclick="switchTab('preorder')">查看全部 ›</span>
       </div>
       <div id="homeArriving" style="display:flex;flex-direction:column;gap:10px"></div>
@@ -3004,125 +3068,107 @@ function onFabClick() {
 }
 
 // ── 首頁 Render ─────────────────────────────────────────────
+// Fanaxy 首頁 C：取代既有 renderHome()，其餘頁面不動。
+// 依賴 V2 既有 concertData、data、STATUS_INFO、CONCERT_STATUS、
+// escHtml、fmtMoney、renderHomeRecap、renderHomeAsk、switchTab、openConcertView、openPreorderView。
+function fxhDate(value) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})(?:$|T)/.exec(String(value || ''));
+  if (!m) return null;
+  var y=+m[1], mo=+m[2], d=+m[3], dt=new Date(y,mo-1,d);
+  if (dt.getFullYear()!==y || dt.getMonth()!==mo-1 || dt.getDate()!==d) return null;
+  return {date:dt, year:y, short:m[2]+'.'+m[3], day:['SUN','MON','TUE','WED','THU','FRI','SAT'][dt.getDay()], key:m[1]+'-'+m[2]+'-'+m[3], utc:Date.UTC(y,mo-1,d)};
+}
+function fxhDayDiff(d, now) {
+  return Math.round((d.utc-Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()))/86400000);
+}
+function fxhCountdown(diff, arriving) {
+  if (diff<0) return {text:'逾期 '+(-diff)+' 天',cls:'late'};
+  if (diff===0) return {text:arriving?'預計今天':'TODAY',cls:'today'};
+  if (diff===1) return {text:arriving?'預計明天':'明天演出',cls:''};
+  return {text:(arriving?'預計 ':'倒數 ')+diff+' 天',cls:''};
+}
+function fxhText(s) { return escHtml(s==null?'':String(s)); }
+function fxhJoin(arr) {return arr.filter(function(x){return x!=null && String(x).trim()!=='';}).map(fxhText).join(' · ');}
+function fxhItems(d) {
+  var a=Array.isArray(d.itemList)?d.itemList.filter(function(it){return it && it.name;}):[];
+  if (a.length) return a.map(function(it){return String(it.name)+(it.qty!=null && it.qty!==''?' ×'+it.qty:'');});
+  return String(d.items||'').split('、').filter(function(s){return s.trim();});
+}
+function fxhStatus(label, cls) {return '<span class="fxh-status '+cls+'">'+fxhText(label)+'</span>';}
+function fxhConcertStatus(c) {
+  var s=c.status || 'unpurchased', labels={unpurchased:'未購票',pickup:'待取票',picked:'已取票'};
+  return fxhStatus(labels[s]||labels.unpurchased,labels[s]?s:'unpurchased');
+}
+function fxhConcertDetails(c) {
+  if (typeof isLiveType==='function' && isLiveType(c.type)) return c.liveUrl?'線上觀看':(c.type||'');
+  return [c.ticketType,c.seat].filter(Boolean).join(' ');
+}
+function fxhOrderTags(d) {
+  var info=STATUS_INFO[d.status]||STATUS_INFO.pending;
+  var cls=d.status==='shipped'?'shipped':d.status==='arrived'?'arrived':'pending';
+  var amt=d.amount!==null && d.amount!==undefined && d.amount!=='' && Number.isFinite(Number(d.amount)) ? '<span class="fxh-amount">'+fxhText(fmtMoney(d.amount,d.currency))+'</span>':'';
+  return '<span class="fxh-tags">'+fxhStatus(info[0],cls)+fxhStatus(d.paid?'已付款':'未付款',d.paid?'paid':'pending')+amt+'</span>';
+}
+function fxhButton(kind, record, body, hero) {
+  // V2 的 id 為數字；不把使用者字串直接插入 onclick。
+  return '<button type="button" class="fxh-entry '+(hero?'fxh-hero':'fxh-row')+'" data-fxh-kind="'+kind+'" data-fxh-id="'+fxhText(record.id)+'">'+body+'</button>';
+}
+function fxhEntry(kind, r, d, now, hero) {
+  var arrival=kind==='order', cd=fxhCountdown(fxhDayDiff(d,now),arrival);
+  var day=d.day+' · '+d.year;
+  var count='<span class="fxh-count '+cd.cls+'">'+fxhText(cd.text)+'</span>';
+  var name=arrival?(r.store||'未命名商店'):(r.artist||r.name||'未命名演出');
+  var items=arrival?fxhItems(r):[];
+  var title=arrival?items.slice(0,2).join('、')+(items.length>2?' 等 '+items.length+' 項':''):(r.artist?r.name:'');
+  var meta=arrival?fxhJoin([r.delivery?'到貨方式：'+r.delivery:'',r.date?'訂購：'+r.date:'']):fxhJoin([r.showTime,r.venue]);
+  var tags=arrival?fxhOrderTags(r):'<span class="fxh-tags">'+fxhConcertStatus(r)+(fxhConcertDetails(r)?'<span>'+fxhText(fxhConcertDetails(r))+'</span>':'')+'</span>';
+  var titleHtml=title?'<span class="'+(arrival?'fxh-items':'fxh-title')+'">'+fxhText(title)+'</span>':'';
+  var metaHtml=meta?'<span class="fxh-meta">'+meta+'</span>':'';
+  if (hero) return fxhButton(kind,r,
+    '<span class="fxh-kicker">'+(arrival?'NEXT ARRIVAL · 預計出貨／到貨':'NEXT CONCERT')+'</span>'+
+    '<span class="fxh-hero-line"><span class="fxh-date fxh-hero-date">'+d.short+'</span><span class="fxh-hero-side"><span class="fxh-day">'+day+'</span>'+count+'</span></span>'+
+    (!arrival?metaHtml:'')+'<span class="fxh-hero-name">'+fxhText(name)+'</span>'+titleHtml+(arrival?metaHtml:'')+tags,true);
+  return fxhButton(kind,r,
+    '<span><span class="fxh-date">'+d.short+'</span><span class="fxh-day">'+d.day+(arrival?'':(r.showTime?' · '+fxhText(r.showTime):''))+'</span><span class="fxh-day">'+d.year+'</span></span>'+
+    '<span class="fxh-row-info"><span class="fxh-row-top"><span class="fxh-row-name">'+fxhText(name)+'</span>'+count+'</span>'+titleHtml+metaHtml+tags+'</span>',false);
+}
+function fxhRenderSection(el, kind, rows, now) {
+  if (!el) return;
+  el.classList.toggle('fxh-arrival',kind==='order');
+  if (!rows.length) {
+    el.innerHTML='<div class="fxh-empty">'+(kind==='order'?'沒有即將到貨的預購':'沒有即將到來的演唱會')+'</div>';
+    return;
+  }
+  el.innerHTML=fxhEntry(kind,rows[0].record,rows[0].date,now,true)+
+    (rows.length>1?'<div class="fxh-follow"><span class="fxh-kicker">'+(kind==='order'?'MORE ARRIVALS':'COMING UP NEXT')+'</span>'+rows.slice(1).map(function(x){return fxhEntry(kind,x.record,x.date,now,false);}).join('')+'</div>':'');
+  // 容器保留，重繪只替換內容；使用 onclick 屬性避免事件重複綁定。
+  el.onclick=function(e){
+    var b=e.target.closest && e.target.closest('[data-fxh-id]');
+    if (!b || !el.contains(b)) return;
+    var isOrder=b.getAttribute('data-fxh-kind')==='order';
+    var records=isOrder?data:concertData;
+    var id=b.getAttribute('data-fxh-id');
+    var rec=records.find(function(x){return String(x.id)===id;});
+    if (!rec) return;
+    switchTab(isOrder?'preorder':'concert');
+    setTimeout(function(){if(isOrder) openPreorderView(rec.id); else openConcertView(rec.id);},50);
+  };
+}
 function renderHome() {
   try { renderHomeRecap(); } catch(e) {}
   try { renderHomeAsk(); } catch(e) {}
-  var fab = document.getElementById('fabBtn');
-  if (fab) fab.style.display = (currentTab==='home') ? 'none' : 'flex';
-
-  // 即將來臨：未結束的演唱會，依演出日近到遠，取兩場
-  var today0 = new Date(); today0.setHours(0,0,0,0);
-  var upcoming = concertData.filter(function(c){
-    if (!c.date) return false;
-    var d = new Date(c.date); d.setHours(0,0,0,0);
-    return d >= today0;
-  }).sort(function(a,b){ return new Date(a.date)-new Date(b.date); }).slice(0,3);
-
-  var upEl = document.getElementById('homeUpcoming');
-  var upToResolve = [];
-  if (!upcoming.length) {
-    upEl.innerHTML = '<div class="home-empty">沒有即將來臨的演唱會</div>';
-  } else {
-    var cards = upcoming.map(function(c){
-      var cd = calcCountdown(c.date);
-      var isOd = c.cover && c.cover.indexOf('onedrive:')===0;
-      var cover = '<div class="home-vcard-cover-wrap">'+
-        '<div class="home-vcard-cover-ph">🎵</div>'+
-        (c.cover
-          ? '<img class="home-vcard-cover" id="homeCover'+c.id+'" alt=""'+
-            (isOd ? '' : ' src="'+c.cover+'"')+
-            ' style="display:none" onload="homeCoverLoaded(this)" onerror="this.remove()">'
-          : '')+
-        '</div>';
-      if (isOd) upToResolve.push({id:c.id, ref:c.cover});
-      var cdHtml = '';
-      if (cd) {
-        if (cd.passed) cdHtml = '<span class="n passed">已結束</span>';
-        else if (cd.soon) cdHtml = '<span class="n soon">'+cd.text+'</span>';
-        else cdHtml = '<span class="l">倒數</span><span class="n">'+cd.diff+'</span><span class="l">天</span>';
-      }
-      // 演出資訊區
-      var showInfo = '';
-      showInfo += '<div class="home-vcard-kv"><span class="k">時間</span><span class="v">'+fmt(c.date)+(weekdayZh(c.date)?'('+weekdayZh(c.date)+')':'')+(c.showTime?' '+c.showTime:'')+'</span></div>';
-      if (c.venue) showInfo += '<div class="home-vcard-kv"><span class="k">地點</span><span class="v">'+c.venue+'</span></div>';
-      if (c.type) showInfo += '<div class="home-vcard-kv"><span class="k">類型</span><span class="v">'+c.type+'</span></div>';
-      // 票券資訊區
-      var ticketInfo = '';
-      if (isLiveType(c.type)) {
-        if (c.liveUrl) ticketInfo += '<div class="home-vcard-kv"><span class="k">直播</span><span class="v">線上觀看</span></div>';
-      } else {
-        if (c.ticketType) ticketInfo += '<div class="home-vcard-kv"><span class="k">區域</span><span class="v">'+c.ticketType+'</span></div>';
-        if (c.seat) ticketInfo += '<div class="home-vcard-kv"><span class="k">座位</span><span class="v">'+c.seat+'</span></div>';
-      }
-      if (c.price) ticketInfo += '<div class="home-vcard-kv"><span class="k">票價</span><span class="v">'+fmtMoney(c.price, c.currency)+'</span></div>';
-      if (c.shipFee) ticketInfo += '<div class="home-vcard-kv"><span class="k">寄送費</span><span class="v">'+fmtMoney(c.shipFee, c.currency)+'</span></div>';
-      if (!ticketInfo) ticketInfo = '<div class="home-vcard-kv"><span class="v" style="color:var(--text3)">尚無票券資訊</span></div>';
-      return '<div class="home-vcard" onclick="switchTab(\'concert\');setTimeout(function(){openConcertView('+c.id+')},50)">'+
-        cover+
-        '<div class="home-vcard-body">'+
-          '<div class="home-vcard-head">'+
-            '<div class="home-vcard-headtext">'+
-              '<div class="home-vcard-name">'+c.name+'</div>'+
-              (c.artist?'<div class="home-vcard-artist">'+c.artist+'</div>':'')+
-            '</div>'+
-            '<div class="home-vcard-cd">'+cdHtml+'</div>'+
-          '</div>'+
-          '<div class="home-vcard-sec"><div class="home-vcard-sec-title">演出資訊</div>'+showInfo+'</div>'+
-          '<div class="home-vcard-sec"><div class="home-vcard-sec-title">票券資訊</div>'+ticketInfo+'</div>'+
-        '</div>'+
-      '</div>';
-    }).join('');
-    upEl.innerHTML = '<div class="home-up-grid">'+cards+'</div>';
-  }
-
-  // 即將到貨：未到貨/未封存的預購，依預計到貨日近到遠，取兩筆 — 用清單卡片樣式
-  var arriving = data.filter(function(d){
-    return d.status!=='archived' && d.status!=='arrived' && d.eta;
-  }).sort(function(a,b){ return (a.eta||'').localeCompare(b.eta||''); }).slice(0,3);
-
-  var arEl = document.getElementById('homeArriving');
-  if (!arriving.length) {
-    arEl.innerHTML = '<div class="home-empty">沒有即將到貨的預購</div>';
-  } else {
-    arEl.innerHTML = arriving.map(function(d){
-      var info = STATUS_INFO[d.status] || STATUS_INFO.pending;
-      return '<div class="card" style="cursor:pointer" onclick="switchTab(\'preorder\')">'+
-        '<div class="card-bar '+info[3]+'"></div>'+
-        '<div class="card-inner">'+
-        '<div class="card-top">'+
-          '<div class="card-main">'+
-            '<div class="card-store">'+d.store+'</div>'+
-            '<div class="card-date">訂購：'+fmt(d.date)+'</div>'+
-          '</div>'+
-          '<div class="card-badges">'+
-            '<span class="badge '+info[1]+'">'+info[0]+'</span>'+
-            '<span class="pay-badge '+(d.paid?'paid':'unpaid')+'">'+(d.paid?'已付款':'未付款')+'</span>'+
-          '</div>'+
-        '</div>'+
-        '<div class="card-body">'+
-          '<div class="meta-item"><span class="meta-label">預計出貨/到貨</span><span class="meta-val">'+fmt(d.eta)+'</span></div>'+
-          '<div class="meta-item"><span class="meta-label">到貨方式</span><span class="meta-val">'+(d.delivery||'—')+'</span></div>'+
-          '<div class="items-row-wrap">'+
-            '<div class="items-row">'+renderItemList(d)+'</div>'+
-            '<div class="card-amount">'+
-              '<span class="card-amount-label">'+curSym(d.currency)+'</span>'+
-              '<span class="card-amount-val">'+(d.amount?Number(d.amount).toLocaleString():'—')+'</span>'+
-            '</div>'+
-          '</div>'+
-        '</div>'+
-        '</div>'+
-      '</div>';
-    }).join('');
-  }
-
-  // 解析演唱會封面 onedrive: 連結
-  upToResolve.forEach(function(item){
-    poolResolve(item.ref, function(url){
-      if (!url) return;
-      var img = document.getElementById('homeCover'+item.id);
-      if (img) img.src = url;
-    }, resolveThumb);
-  });
+  var fab=document.getElementById('fabBtn');
+  if(fab) fab.style.display=currentTab==='home'?'none':'flex';
+  var now=new Date();
+  var upcoming=concertData.map(function(c){return {record:c,date:fxhDate(c.date)};})
+    .filter(function(x){return x.date && fxhDayDiff(x.date,now)>=0;})
+    .sort(function(a,b){return a.date.utc-b.date.utc || String(a.record.showTime||'00:00').localeCompare(String(b.record.showTime||'00:00'));}).slice(0,3);
+  var arriving=data.filter(function(d){return ['archived','arrived','done'].indexOf(d.status)===-1 && d.eta;})
+    .map(function(d){return {record:d,date:fxhDate(d.eta)};})
+    .filter(function(x){return x.date;})
+    .sort(function(a,b){return a.date.utc-b.date.utc;}).slice(0,3);
+  fxhRenderSection(document.getElementById('homeUpcoming'),'concert',upcoming,now);
+  fxhRenderSection(document.getElementById('homeArriving'),'order',arriving,now);
 }
 
 // ── Concert Render ─────────────────────────────────────────────
