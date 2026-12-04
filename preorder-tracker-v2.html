@@ -6841,8 +6841,21 @@ function n3Shade(c, amt){
   var q = l<.5 ? l*(1+sa) : l+sa-l*sa, pp = 2*l-q;
   return [f(pp,q,h+1/3)*255, f(pp,q,h)*255, f(pp,q,h-1/3)*255];
 }
+function n3Light(c){ var mx=Math.max(c[0],c[1],c[2])/255, mn=Math.min(c[0],c[1],c[2])/255; return (mx+mn)/2; }
 function n3EdgeWashImgs(prof, base, w, profD, seed, profR, aCss, isLight){
+  var baseL = n3Light(base), capL = baseL + .2;   // 深底：雲霧最亮不超過底色明度 +0.2，避免冒出一團白
   var H = prof.length, WW = 160, LEFT = 120;   // 80px 寬（2x）：左 60px 在海報外、右 20px 蓋海報
+  // 海報邊緣若有一塊特別亮／特別不同色（例如白紙、強光），把它拉回整體平均附近，避免延伸出一大團突兀的顏色
+  function tame(arr){
+    if (!arr) return arr;
+    var m=[0,0,0]; arr.forEach(function(v){ m[0]+=v[0]; m[1]+=v[1]; m[2]+=v[2]; }); m = m.map(function(a){ return a/arr.length; });
+    return arr.map(function(v){
+      var d=[v[0]-m[0], v[1]-m[1], v[2]-m[2]], mag=Math.sqrt(d[0]*d[0]+d[1]*d[1]+d[2]*d[2]), cap=34;
+      if (mag > cap){ var f = (cap + (mag-cap)*.15)/mag; d = d.map(function(x){ return x*f; }); }
+      return [m[0]+d[0], m[1]+d[1], m[2]+d[2]];
+    });
+  }
+  prof = tame(prof); profD = tame(profD); profR = tame(profR);
   function col(y, k){ var v = prof[y]; if (profD && k) { var u = profD[y]; v = [v[0]+(u[0]-v[0])*k, v[1]+(u[1]-v[1])*k, v[2]+(u[2]-v[2])*k]; }
     return [base[0]+(v[0]-base[0])*w, base[1]+(v[1]-base[1])*w, base[2]+(v[2]-base[2])*w]; }
   var c1 = document.createElement('canvas'); c1.width = WW; c1.height = H;
@@ -6903,16 +6916,21 @@ function n3EdgeWashImgs(prof, base, w, profD, seed, profR, aCss, isLight){
       var pa=(y*AW+x)*4, ux=x/(AW-1), ty=y/(H-1), aa=.92*n3EdgeEase(ux), cA3=col(y, Math.pow(ux,6));
       var n = nebula(x/2, y/2), env = Math.sin(Math.PI*Math.min(1,ux*1.08));
       var m = (n-.5)*2;                                   // -1~1
-      aa = Math.max(0, Math.min(1, aa*(1 + .9*m*env) + .16*Math.max(0,m)*env));
+      aa = isLight ? Math.max(0, Math.min(1, aa*(1 + .35*m*env)))
+                   : Math.max(0, Math.min(1, aa*(1 + .9*m*env) + .16*Math.max(0,m)*env));
       // 雲最濃處：深底調亮、淺底調暗，都用同一個顏色本身
-      var amt = .16*Math.pow(Math.max(0,m),1.5)*env*Math.max(.5,w) - .06*Math.max(0,-m)*env;
-      var sh = n3Shade(cA3, isLight ? -amt : amt), r0=sh[0], g0=sh[1], b0=sh[2];
+      // 淺底：雲改成同色系「提亮」成粉彩光，不壓暗（壓暗在淺色上會像髒污）；深底維持調亮＋稀處略暗
+      var amt = isLight ? .11*Math.pow(Math.max(0,m),1.3)*env
+                        : .16*Math.pow(Math.max(0,m),1.5)*env*Math.max(.5,w) - .06*Math.max(0,-m)*env;
+      var sh = n3Shade(cA3, amt);
+      if (!isLight){ var Ls = n3Light(sh); if (Ls > capL) sh = n3Shade(sh, (capL - Ls)*.85); }
+      var r0=sh[0], g0=sh[1], b0=sh[2];
       // 星點：只出現在雲比較濃的地方，柔柔的小光點
       for (var sk=0; sk<stars.length; sk++){
         var st = stars[sk], dx = x/2-st[0], dy = y/2-st[1], rad = st[2], lim = st[4] ? rad*12 : rad*2.5;
         if (Math.abs(dx) < lim && Math.abs(dy) < lim){
           var g = starGlow(dx, dy, rad, st[4])*st[3]*Math.max(.15, m+.45);
-          if (g > .004){ var sc = n3Shade(cA3, isLight ? -.34 : .4); var gg = Math.min(1,g); r0+=(sc[0]-r0)*gg; g0+=(sc[1]-g0)*gg; b0+=(sc[2]-b0)*gg; aa=Math.min(1,aa+.7*gg); }
+          if (g > .004){ var sc = n3Shade(cA3, isLight ? .3 : .4); var gg = Math.min(1,g)*(isLight ? .75 : 1); r0+=(sc[0]-r0)*gg; g0+=(sc[1]-g0)*gg; b0+=(sc[2]-b0)*gg; aa=Math.min(1,aa+.7*gg); }
         }
       }
       dA.data[pa]=Math.min(255,r0); dA.data[pa+1]=Math.min(255,g0); dA.data[pa+2]=Math.min(255,b0); dA.data[pa+3]=Math.round(aa*255);
@@ -6947,12 +6965,15 @@ function n3EdgeWashImgs(prof, base, w, profD, seed, profR, aCss, isLight){
         var tt = x/59, nn = nebula(x/2 + 400, y/2), mm = (nn-.5)*2, envR = Math.sin(Math.PI*Math.min(1,(1-tt)*1.08+.08));
         var cR = [base[0]+(pr[0]-base[0])*w, base[1]+(pr[1]-base[1])*w, base[2]+(pr[2]-base[2])*w];
         var aR2 = .92*n3EdgeEase(1-tt);
-        aR2 = Math.max(0, Math.min(1, aR2*(1 + .9*mm*envR) + .16*Math.max(0,mm)*envR));
-        var amt2 = .16*Math.pow(Math.max(0,mm),1.5)*envR*Math.max(.5,w) - .06*Math.max(0,-mm)*envR;
+        aR2 = isLight ? Math.max(0, Math.min(1, aR2*(1 + .35*mm*envR)))
+                      : Math.max(0, Math.min(1, aR2*(1 + .9*mm*envR) + .16*Math.max(0,mm)*envR));
+        var amt2 = isLight ? .11*Math.pow(Math.max(0,mm),1.3)*envR
+                           : .16*Math.pow(Math.max(0,mm),1.5)*envR*Math.max(.5,w) - .06*Math.max(0,-mm)*envR;
         var pt=(y*60+x)*4, sg = 0;
         for (var sk2=0; sk2<5; sk2++){ var sz2 = Math.pow(hash(sk2,209),2.2), rd2 = .4+sz2*1.6, sx = hash(sk2,201)*30, sy = hash(sk2,203)*150, ddx = x/2-sx, ddy = y/2-sy;
           if (Math.abs(ddx) < rd2*12 && Math.abs(ddy) < rd2*12) sg += starGlow(ddx, ddy, rd2, sz2 > .42)*(.45+hash(sk2,207)*.4)*Math.max(.15,mm+.45); }
-        var t2 = n3Shade(cR, isLight ? -amt2 : amt2), ts = n3Shade(cR, isLight ? -.34 : .4), sgc = Math.min(1, sg);
+        var t2 = n3Shade(cR, amt2); if (!isLight){ var Lt = n3Light(t2); if (Lt > capL) t2 = n3Shade(t2, (capL - Lt)*.85); }
+        var ts = n3Shade(cR, isLight ? .3 : .4), sgc = Math.min(1, sg)*(isLight ? .75 : 1);
         var aF = Math.min(1, aR2 + .7*sgc);
         for (var c=0;c<3;c++){ var fg = t2[c]+(ts[c]-t2[c])*sgc; dT.data[pt+c] = Math.max(0,Math.min(255, Math.round(base[c]+(fg-base[c])*aF))); }
         dT.data[pt+3]=255;
