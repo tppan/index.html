@@ -1531,20 +1531,33 @@ html .ticket.n3.lightbg.cv-miss .n3-stars svg{fill:rgba(28,26,22,.35)}
 html .ticket.n3.lightbg .n3-stamp{color:#1C1A16;opacity:.55;mix-blend-mode:multiply}
 .n3-stamp.pop{animation:n3stamp .42s cubic-bezier(.2,.9,.3,1.2) .18s both}
 @keyframes n3stamp{0%{opacity:0;transform:rotate(-14deg) scale(1.7)}60%{opacity:.8;transform:rotate(-14deg) scale(.95)}100%{opacity:.6;transform:rotate(-14deg) scale(1)}}
-/* 海報邊緣延伸：左邊 30px 接回底色（畫在票根背景，不動版型）；百分比定位是「圖右緣對齊」，所以減的是海報＋副券寬 */
+/* 海報邊緣延伸：左邊 40px 延伸＋再 50px 底色帶一點海報色調，接回底色（畫在票根背景，不動版型）；百分比定位是「圖右緣對齊」，所以減的是海報＋副券寬 */
 html .ticket.n3.n3-edge-ready:not(.nocover):not(.cv-miss){
-  background:var(--n3-edge-left) no-repeat calc(100% - 150px) 0/30px 100%, var(--tint)}
+  background:var(--n3-edge-left) no-repeat calc(100% - 125px) 0/115px 100%, var(--tint)}
 html .ticket.n3.n3-edge-ready.admitted:not(.nocover):not(.cv-miss){
-  background:var(--n3-edge-left) no-repeat calc(100% - 120px) 0/30px 100%, var(--tint)}
+  background:var(--n3-edge-left) no-repeat calc(100% - 95px) 0/115px 100%, var(--tint)}
 html .ticket.n3.n3-edge-ready.rc{
-  background:var(--n3-edge-left) no-repeat calc(100% - 120px) 0/30px 100%, var(--tint)}
+  background:var(--n3-edge-left) no-repeat calc(100% - 95px) 0/115px 100%, var(--tint)}
 /* 副券也用海報右緣延伸色；字、虛線、條碼依延伸色深淺自動切換 */
 html .ticket.n3.n3-edge-ready:not(.nocover):not(.cv-miss) .ticket-tab{background:var(--n3-edge-right) 0 0/100% 100% no-repeat,var(--tint)}
 html .ticket.n3.n3-edge-ready:not(.nocover):not(.cv-miss) .ticket-tab .tab-txt{color:var(--n3-edge-ink);text-shadow:var(--n3-edge-shadow)}
 html .ticket.n3.n3-edge-ready:not(.nocover):not(.cv-miss) .ticket-tab .tab-dash{background-image:repeating-linear-gradient(to bottom,var(--n3-edge-ink) 0,var(--n3-edge-ink) 3px,transparent 3px,transparent 6px);opacity:.6}
 html .ticket.n3.n3-edge-ready:not(.nocover):not(.cv-miss) .ticket-tab .tab-bar{background:repeating-linear-gradient(to right,var(--n3-edge-ink) 0,var(--n3-edge-ink) 1px,transparent 1px,transparent 3px,var(--n3-edge-ink) 3px,var(--n3-edge-ink) 5px,transparent 5px,transparent 6px);opacity:.7}
+/* 交接處最上層的色彩漸層（文字之下、海報之上） */
+.n3-wash{display:none}
+html .ticket.n3.n3-edge-ready:not(.nocover):not(.cv-miss) .n3-wash{display:block;position:absolute;top:0;bottom:0;right:120px;width:150px;z-index:0;pointer-events:none;background:var(--n3-wash)}
+html .ticket.n3.n3-edge-ready.admitted .n3-wash,html .ticket.n3.n3-edge-ready.rc .n3-wash{right:90px}
+/* 純色模式：海報羽化那 25px 底下墊平均色（不然會透出較淺的底色，夾出一條深色帶） */
+html .ticket.n3.n3-edge-ready:not(.nocover):not(.cv-miss){background:linear-gradient(to right,var(--tint),var(--n3-avg) 45%) no-repeat calc(100% - 125px) 0/65px 100%,var(--tint)}
+html .ticket.n3.n3-edge-ready.admitted:not(.nocover):not(.cv-miss),html .ticket.n3.n3-edge-ready.rc{background:linear-gradient(to right,var(--tint),var(--n3-avg) 45%) no-repeat calc(100% - 95px) 0/65px 100%,var(--tint)}
+/* 海報左側暗角 */
+html .ticket.n3.n3-edge-ready:not(.nocover):not(.cv-miss) .n3-poster::after{content:'';position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(to right,rgba(0,0,0,.42) 0,rgba(0,0,0,.22) 18px,rgba(0,0,0,.08) 36px,transparent 54px),
+             radial-gradient(120% 90% at 100% 50%,transparent 62%,rgba(0,0,0,.28) 100%)}
 /* 有延伸時不用 12px 淡出：延伸色本身就從海報邊緣接起 */
 html .ticket.n3.n3-edge-ready:not(.nocover):not(.cv-miss) .n3-poster{-webkit-mask-image:none;mask-image:none}
+/* 海報最左 25px 柔柔淡進底下同色的延伸（不是淡進底色），清楚和模糊之間不留線 */
+html .ticket.n3.n3-edge-ready:not(.nocover):not(.cv-miss) .n3-poster{-webkit-mask-image:linear-gradient(to right,transparent 0,rgba(0,0,0,.12) 5px,rgba(0,0,0,.4) 11px,rgba(0,0,0,.75) 17px,rgba(0,0,0,.94) 22px,#000 25px);mask-image:linear-gradient(to right,transparent 0,rgba(0,0,0,.12) 5px,rgba(0,0,0,.4) 11px,rgba(0,0,0,.75) 17px,rgba(0,0,0,.94) 22px,#000 25px)}
 </style>
 <script>
 // 外觀：主題（淺色／深色／跟隨系統）與工具列樣式，越早套用越不會閃
@@ -6661,7 +6674,7 @@ function _accNext(){
 }
 // ── 海報邊緣延伸：讀「裁切後看得到的海報」左右邊緣，往外接回票根底色 ──
 // OneDrive 縮圖是別的網域：先 fetch 成 blob 再畫進 canvas（跟抽強調色同一招），才讀得到像素
-var N3_EDGE_LEFT = 30, N3_EDGE_RIGHT = 30, N3_EDGE_W = 240, N3_EDGE_H = 300;
+var N3_EDGE_PRE = 50, N3_EDGE_TONE = .2, N3_EDGE_OV = 25, N3_EDGE_LEFT = 40, N3_EDGE_RIGHT = 30, N3_EDGE_W = 240, N3_EDGE_H = 300;
 var n3EdgeCache = {}, n3EdgeCacheKeys = [];
 function n3EdgeMix(a,b,t){ return a+(b-a)*t; }
 function n3EdgeEase(t){ return t*t*(3-2*t); }
@@ -6683,23 +6696,50 @@ function n3EdgeBlur(rows,r){
     for (var d=-r; d<=r; d++){ var v=rows[Math.max(0,Math.min(rows.length-1,y+d))], k=r+1-Math.abs(d); s[0]+=v[0]*k; s[1]+=v[1]*k; s[2]+=v[2]*k; wt+=k; }
     return [s[0]/wt,s[1]/wt,s[2]/wt]; });
 }
+function n3EdgeBox(rows, r){   // 垂直方向的平均模糊（前綴和，半徑 r 列）
+  var n=rows.length, P=[[0,0,0]], out=[];
+  for (var y=0;y<n;y++){ var a=P[y], v=rows[y]; P.push([a[0]+v[0],a[1]+v[1],a[2]+v[2]]); }
+  for (y=0;y<n;y++){ var lo=Math.max(0,y-r), hi=Math.min(n,y+r+1), k=hi-lo; out.push([(P[hi][0]-P[lo][0])/k,(P[hi][1]-P[lo][1])/k,(P[hi][2]-P[lo][2])/k]); }
+  return out;
+}
 function n3EdgeStrip(rows,width,height,side,base){
   var cv=document.createElement('canvas'); cv.width=width; cv.height=height;
-  var ctx=cv.getContext('2d'), out=ctx.createImageData(width,height), blur=n3EdgeBlur(n3EdgeBlur(rows.band,side==='left'?26:14),side==='left'?26:0), samples=[];
-  var edgeRows = side==='left' ? n3EdgeBlur(rows.edge, 2) : rows.edge;
-  for (var y=0;y<height;y++) for (var x=0;x<width;x++){
-    var t = side==='left' ? 1-x/(width-1) : x/(width-1);   // t=0 貼著海報，t=1 最外側
-    var sm = n3EdgeEase(Math.min(1,t/(side==='left'?.14:.38))), fd = side==='left' ? 1-Math.pow(1-t,2.2) : n3EdgeEase(t), p=(y*width+x)*4, rgb=[];
-    for (var c=0;c<3;c++){
-      var local = n3EdgeMix(edgeRows[y][c], blur[y][c], sm);
-      var target = side==='left' ? base[c] : n3EdgeMix(blur[y][c], base[c], .28);
-      rgb[c] = Math.round(n3EdgeMix(local, target, fd)); out.data[p+c] = rgb[c];
+  var ctx=cv.getContext('2d'), out=ctx.createImageData(width,height), samples=[];
+  var core = width - (side==='left' ? N3_EDGE_OV*2 : 0), pre = side==='left' ? N3_EDGE_PRE*2 : 0;
+  var tone = side==='left' ? n3EdgeBox(n3EdgeBox(rows.band, 91), 91) : null;   // 海報邊緣的整體色調（很糊）
+  var blurR = side==='right' ? n3EdgeBlur(rows.band,14) : null, edgeL = side==='left' ? n3EdgeBlur(rows.edge,1) : null, colCache={};
+  for (var x=0;x<width;x++){
+    // 左邊由左到右三段：[底色帶一點海報色調 pre] → [延伸 core] → [疊在海報底下 OV]
+    var u = (side==='left' && x < pre) ? 1 - x/Math.max(1,pre-1) : -1;   // pre 段：0＝接延伸，1＝最左（純底色）
+    var t = side==='left' ? (x >= core ? 0 : x < pre ? 1 : 1-(x-pre)/(core-pre-1)) : x/(width-1);   // t=0 貼著海報，t=1 最外側；左邊最右段疊在海報底下
+    var fd = n3EdgeEase(t), col;
+    if (side==='left') {
+      // 漸進模糊：越離開海報越糊（半徑 1 → 約 90 列），再慢慢回到底色
+      var r = 1 + Math.round(90*n3EdgeEase(t));
+      col = colCache[r] || (colCache[r] = n3EdgeBox(n3EdgeBox(rows.band, r), r));
     }
-    out.data[p+3]=255;
-    if (side==='right' && y%5===0 && x%5===0) samples.push(rgb);
+    for (var y=0;y<height;y++){
+      var p=(y*width+x)*4, rgb=[];
+      for (var c=0;c<3;c++){
+        var v;
+        if (side==='left') {
+          var tinted = n3EdgeMix(base[c], tone[y][c], N3_EDGE_TONE);   // 底色帶兩成海報色調
+          if (u >= 0) v = n3EdgeMix(tinted, base[c], n3EdgeEase(u));
+          else { var local = n3EdgeMix(edgeL[y][c], col[y][c], Math.min(1, t/.08)); v = n3EdgeMix(local, tinted, fd); }
+        } else {
+          var sm = n3EdgeEase(Math.min(1,t/.38));
+          v = n3EdgeMix(n3EdgeMix(rows.edge[y][c], blurR[y][c], sm), n3EdgeMix(blurR[y][c], base[c], .28), fd);
+        }
+        rgb[c] = Math.round(v); out.data[p+c] = rgb[c];
+      }
+      out.data[p+3]=255;
+      if (side==='right' && y%5===0 && x%5===0) samples.push(rgb);
+    }
   }
   ctx.putImageData(out,0,0);
-  return {url:cv.toDataURL('image/png'), samples:samples};
+  var avg = null;
+  if (side==='left') { avg=[0,0,0]; tone.forEach(function(v){ avg[0]+=v[0]; avg[1]+=v[1]; avg[2]+=v[2]; }); avg = avg.map(function(a){ return Math.round(a/tone.length); }); }
+  return {url:cv.toDataURL('image/png'), samples:samples, avg:avg};
 }
 function n3EdgeInk(samples){
   var light=[235,239,246], dark=[34,43,60], a=Infinity, b=Infinity;
@@ -6710,13 +6750,21 @@ function n3EdgeInk(samples){
 function n3EdgeClear(tk){
   if (!tk) return;
   tk.classList.remove('n3-edge-ready');
-  ['--n3-edge-left','--n3-edge-right','--n3-edge-ink','--n3-edge-shadow'].forEach(function(k){ tk.style.removeProperty(k); });
+  ['--n3-edge-left','--n3-edge-right','--n3-edge-ink','--n3-edge-shadow','--n3-wash','--n3-avg'].forEach(function(k){ tk.style.removeProperty(k); });
+  var w = tk.querySelector('.n3-wash'); if (w) w.remove();
 }
 function n3EdgeApply(tk, r){
   tk.style.setProperty('--n3-edge-left','url("'+r.left+'")');
   tk.style.setProperty('--n3-edge-right','url("'+r.right+'")');
   tk.style.setProperty('--n3-edge-ink', r.ink);
   tk.style.setProperty('--n3-edge-shadow', r.shadow);
+  // 最上層的顏色漸層：左吃底色、右吃延伸區的平均色（字在它上面）
+  if (r.avg) {
+    var a = r.avg.join(','), b = (r.base||[0,0,0]).join(',');
+    tk.style.setProperty('--n3-avg', 'rgb('+a+')');
+    tk.style.setProperty('--n3-wash', 'linear-gradient(to right,rgb('+b+') 0%,rgba('+a+',.94) 60%,rgba('+a+',.86) 80%,rgba('+a+',.5) 92%,rgba('+a+',0) 100%)');
+    if (!tk.querySelector('.n3-wash')) tk.insertAdjacentHTML('beforeend','<i class="n3-wash" aria-hidden="true"></i>');
+  }
   tk.classList.add('n3-edge-ready');
 }
 function n3PosterEdgeLoaded(img){
@@ -6736,10 +6784,10 @@ function n3PosterEdgeLoaded(img){
         var sc=Math.max(N3_EDGE_W/im.naturalWidth, N3_EDGE_H/im.naturalHeight), w=N3_EDGE_W/sc, h=N3_EDGE_H/sc;
         ctx.drawImage(im,(im.naturalWidth-w)/2,(im.naturalHeight-h)/2,w,h,0,0,N3_EDGE_W,N3_EDGE_H);
         var d=ctx.getImageData(0,0,N3_EDGE_W,N3_EDGE_H).data;
-        var L=n3EdgeStrip(n3EdgeRows(d,N3_EDGE_W,N3_EDGE_H,'left'),N3_EDGE_LEFT*2,N3_EDGE_H,'left',base);
+        var L=n3EdgeStrip(n3EdgeRows(d,N3_EDGE_W,N3_EDGE_H,'left'),(N3_EDGE_PRE+N3_EDGE_LEFT+N3_EDGE_OV)*2,N3_EDGE_H,'left',base);
         var R=n3EdgeStrip(n3EdgeRows(d,N3_EDGE_W,N3_EDGE_H,'right'),N3_EDGE_RIGHT*2,N3_EDGE_H,'right',base);
         var ink=n3EdgeInk(R.samples);
-        done({left:L.url, right:R.url, ink:ink.ink, shadow:ink.shadow});
+        done({left:L.url, right:R.url, ink:ink.ink, shadow:ink.shadow, avg:L.avg, base:base});
       } catch(e) { done(null); }
     };
     im.onerror = function(){ done(null); };
