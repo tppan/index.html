@@ -6548,7 +6548,7 @@ function n3Contrast(a, b){
   var hi = Math.max(la,lb), lo = Math.min(la,lb);
   return (hi+0.05)/(lo+0.05);
 }
-function extractAccentFromRef(url, cb){
+function extractAccentFromRef(url, cb, ref){
   if (!url) { cb(null); return; }
   function run(src, done){
     var img = new Image();
@@ -6582,10 +6582,10 @@ function extractAccentFromRef(url, cb){
     img.src = src;
   }
   if (url.indexOf('data:') === 0 || url.indexOf('blob:') === 0) { run(url, cb); return; }
-  fetch(url).then(function(r){ return r.blob(); }).then(function(b){
+  n3FetchImgBlob(url, ref, 'acc').then(function(b){
     var bu = URL.createObjectURL(b);
     run(bu, function(col){ URL.revokeObjectURL(bu); cb(col); });
-  }).catch(function(){ cb(null); });
+  }).catch(function(){ cb(undefined); });   // undefined＝這次抓不到，不記成「沒有強調色」
 }
 // 票根上要不要套強調色：跟票根底色對比要夠（≥ 4.5）
 function n3AccentFor(c){
@@ -6640,7 +6640,8 @@ function updateAccUI(){
 // 一張一張補算還沒有強調色的場次（只算一次，結果存進資料同步）
 var _accQueue = [], _accBusy = false, _accSyncT = null;
 function queueAccent(c, url){
-  if (!c || c.autoTextColor || !url) return;
+  // autoTextVer 2 之前的結果可能是 iPhone 抓不到圖時誤存的「none」，重抽一次
+  if (!c || !url || (c.autoTextColor && (c.autoTextVer === 2 || c.autoTextColor !== 'none'))) return;
   if (_accQueue.some(function(x){ return x.c.id === c.id; })) return;
   _accQueue.push({c:c, url:url}); _accNext();
 }
@@ -6649,13 +6650,14 @@ function _accNext(){
   _accBusy = true;
   var job = _accQueue.shift();
   extractAccentFromRef(job.url, function(hex){
-    job.c.autoTextColor = hex || 'none';
+    if (hex === undefined) { _accBusy = false; setTimeout(_accNext, 60); return; } // 抓不到圖：先不存，下次再試
+    job.c.autoTextColor = hex || 'none'; job.c.autoTextVer = 2;
     try { saveConcertLocal(); } catch(e) {}
     clearTimeout(_accSyncT); _accSyncT = setTimeout(function(){ try { syncConcertTo(); } catch(e){} }, 4000);
     var acc = n3AccentFor(job.c);
     if (acc) document.querySelectorAll('[data-cid="'+job.c.id+'"]').forEach(function(t){ t.classList.add('has-acc'); t.style.setProperty('--acc', acc); });
     _accBusy = false; setTimeout(_accNext, 60);
-  });
+  }, job.c.cover);
 }
 // ── 海報邊緣延伸：讀「裁切後看得到的海報」左右邊緣，往外接回票根底色 ──
 // OneDrive 縮圖是別的網域：先 fetch 成 blob 再畫進 canvas（跟抽強調色同一招），才讀得到像素
@@ -6750,10 +6752,40 @@ function n3PosterEdgeLoaded(img){
     if (tk.contains(img)) n3EdgeApply(tk, r);
   }
   if (src.indexOf('data:')===0 || src.indexOf('blob:')===0) { draw(src, finish); return; }
-  fetch(src).then(function(r){ return r.blob(); }).then(function(b){
+  var _c = concertData.find(function(x){ return String(x.id) === tk.getAttribute('data-cid'); });
+  n3FetchImgBlob(src, _c && _c.cover, 'edge#'+tk.getAttribute('data-cid')).then(function(b){
     var bu = URL.createObjectURL(b);
-    draw(bu, function(r){ URL.revokeObjectURL(bu); finish(r); });
+    draw(bu, function(r){ URL.revokeObjectURL(bu); if (!r) n3ImgDbg('edge#'+tk.getAttribute('data-cid'), 'canvas 讀不到像素'); finish(r); });
   }).catch(function(){ finish(null); });   // 讀不到就維持原本純色，不影響海報顯示
+}
+// ── 抓海報原始檔（給 canvas 讀色用）──
+// 1) 直接抓縮圖網址；2) 不行的話改走 Graph 下載（帶登入 token，轉址到可跨網域的下載網址）
+function n3FetchImgBlob(url, ref, tag){
+  function ok(r){ if (!r.ok) throw new Error('HTTP '+r.status); return r.blob(); }
+  return fetch(url).then(ok).then(function(b){ n3ImgDbg(tag, '縮圖網址 OK'); return b; }).catch(function(e1){
+    n3ImgDbg(tag, '縮圖網址失敗：'+(e1 && e1.message || e1));
+    if (!ref || String(ref).indexOf('onedrive:') !== 0 || !msToken) throw e1;
+    var id = String(ref).substring(9);
+    return fetch('https://graph.microsoft.com/v1.0/me/drive/items/'+id+'/thumbnails/0/large/content', {headers:{Authorization:'Bearer '+msToken}})
+      .then(ok).then(function(b){ n3ImgDbg(tag, 'Graph 縮圖 OK'); return b; })
+      .catch(function(e2){
+        n3ImgDbg(tag, 'Graph 縮圖失敗：'+(e2 && e2.message || e2));
+        return fetch('https://graph.microsoft.com/v1.0/me/drive/items/'+id+'/content', {headers:{Authorization:'Bearer '+msToken}})
+          .then(ok).then(function(b){ n3ImgDbg(tag, 'Graph 原檔 OK'); return b; })
+          .catch(function(e3){ n3ImgDbg(tag, 'Graph 原檔失敗：'+(e3 && e3.message || e3)); throw e3; });
+      });
+  });
+}
+// 除錯：網址加 ?debug=edge 會在畫面下方列出每張海報讀色的結果
+var _imgDbg = [];
+function n3ImgDbg(tag, msg){
+  if (!/debug=edge/.test(location.search)) return;
+  _imgDbg.push(tag+'  '+msg); if (_imgDbg.length > 60) _imgDbg.shift();
+  var el = document.getElementById('fx-img-dbg');
+  if (!el) { el = document.createElement('pre'); el.id = 'fx-img-dbg';
+    el.style.cssText = 'position:fixed;left:6px;right:6px;bottom:90px;max-height:38vh;overflow:auto;z-index:99999;background:rgba(0,0,0,.82);color:#9f9;font:11px/1.4 monospace;padding:8px;border-radius:8px;white-space:pre-wrap;margin:0';
+    document.body.appendChild(el); }
+  el.textContent = 'token:'+(msToken?'有':'無')+'\n'+_imgDbg.join('\n');
 }
 </script>
 </body>
