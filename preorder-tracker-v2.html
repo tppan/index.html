@@ -1682,6 +1682,67 @@ html[data-theme="dark"] #homePage .fxh-concert-section{background:#17263E}
  #homePage .fxh-concert-section .fxh-count,#homePage .fxh-concert-section .fxh-row .fxh-status{font-size:10px}
 }
 
+
+/* Fanaxy V2: B 星塵 Header + C/D 液態玻璃膠囊 */
+.sb-fill{height:48px;justify-content:space-between;padding:0 16px;isolation:isolate;background:#384E78;background-image:none}
+html[data-theme="dark"] .sb-fill{background:#384E78}
+.sb-fill .fx-brand{position:relative;z-index:1;font:600 21px/1 var(--sans);letter-spacing:1px;color:#fff;border:0;background:transparent;padding:0;cursor:pointer;transition:opacity .16s ease}
+.sb-fill .sb-config{position:relative;z-index:1;min-height:40px;min-width:40px;margin-right:-8px;flex-shrink:0}
+.sb-fill .fx-header-stars{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.fx-header-stars .fx-star-layer{position:absolute;inset:-10px;pointer-events:none;will-change:transform}
+.fx-header-stars i{position:absolute;background:#EBEFF6;border-radius:50%;pointer-events:none}
+.fx-header-stars i.fx-four{border-radius:0;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%)}
+body.nav-hidden .sb-fill .fx-brand{opacity:0;pointer-events:none}
+body.nav-hidden .sb-fill{height:0}
+@media(max-width:680px){
+ body:not(.cv-open) .page-wrap{padding-top:54px}
+ #concertPage>div:first-child{padding-top:54px!important}
+}
+#fx-star-motion-note{font-size:11px;line-height:1.55;color:var(--text2);margin-top:5px}
+#tabbar .fx-liquid-pill{display:none}
+html[data-tabbar="glass"] #tabbar,html[data-tabbar="float"] #tabbar{
+ --fx-nav-glass:226,236,245;--fx-nav-pill:195,215,235;--fx-nav-ink:#455972;--fx-nav-active:#243A5C;
+ height:48px;padding:3px;box-sizing:border-box;border-radius:999px;isolation:isolate;overflow:hidden;
+ border:1px solid rgba(255,255,255,.60);background:rgba(var(--fx-nav-glass),.45);
+ -webkit-backdrop-filter:blur(18px) saturate(1.45);backdrop-filter:blur(18px) saturate(1.45);
+ box-shadow:0 6px 18px rgba(7,21,40,.15),inset 0 1px 1px rgba(255,255,255,.53),inset 0 -1px 2px rgba(255,255,255,.18);
+}
+html[data-tabbar="float"] #tabbar{background:rgba(var(--fx-nav-glass),.88);-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-theme="dark"][data-tabbar="glass"] #tabbar,html[data-theme="dark"][data-tabbar="float"] #tabbar{
+ --fx-nav-glass:53,76,107;--fx-nav-pill:117,145,181;--fx-nav-ink:#CDD9E7;--fx-nav-active:#FFFFFF;border-color:rgba(210,227,246,.35)
+}
+@media(prefers-color-scheme:dark){
+ html[data-theme="auto"][data-tabbar="glass"] #tabbar,html[data-theme="auto"][data-tabbar="float"] #tabbar{
+ --fx-nav-glass:53,76,107;--fx-nav-pill:117,145,181;--fx-nav-ink:#CDD9E7;--fx-nav-active:#FFFFFF;border-color:rgba(210,227,246,.35)}
+}
+html[data-tabbar="glass"] #tabbar .fx-liquid-pill,html[data-tabbar="float"] #tabbar .fx-liquid-pill{
+ display:block;position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/3);border-radius:999px;pointer-events:none;z-index:0;
+ background:linear-gradient(170deg,rgba(var(--fx-nav-pill),.94),rgba(var(--fx-nav-pill),.58));border:1px solid rgba(255,255,255,.60);
+ box-shadow:inset 0 1px 2px rgba(255,255,255,.53),0 2px 4px rgba(24,45,76,.09);box-sizing:border-box;transform-origin:center;will-change:transform;
+}
+#tabbar .fx-liquid-pill:after{content:"✦";position:absolute;right:15px;top:3px;font-size:9px;color:#fff;opacity:.8}
+html[data-tabbar="glass"] #tabbar .tab-item,html[data-tabbar="float"] #tabbar .tab-item{
+ position:relative;z-index:1;flex:1 1 0;min-width:0;display:grid;grid-template-rows:22px 13px;align-content:center;justify-items:center;gap:1px;padding:0;border-radius:999px;
+ color:var(--fx-nav-ink);background:transparent;transition:color 180ms ease;
+}
+html[data-tabbar="glass"] #tabbar .tab-item.active,html[data-tabbar="float"] #tabbar .tab-item.active{color:var(--fx-nav-active)}
+#tabbar .tab-item .tab-ic{color:inherit;opacity:1}
+#tabbar .tab-item .tab-ic svg{fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+#tabbar .tab-item .tab-label{color:inherit}
+html[data-tabbar="glass"] #tabbar .tab-ic,html[data-tabbar="float"] #tabbar .tab-ic{width:22px;height:22px;opacity:1}
+html[data-tabbar="glass"] #tabbar .tab-ic svg,html[data-tabbar="float"] #tabbar .tab-ic svg{width:20px;height:20px;transform-origin:center;transition:transform 220ms cubic-bezier(.2,.7,.3,1),stroke-width 220ms ease}
+html[data-tabbar="glass"] #tabbar .tab-label,html[data-tabbar="float"] #tabbar .tab-label{font-size:11px;line-height:13px;font-weight:550;white-space:nowrap;transform-origin:center;transition:transform 220ms cubic-bezier(.2,.7,.3,1),font-weight 220ms ease}
+html[data-tabbar="glass"] #tabbar .tab-item.active svg,html[data-tabbar="float"] #tabbar .tab-item.active svg{transform:scale(1.10);stroke-width:2}
+html[data-tabbar="glass"] #tabbar .tab-item.active .tab-label,html[data-tabbar="float"] #tabbar .tab-item.active .tab-label{transform:scale(1.05);font-weight:750}
+#tabbar .tab-item:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+html[data-tabbar="classic"] #tabbar .tab-item{color:var(--text2)}
+html[data-tabbar="classic"] #tabbar .tab-item.active{color:var(--accent)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){html[data-tabbar="glass"] #tabbar{background:rgba(var(--fx-nav-glass),.92)}}
+@media(prefers-reduced-motion:reduce){
+ #tabbar .tab-item,#tabbar .tab-item svg,#tabbar .tab-label{transition:none!important}
+ .fx-header-stars .fx-star-layer{transform:none!important}
+}
+
 </style>
 <script>
 // 外觀：主題（淺色／深色／跟隨系統）與工具列樣式，越早套用越不會閃
@@ -1692,13 +1753,13 @@ function fxResolveTheme(t){
 }
 (function(){ try {
   var t = localStorage.getItem('fx_theme') || 'light';
-  var b = localStorage.getItem('fx_tabbar') || 'classic';
+  var b = localStorage.getItem('fx_tabbar') || 'glass';
   document.documentElement.setAttribute('data-theme', fxResolveTheme(t));
   document.documentElement.setAttribute('data-tabbar', b);
   if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function(){
     if ((localStorage.getItem('fx_theme') || 'light') === 'auto') document.documentElement.setAttribute('data-theme', fxResolveTheme('auto'));
   });
-} catch(e) { document.documentElement.setAttribute('data-theme','light'); } })();
+} catch(e) { document.documentElement.setAttribute('data-theme','light'); document.documentElement.setAttribute('data-tabbar','glass'); } })();
 // 盡早儲存 hash，防止跳轉後遺失
 if (location.hash && location.hash.indexOf('access_token') !== -1) {
   sessionStorage.setItem('ms_pending_hash', location.hash);
@@ -1717,13 +1778,16 @@ if (location.hash && location.hash.indexOf('access_token') !== -1) {
     <div class="header-sync" id="syncStatus"></div>
   </div>
 </div>
-<nav class="tabbar" id="tabbar" style="display:none">
-  <button class="tab-item active" id="tab-home" onclick="switchTab('home')"><span class="tab-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 22 11.6h-2.5V20a1 1 0 0 1-1 1H5.5a1 1 0 0 1-1-1v-8.4H2L12 3Z" fill="#3583CB"/><path d="M10 20.5v-5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="tab-label">首頁</span></button>
-  <button class="tab-item" id="tab-preorder" onclick="switchTab('preorder')"><span class="tab-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="9.6" width="15" height="10.4" rx="1.4" fill="#3583CB"/><rect x="3.5" y="6.4" width="17" height="3.8" rx="1.2" fill="#3583CB"/><path d="M12 6.4C10.4 3.7 6.9 3.9 8.5 6.4Z" fill="#3583CB"/><path d="M12 6.4C13.6 3.7 17.1 3.9 15.5 6.4Z" fill="#3583CB"/><path d="M12 6.4V20M4.5 10.2H19.5" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/><circle cx="12" cy="7" r="1" fill="#fff"/></svg></span><span class="tab-label">預購</span></button>
-  <button class="tab-item" id="tab-concert" onclick="switchTab('concert')"><span class="tab-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(42 12 11)"><circle cx="12" cy="5" r="4.3" fill="#3583CB"/><rect x="9.3" y="7.8" width="5.4" height="9.6" rx="2.7" fill="#3583CB"/><line x1="10.1" y1="5" x2="13.9" y2="5" stroke="#fff" stroke-width="1.1" stroke-linecap="round"/></g><path d="M7.8 15.4c-1.7 1-2.3 2.6-1.2 3.9.6.8.2 1.5-.7 1.9" fill="none" stroke="#3583CB" stroke-width="1.7" stroke-linecap="round"/></svg></span><span class="tab-label">演唱會</span></button>
+<nav class="tabbar" id="tabbar" style="display:none" aria-label="主要導覽">
+  <span class="fx-liquid-pill" id="fxLiquidPill" aria-hidden="true"></span>
+  <button type="button" class="tab-item active" id="tab-home" onclick="switchTab('home')" aria-current="page"><span class="tab-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 11 10-9 10 9M5 9v13h14V9M10 22v-7h4v7"/></svg></span><span class="tab-label">首頁</span></button>
+  <button type="button" class="tab-item" id="tab-preorder" onclick="switchTab('preorder')"><span class="tab-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="18" height="13" rx="2"/><rect x="2" y="5" width="20" height="5" rx="1.5"/><path d="M12 5v17M12 5C3 5 4-2 9 1l3 4ZM12 5C21 5 20-2 15 1l-3 4Z"/></svg></span><span class="tab-label">預購</span></button>
+  <button type="button" class="tab-item" id="tab-concert" onclick="switchTab('concert')"><span class="tab-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(40 12 12)"><rect x="7" y="1" width="10" height="12" rx="5"/><path d="M10 13v9h4v-9M8 6h3m2 0h3"/></g></svg></span><span class="tab-label">演唱會</span></button>
 </nav>
 <div class="sb-fill">
-  <button class="sb-config" onclick="openConfig()" aria-label="設定"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="#fff"><rect x="10.4" y="2.2" width="3.2" height="4.2" rx="1.1" transform="rotate(0 12 12)"/><rect x="10.4" y="2.2" width="3.2" height="4.2" rx="1.1" transform="rotate(45 12 12)"/><rect x="10.4" y="2.2" width="3.2" height="4.2" rx="1.1" transform="rotate(90 12 12)"/><rect x="10.4" y="2.2" width="3.2" height="4.2" rx="1.1" transform="rotate(135 12 12)"/><rect x="10.4" y="2.2" width="3.2" height="4.2" rx="1.1" transform="rotate(180 12 12)"/><rect x="10.4" y="2.2" width="3.2" height="4.2" rx="1.1" transform="rotate(225 12 12)"/><rect x="10.4" y="2.2" width="3.2" height="4.2" rx="1.1" transform="rotate(270 12 12)"/><rect x="10.4" y="2.2" width="3.2" height="4.2" rx="1.1" transform="rotate(315 12 12)"/><circle cx="12" cy="12" r="6.4"/></g><circle cx="12" cy="12" r="2.7" fill="#3583CB"/></svg></button>
+  <div class="fx-header-stars" id="fxHeaderStars" aria-hidden="true"></div>
+  <button type="button" class="fx-brand" onclick="switchTab('home')" aria-label="Fanaxy 首頁">Fanaxy</button>
+  <button class="sb-config" onclick="openConfig()" aria-label="設定"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="#fff"><rect x="10.4" y="2.2" width="3.2" height="4.2" rx="1.1" transform="rotate(0 12 12)"/><rect x="10.4" y="2.2" width="3.2" height="4.2" rx="1.1" transform="rotate(45 12 12)"/><rect x="10.4" y="2.2" width="3.2" height="4.2" rx="1.1" transform="rotate(90 12 12)"/><rect x="10.4" y="2.2" width="3.2" height="4.2" rx="1.1" transform="rotate(135 12 12)"/><rect x="10.4" y="2.2" width="3.2" height="4.2" rx="1.1" transform="rotate(180 12 12)"/><rect x="10.4" y="2.2" width="3.2" height="4.2" rx="1.1" transform="rotate(225 12 12)"/><rect x="10.4" y="2.2" width="3.2" height="4.2" rx="1.1" transform="rotate(270 12 12)"/><rect x="10.4" y="2.2" width="3.2" height="4.2" rx="1.1" transform="rotate(315 12 12)"/><circle cx="12" cy="12" r="6.4"/></g><circle cx="12" cy="12" r="2.7" fill="#384E78"/></svg></button>
 </div>
 <div class="page-wrap">
 <div class="sync-bar" id="syncBar"></div>
@@ -2274,8 +2338,11 @@ if (location.hash && location.hash.indexOf('access_token') !== -1) {
       <div class="seg-row" id="segTabbar">
         <button class="seg-btn" data-v="classic" onclick="setAppearance('fx_tabbar','classic')">原本</button>
         <button class="seg-btn" data-v="float" onclick="setAppearance('fx_tabbar','float')">懸浮半透明</button>
-        <button class="seg-btn" data-v="glass" onclick="setAppearance('fx_tabbar','glass')">懸浮毛玻璃</button>
+        <button class="seg-btn" data-v="glass" onclick="setAppearance('fx_tabbar','glass')">液態玻璃</button>
       </div>
+      <div class="seg-label" style="margin-top:12px">Header 動態星空</div>
+      <div class="seg-row"><button type="button" class="seg-btn" id="fxStarMotionToggle" onclick="fxToggleStarMotion()">開啟動態星空</button></div>
+      <div id="fx-star-motion-note" aria-live="polite">星塵隨手機傾斜微移；未開啟時保留靜態星塵。</div>
     </div>
 
     <div class="config-block">
@@ -3106,6 +3173,7 @@ function switchTab(tab) {
   document.getElementById('tab-home').className = 'tab-item' + (tab==='home'?' active':'');
   document.getElementById('tab-preorder').className = 'tab-item' + (tab==='preorder'?' active':'');
   document.getElementById('tab-concert').className = 'tab-item' + (tab==='concert'?' active':'');
+  fxNavSelect(tab,true);
   // 預購清單在 page-wrap 內，首頁/演唱會為獨立區塊
   document.querySelector('.page-wrap').style.display = tab==='preorder' ? 'block' : 'none';
   document.getElementById('mainContent').style.display = tab==='preorder' ? 'block' : 'none';
@@ -6654,12 +6722,12 @@ function concertCardHtml(c, o){
 function setAppearance(key, val){
   try { localStorage.setItem(key, val); } catch(e) {}
   if (key === 'fx_theme') document.documentElement.setAttribute('data-theme', fxResolveTheme(val));
-  else document.documentElement.setAttribute('data-tabbar', val);
+  else { document.documentElement.setAttribute('data-tabbar', val); fxNavSelect(currentTab,false); }
   syncAppearanceUI();
 }
 function syncAppearanceUI(){
-  var t = 'light', b = 'classic';
-  try { t = localStorage.getItem('fx_theme') || 'light'; b = localStorage.getItem('fx_tabbar') || 'classic'; } catch(e) {}
+  var t = 'light', b = 'glass';
+  try { t = localStorage.getItem('fx_theme') || 'light'; b = localStorage.getItem('fx_tabbar') || 'glass'; } catch(e) {}
   [['segTheme',t],['segTabbar',b]].forEach(function(p){
     var el = document.getElementById(p[0]); if (!el) return;
     [].forEach.call(el.querySelectorAll('.seg-btn'), function(x){ x.classList.toggle('on', x.getAttribute('data-v') === p[1]); });
@@ -7177,6 +7245,108 @@ function n3ImgDbg(tag, msg){
     document.body.appendChild(el); }
   el.textContent = 'token:'+(msToken?'有':'無')+'\n'+_imgDbg.join('\n');
 }
+
+/* Fanaxy B/C8: keep motion separate from navigation text and icons. */
+var fxNavAnimation=null;
+var fxMotionActive=false,fxMotionPending=false,fxMotionLayers=[],fxMotionBase=null,fxMotionFrame=0,fxMotionTarget=[0,0],fxMotionPos=[0,0];
+function fxReducedMotion(){return !!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);}
+function fxNavSelect(tab,animate){
+  var nav=document.getElementById('tabbar'),pill=document.getElementById('fxLiquidPill');
+  if(!nav||!pill)return;
+  var buttons=Array.prototype.slice.call(nav.querySelectorAll('.tab-item'));
+  var active=document.getElementById('tab-'+tab)||buttons.find(function(b){return b.classList.contains('active');})||buttons[0];
+  if(!active)return;
+  buttons.forEach(function(b){if(b===active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+  if(!nav.clientWidth||document.documentElement.getAttribute('data-tabbar')==='classic')return;
+  var start=0,sx=1,sy=1;
+  try{var tr=getComputedStyle(pill).transform;if(tr!=='none'){var m=new DOMMatrixReadOnly(tr);start=m.m41;sx=m.m11;sy=m.m22;}}catch(e){start=parseFloat(pill.dataset.fxX)||0;}
+  if(fxNavAnimation){fxNavAnimation.cancel();fxNavAnimation=null;}
+  pill.style.width=active.offsetWidth+'px';
+  var end=active.offsetLeft-pill.offsetLeft,delta=end-start;
+  pill.dataset.fxX=String(end);pill.style.transform='translateX('+end+'px)';
+  if(!animate||fxReducedMotion()||Math.abs(delta)<1||!pill.animate)return;
+  var d=Math.sign(delta),over=Math.min(8,Math.abs(delta)*.12);
+  function t(x,s,y){return 'translateX('+x+'px) scale('+(s==null?1:s)+','+(y==null?1:y)+')';}
+  fxNavAnimation=pill.animate([
+    {transform:t(start,sx,sy),offset:0},
+    {transform:t(start+delta*.63,1.15,.94),offset:.30,easing:'ease-out'},
+    {transform:t(end+d*over,1.04,.97),offset:.56,easing:'ease-in-out'},
+    {transform:t(end-d*over*.30,.985,1),offset:.76,easing:'ease-in-out'},
+    {transform:t(end+d*over*.10),offset:.90,easing:'ease-out'},
+    {transform:t(end),offset:1}
+  ],{duration:540,easing:'linear'});
+}
+function fxBuildHeaderStars(){
+  var el=document.getElementById('fxHeaderStars');if(!el||el.children.length)return;
+  for(var l=0;l<3;l++){var layer=document.createElement('span');layer.className='fx-star-layer';el.appendChild(layer);fxMotionLayers.push(layer);}
+  for(var i=0;i<105;i++){
+    var rand=function(k){var v=Math.sin((i+1)*127.1+k*311.7)*43758.5453;return v-Math.floor(v);};
+    var e=document.createElement('i'),r=.5+Math.pow(rand(3),3)*2,z=rand(5),depth=z<.46?0:z<.84?1:2;
+    e.style.cssText='left:'+rand(1)*100+'%;top:'+rand(2)*100+'%;width:'+r+'px;height:'+r+'px;opacity:'+(.15+rand(4)*.65);
+    fxMotionLayers[depth].appendChild(e);
+  }
+  [[32,37,5.6],[71,66,7]].forEach(function(p){var e=document.createElement('i');e.className='fx-four';e.style.cssText='left:'+p[0]+'%;top:'+p[1]+'%;width:'+p[2]+'px;height:'+p[2]+'px;opacity:.85';fxMotionLayers[2].appendChild(e);});
+}
+function fxStarFrame(){
+  fxMotionFrame=0;
+  if(!fxMotionActive||fxReducedMotion()||document.hidden)return;
+  var dx=fxMotionTarget[0]-fxMotionPos[0],dy=fxMotionTarget[1]-fxMotionPos[1];
+  fxMotionPos[0]+=dx*.16;fxMotionPos[1]+=dy*.16;
+  [2,5,8].forEach(function(amp,i){if(fxMotionLayers[i])fxMotionLayers[i].style.transform='translate3d('+(fxMotionPos[0]*amp).toFixed(2)+'px,'+(fxMotionPos[1]*amp*.65).toFixed(2)+'px,0)';});
+  if(Math.abs(dx)+Math.abs(dy)>.003)fxMotionFrame=requestAnimationFrame(fxStarFrame);
+}
+function fxStarOrientation(e){
+  if(!fxMotionActive||fxReducedMotion()||document.hidden||!Number.isFinite(e.gamma)||!Number.isFinite(e.beta))return;
+  if(!fxMotionBase)fxMotionBase=[e.gamma,e.beta];
+  var x=e.gamma-fxMotionBase[0],y=e.beta-fxMotionBase[1];
+  fxMotionTarget=[Math.max(-1,Math.min(1,x/28)),Math.max(-1,Math.min(1,y/28))];
+  if(!fxMotionFrame)fxMotionFrame=requestAnimationFrame(fxStarFrame);
+}
+function fxMotionUI(note){
+  var b=document.getElementById('fxStarMotionToggle'),n=document.getElementById('fx-star-motion-note');
+  if(b){b.textContent=fxMotionActive?'關閉動態星空':'開啟動態星空';b.classList.toggle('on',fxMotionActive);b.setAttribute('aria-pressed',String(fxMotionActive));b.disabled=fxMotionPending;}
+  if(n)n.textContent=note||(fxMotionActive?'已開啟，星塵隨手機傾斜微微位移。':'星塵隨手機傾斜微移；未開啟時保留靜態星塵。');
+}
+function fxSetStarMotion(on){
+  fxMotionActive=on;fxMotionBase=null;fxMotionTarget=[0,0];fxMotionPos=[0,0];
+  if(fxMotionFrame){cancelAnimationFrame(fxMotionFrame);fxMotionFrame=0;}
+  fxMotionLayers.forEach(function(l){l.style.transform='none';});
+  window.removeEventListener('deviceorientation',fxStarOrientation);
+  if(on)window.addEventListener('deviceorientation',fxStarOrientation,{passive:true});
+  try{localStorage.setItem('fx_star_motion',on?'on':'off');}catch(e){}
+  fxMotionUI();
+}
+async function fxToggleStarMotion(){
+  if(fxMotionPending)return;
+  if(fxMotionActive){fxSetStarMotion(false);return;}
+  if(fxReducedMotion()){fxMotionUI('系統已開啟減少動態效果，星空保持靜態。');return;}
+  if(!window.DeviceOrientationEvent){fxMotionUI('此裝置或瀏覽器不支援姿態感測，保留靜態星塵。');return;}
+  fxMotionPending=true;fxMotionUI('正在確認動作與方向感測權限。');
+  try{
+    if(typeof DeviceOrientationEvent.requestPermission==='function'){
+      var result=await DeviceOrientationEvent.requestPermission();
+      if(result!=='granted'){fxMotionUI('未允許姿態感測，星空維持靜態。');return;}
+    }
+    fxSetStarMotion(true);
+  }catch(e){fxMotionUI('無法取得姿態感測權限，星空維持靜態。');}
+  finally{fxMotionPending=false;var b=document.getElementById('fxStarMotionToggle');if(b)b.disabled=false;}
+}
+function fxInitHeaderNav(){
+  fxBuildHeaderStars();
+  fxNavSelect(typeof currentTab==='undefined'?'home':currentTab,false);
+  var nav=document.getElementById('tabbar');
+  if(nav&&typeof ResizeObserver!=='undefined'){new ResizeObserver(function(){fxNavSelect(typeof currentTab==='undefined'?'home':currentTab,false);}).observe(nav);}
+  else window.addEventListener('resize',function(){fxNavSelect(typeof currentTab==='undefined'?'home':currentTab,false);});
+  document.addEventListener('visibilitychange',function(){fxMotionBase=null;if(document.hidden&&fxMotionFrame){cancelAnimationFrame(fxMotionFrame);fxMotionFrame=0;}});
+  window.addEventListener('orientationchange',function(){fxMotionBase=null;});
+  if(window.matchMedia){var mq=matchMedia('(prefers-reduced-motion: reduce)');var change=function(){if(fxReducedMotion()&&fxMotionActive){fxSetStarMotion(false);fxMotionUI('系統已開啟減少動態效果，星空保持靜態。');}};if(mq.addEventListener)mq.addEventListener('change',change);else if(mq.addListener)mq.addListener(change);}
+  try{if(localStorage.getItem('fx_star_motion')==='on'&&window.DeviceOrientationEvent&&!fxReducedMotion()){
+    if(typeof DeviceOrientationEvent.requestPermission!=='function')fxSetStarMotion(true);
+    else fxMotionUI('此瀏覽器需透過點擊重新確認動作感測權限。');
+  }}catch(e){}
+}
+fxInitHeaderNav();
+
 </script>
 </body>
 </html>
