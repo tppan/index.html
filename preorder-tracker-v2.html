@@ -1861,9 +1861,10 @@ html[data-tabbar="glass"] #tabbar .tab-item.fx-held,html[data-tabbar="float"] #t
 @media(prefers-reduced-motion:reduce){#cards .fxpo-chevron{transition:none}}
 
 
-/* Recap only: full-image atmosphere + enlarged foreground poster. */
-html .ticket.n3.rc:not(.nocover):not(.cv-miss){--rc-poster-width:46%;--rc-fade:46%;isolation:isolate}
-html .ticket.n3.rc:not(.nocover):not(.cv-miss) .n3-poster{width:var(--rc-poster-width);right:0}
+/* Recap only: preserve the atmosphere and restore the full 4:5 foreground poster. */
+html .ticket.n3.rc:not(.nocover):not(.cv-miss){--rc-fade:46%;isolation:isolate}
+html .ticket.n3.rc:not(.nocover):not(.cv-miss) .n3-poster{width:auto;height:100%;aspect-ratio:4/5;bottom:auto;right:0}
+html .ticket.n3.rc:not(.nocover):not(.cv-miss) .n3-poster img{object-fit:contain;object-position:right center}
 html .ticket.n3.rc:not(.nocover):not(.cv-miss) .n3-in{margin-right:32%}
 html .ticket.n3.rc.rc-immersive:not(.cv-miss){background:var(--tint,#384E78)}
 html .ticket.n3.rc.rc-immersive .rc-atmosphere{position:absolute;inset:0;overflow:hidden;z-index:0;pointer-events:none}
