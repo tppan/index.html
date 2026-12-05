@@ -1876,6 +1876,17 @@ html .ticket.n3.rc.rc-immersive:not(.lightbg) .n3-in{text-shadow:0 1px 3px rgba(
 html .ticket.n3.rc.rc-immersive.lightbg .rc-atmosphere img{opacity:.44}
 html .ticket.n3.rc.rc-immersive.lightbg .rc-atmosphere:after{opacity:.85}
 
+
+/* Concert list ONLY: blurred cover beneath the original main-ticket layers.
+   Do not change the foreground poster, its mask, edge wash, or the detachable stub. */
+#concertCards .ticket.n3:not(.rc):not(.nocover):not(.cv-miss) > .n3-concert-atmosphere{position:absolute;inset:0 30px 0 0;overflow:hidden;z-index:0;pointer-events:none;transition:right .38s cubic-bezier(.3,.8,.3,1);-webkit-mask-image:linear-gradient(90deg,#000 0%,#000 calc(100% - 14px),transparent 100%);mask-image:linear-gradient(90deg,#000 0%,#000 calc(100% - 14px),transparent 100%)}
+#concertCards .ticket.n3.admitted:not(.rc) > .n3-concert-atmosphere{right:0}
+#concertCards .ticket.n3 > .n3-concert-atmosphere[hidden],#concertCards .ticket.n3.cv-miss > .n3-concert-atmosphere,#concertCards .ticket.n3.nocover > .n3-concert-atmosphere{display:none!important}
+#concertCards .ticket.n3 > .n3-concert-atmosphere > img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(20px) saturate(.9);transform:scale(1.20);opacity:.64}
+#concertCards .ticket.n3 > .n3-concert-atmosphere:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--tint,#384E78) 0%,transparent 84%);opacity:.72}
+#concertCards .ticket.n3.lightbg > .n3-concert-atmosphere > img{opacity:.44}
+#concertCards .ticket.n3.lightbg > .n3-concert-atmosphere:after{opacity:.85}
+
 /* ===== 年度回顧：限時動態 ===== */
 .story-view{position:fixed;inset:0;z-index:90;background:#070B16;color:#EBEFF6;display:none;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
 .story-view.show{display:block}
@@ -7106,6 +7117,7 @@ function n3CoverMiss(el){
   n3EdgeClear(tk);
   tk.classList.add('cv-miss');
   if(tk.classList.contains('rc')){tk.classList.remove('rc-immersive');var at=tk.querySelector('.rc-atmosphere'),du=tk.querySelector('.rc-dust');if(at)at.remove();if(du)du.remove();}
+  else if(tk.closest('#concertCards')){var concertAt=tk.querySelector('.n3-concert-atmosphere');if(concertAt)concertAt.remove();}
   var ps = tk.querySelector('.n3-poster');
   if (ps) ps.innerHTML = n3StarCluster();
 }
@@ -7541,10 +7553,27 @@ function n3EdgeApply(tk, r){
   }
   tk.classList.add('n3-edge-ready');
 }
+function n3ConcertAtmosphereLoaded(tk,src){
+  if (!tk || !src || !tk.closest('#concertCards') || tk.classList.contains('rc') || tk.classList.contains('nocover') || tk.classList.contains('cv-miss')) return;
+  var layer=tk.querySelector('.n3-concert-atmosphere');
+  if (!layer){
+    layer=document.createElement('div');layer.className='n3-concert-atmosphere';
+    layer.hidden=true;layer.setAttribute('aria-hidden','true');
+    var bg=document.createElement('img');bg.alt='';bg.decoding='async';bg.draggable=false;
+    layer.appendChild(bg);tk.insertBefore(layer,tk.firstChild);
+  }
+  var bgImg=layer.querySelector('img');
+  function ready(){if(tk.contains(layer)&&!tk.classList.contains('cv-miss')&&!tk.classList.contains('nocover'))layer.hidden=false;}
+  bgImg.onload=ready;
+  bgImg.onerror=function(){layer.hidden=true;};
+  if(bgImg.src!==src){layer.hidden=true;bgImg.src=src;}
+  else if(bgImg.complete&&bgImg.naturalWidth)ready();
+}
 function n3PosterEdgeLoaded(img){
   var tk = img && img.closest && img.closest('.ticket.n3');
   if (!tk || tk.classList.contains('nocover') || tk.classList.contains('cv-miss')) return;
   var src = img.currentSrc || img.src; if (!src) return;
+  if (!tk.classList.contains('rc') && tk.closest('#concertCards')) n3ConcertAtmosphereLoaded(tk,src);
   if(tk.classList.contains('rc')){
     var atmosphere=tk.querySelector('.rc-atmosphere');
     if(!atmosphere){
