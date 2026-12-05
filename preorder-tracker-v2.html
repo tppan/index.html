@@ -1861,7 +1861,7 @@ html[data-tabbar="glass"] #tabbar .tab-item.fx-held,html[data-tabbar="float"] #t
 
 
 /* Recap only: preserve the atmosphere and restore the full 4:5 foreground poster. */
-html .ticket.n3.rc:not(.nocover):not(.cv-miss){--rc-fade:46%;isolation:isolate}
+html .ticket.n3.rc:not(.nocover):not(.cv-miss){--rc-fade:20%;isolation:isolate}
 html .ticket.n3.rc:not(.nocover):not(.cv-miss) .n3-poster{width:auto;height:100%;aspect-ratio:4/5;bottom:auto;right:0}
 html .ticket.n3.rc:not(.nocover):not(.cv-miss) .n3-poster img{object-fit:contain;object-position:right center}
 html .ticket.n3.rc:not(.nocover):not(.cv-miss) .n3-in{margin-right:32%}
@@ -1870,7 +1870,7 @@ html .ticket.n3.rc.rc-immersive .rc-atmosphere{position:absolute;inset:0;overflo
 html .ticket.n3.rc.rc-immersive .rc-atmosphere img{position:absolute;width:100%;height:100%;inset:0;object-fit:cover;filter:blur(20px) saturate(.9);transform:scale(1.20);opacity:.64}
 html .ticket.n3.rc.rc-immersive .rc-atmosphere:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--tint,#384E78) 0%,transparent 84%);opacity:.72}
 html .ticket.n3.rc.rc-immersive .n3-wash{right:32%;opacity:.38;z-index:0}
-html .ticket.n3.rc.rc-immersive:not(.cv-miss) .n3-poster{mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.12) 9%,rgba(0,0,0,.42) 23%,rgba(0,0,0,.78) 37%,#000 var(--rc-fade));-webkit-mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.12) 9%,rgba(0,0,0,.42) 23%,rgba(0,0,0,.78) 37%,#000 var(--rc-fade))}
+html .ticket.n3.rc.rc-immersive:not(.cv-miss) .n3-poster{mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.12) 4%,rgba(0,0,0,.42) 10%,rgba(0,0,0,.78) 16%,#000 var(--rc-fade));-webkit-mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.12) 4%,rgba(0,0,0,.42) 10%,rgba(0,0,0,.78) 16%,#000 var(--rc-fade))}
 html .ticket.n3.rc.rc-immersive .rc-dust{position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at 12% 18%,rgba(255,255,255,.46) 0 .7px,transparent 1.4px),radial-gradient(circle at 26% 82%,rgba(255,255,255,.36) 0 .8px,transparent 1.6px),radial-gradient(circle at 51% 19%,rgba(255,255,255,.55) 0 .9px,transparent 2px),radial-gradient(circle at 64% 76%,rgba(255,255,255,.48) 0 .8px,transparent 2px),radial-gradient(circle at 71% 12%,rgba(255,255,255,.35) 0 .6px,transparent 1.4px)}
 html .ticket.n3.rc.rc-immersive:not(.lightbg) .n3-in{text-shadow:0 1px 3px rgba(0,0,0,.35)}
 html .ticket.n3.rc.rc-immersive.lightbg .rc-atmosphere img{opacity:.44}
