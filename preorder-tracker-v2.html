@@ -779,7 +779,6 @@ body.nav-hidden .header{transform:translateY(-100%)}
 .ticket.n3.rc{-webkit-mask:none;mask:none}
 .ticket.n3.rc .n3-poster{right:0}
 .ticket.n3.rc .n3-in{margin-right:124px}
-/* 年度回顧票根的沉浸背景改用 rc-immersive（見下方 Recap only 區塊） */
 
 
 
@@ -1547,7 +1546,7 @@ html .ticket.n3.n3-edge-ready:not(.nocover):not(.cv-miss) .ticket-tab .tab-dash{
 html .ticket.n3.n3-edge-ready:not(.nocover):not(.cv-miss) .ticket-tab .tab-bar{background:repeating-linear-gradient(to right,var(--n3-edge-ink) 0,var(--n3-edge-ink) 1px,transparent 1px,transparent 3px,var(--n3-edge-ink) 3px,var(--n3-edge-ink) 5px,transparent 5px,transparent 6px);opacity:.7}
 /* 交接處最上層的色彩漸層（文字之下、海報之上） */
 .n3-wash{display:none}
-html .ticket.n3{--n3-ov:20px}
+html .ticket.n3{--n3-ov:24px}
 html .ticket.n3.n3-edge-ready:not(.nocover):not(.cv-miss) .n3-wash{display:block;position:absolute;top:0;bottom:0;left:0;right:calc(150px - var(--n3-ov));z-index:0;pointer-events:none;
   background:var(--n3-washB) right 0 top 0/var(--n3-ov) 100% no-repeat,var(--n3-washA) left 0 top 0/calc(100% - var(--n3-ov)) 100% no-repeat}
 html .ticket.n3.n3-edge-ready.admitted:not(.nocover):not(.cv-miss) .n3-wash,html .ticket.n3.n3-edge-ready.rc:not(.nocover):not(.cv-miss) .n3-wash{right:calc(120px - var(--n3-ov))}
@@ -7331,8 +7330,8 @@ function n3EdgeGlowFn(seed){
   var ph = [r(1),r(2),r(3),r(4),r(5),r(6)].map(function(v){ return v*Math.PI*2; });
   function wave(t, a, b, c){ return (Math.sin(t*Math.PI*2*1.1+ph[a])*.5 + Math.sin(t*Math.PI*2*2.3+ph[b])*.32 + Math.sin(t*Math.PI*2*4.1+ph[c])*.18 + 1)/2; }
   return function(xCss, t){              // xCss：從海報左緣算起的 px；t：0~1（上到下）；回傳海報的不透明度 0~1
-    var st = 4*wave(t,0,1,2);             // 開始淡出的位置 0~4px
-    var fw = 10 + 6*wave(t,3,4,5);        // 淡出寬度 10~16px（整體最多約 20px）
+    var st = 6*wave(t,0,1,2);             // 開始淡出的位置 0~6px
+    var fw = 10 + 8*wave(t,3,4,5);        // 淡出寬度 10~18px（盡量不吃海報）
     var u = (xCss - st)/fw; u = u<0?0:u>1?1:u;
     return u*u*(3-2*u);
   };
@@ -7350,25 +7349,22 @@ function n3Shade(c, amt){
 }
 function n3Light(c){ var mx=Math.max(c[0],c[1],c[2])/255, mn=Math.min(c[0],c[1],c[2])/255; return (mx+mn)/2; }
 function n3EdgeWashImgs(prof, base, w, profD, seed, profR, aCss, isLight){
-  var baseL = n3Light(base), sat0 = (Math.max(base[0],base[1],base[2])-Math.min(base[0],base[1],base[2]))/255, capL = baseL + (sat0 > .35 ? .07 : .12);   // 鮮豔的深底（例如綠）雲霧更收斂，不然會像煙霧   // 深底：雲霧最亮不超過底色明度 +0.2，避免冒出一團白
+  var baseL = n3Light(base), capL = baseL + .2;   // 深底：雲霧最亮不超過底色明度 +0.2，避免冒出一團白
   var H = prof.length, WW = 160, LEFT = 120;   // 80px 寬（2x）：左 60px 在海報外、右 20px 蓋海報
   // 海報邊緣若有一塊特別亮／特別不同色（例如白紙、強光），把它拉回整體平均附近，避免延伸出一大團突兀的顏色
   function tame(arr){
     if (!arr) return arr;
     var m=[0,0,0]; arr.forEach(function(v){ m[0]+=v[0]; m[1]+=v[1]; m[2]+=v[2]; }); m = m.map(function(a){ return a/arr.length; });
     return arr.map(function(v){
-      var d=[v[0]-m[0], v[1]-m[1], v[2]-m[2]], mag=Math.sqrt(d[0]*d[0]+d[1]*d[1]+d[2]*d[2]);
-      var brighter = (d[0]+d[1]+d[2]) > 0, cap = (!isLight && brighter) ? 12 : 26;   // 深底：比平均亮的那幾段（白紙、亮色塊）壓得更緊，避免一團亮色塗抹
-      if (mag > cap){ var f = (cap + (mag-cap)*.08)/mag; d = d.map(function(x){ return x*f; }); }
+      var d=[v[0]-m[0], v[1]-m[1], v[2]-m[2]], mag=Math.sqrt(d[0]*d[0]+d[1]*d[1]+d[2]*d[2]), cap=34;
+      if (mag > cap){ var f = (cap + (mag-cap)*.15)/mag; d = d.map(function(x){ return x*f; }); }
       return [m[0]+d[0], m[1]+d[1], m[2]+d[2]];
     });
   }
   prof = tame(prof); profD = tame(profD); profR = tame(profR);
-  // near：0＝遠離海報（套用限制）；1＝貼著海報（用海報邊緣真正的顏色，海報溶接時才不會像塗抹）
-  function col(y, k, near){ var v = prof[y]; if (profD && k) { var u = profD[y]; v = [v[0]+(u[0]-v[0])*k, v[1]+(u[1]-v[1])*k, v[2]+(u[2]-v[2])*k]; }
-    near = near || 0; var ww = w + (1-w)*near*(isLight ? .5 : 1);
-    var o = [base[0]+(v[0]-base[0])*ww, base[1]+(v[1]-base[1])*ww, base[2]+(v[2]-base[2])*ww];
-    if (!isLight && near < 1){ var Lo = n3Light(o), capd = .08 + (1-.08)*near; if (Lo > baseL + capd){ var f = Math.max(0, capd/(Lo - baseL)); o = [base[0]+(o[0]-base[0])*f, base[1]+(o[1]-base[1])*f, base[2]+(o[2]-base[2])*f]; } }   // 深底：海報比底色亮時，少混一點海報色（不是把它壓暗，壓暗會變灰）
+  function col(y, k){ var v = prof[y]; if (profD && k) { var u = profD[y]; v = [v[0]+(u[0]-v[0])*k, v[1]+(u[1]-v[1])*k, v[2]+(u[2]-v[2])*k]; }
+    var o = [base[0]+(v[0]-base[0])*w, base[1]+(v[1]-base[1])*w, base[2]+(v[2]-base[2])*w];
+    if (!isLight){ var Lo = n3Light(o); if (Lo > baseL + .08){ var f = Math.max(0, (.08)/(Lo - baseL)); o = [base[0]+(o[0]-base[0])*f, base[1]+(o[1]-base[1])*f, base[2]+(o[2]-base[2])*f]; } }   // 深底：海報比底色亮時，少混一點海報色（不是把它壓暗，壓暗會變灰）
     return o; }
   var c1 = document.createElement('canvas'); c1.width = WW; c1.height = H;
   var x1 = c1.getContext('2d'), d1 = x1.createImageData(WW, H);
@@ -7381,7 +7377,7 @@ function n3EdgeWashImgs(prof, base, w, profD, seed, profR, aCss, isLight){
       var p = (y*WW+x)*4; d1.data[p]=cc[0]; d1.data[p+1]=cc[1]; d1.data[p+2]=cc[2]; d1.data[p+3]=Math.round(a*255);
     }
     for (x=0; x<120; x++){
-      var t = n3EdgeEase(Math.min(1, x/80)), q = (y*120+x)*4, cu = col(y, Math.min(1, x/80), n3EdgeEase(Math.max(0, Math.min(1, (x-48)/32))));
+      var t = n3EdgeEase(Math.min(1, x/75)), q = (y*120+x)*4, cu = col(y, Math.min(1, x/75));
       for (var c=0;c<3;c++) d2.data[q+c] = Math.round(base[c]+(cu[c]-base[c])*t);
       d2.data[q+3] = 255;
     }
@@ -7393,7 +7389,7 @@ function n3EdgeWashImgs(prof, base, w, profD, seed, profR, aCss, isLight){
   var xA = cA.getContext('2d'), dA = xA.createImageData(AW, H);
   var cB = document.createElement('canvas'); cB.width = 40; cB.height = H;
   var xB = cB.getContext('2d'), dB = xB.createImageData(40, H);
-  var glow = n3EdgeGlowFn(seed||1), OV = 20;
+  var glow = n3EdgeGlowFn(seed||1), OV = 24;
   var rr = function(k){ var v = Math.sin((seed||1)*7.13 + k*41.7)*24634.6345; return v - Math.floor(v); };
   var q1=rr(1)*6.283, q2=rr(2)*6.283, q3=rr(3)*6.283, q4=rr(4)*6.283;
   // 星雲：分形雜訊＋扭曲，做出不規則、揉在一起的雲霧
@@ -7425,7 +7421,7 @@ function n3EdgeWashImgs(prof, base, w, profD, seed, profR, aCss, isLight){
   for (y=0; y<H; y++){
     var c3 = col(y);
     for (x=0; x<AW; x++){
-      var pa=(y*AW+x)*4, ux=x/(AW-1), ty=y/(H-1), aa=.92*n3EdgeEase(ux), cA3=col(y, Math.pow(ux,6), n3EdgeEase(Math.max(0, (ux-.9)/.1)));
+      var pa=(y*AW+x)*4, ux=x/(AW-1), ty=y/(H-1), aa=.92*n3EdgeEase(ux), cA3=col(y, Math.pow(ux,6));
       var n = isLight ? .5 : nebula(x/2, y/2), env = isLight ? 0 : Math.sin(Math.PI*Math.min(1,ux*1.08));   // 淺底不做星雲（彩色淺底怎麼疊都髒），維持乾淨
       var m = (n-.5)*2;                                   // -1~1
       aa = isLight ? Math.max(0, Math.min(1, aa*(1 + .35*m*env)))
@@ -7433,7 +7429,7 @@ function n3EdgeWashImgs(prof, base, w, profD, seed, profR, aCss, isLight){
       // 雲最濃處：深底調亮、淺底調暗，都用同一個顏色本身
       // 淺底：雲改成同色系「提亮」成粉彩光，不壓暗（壓暗在淺色上會像髒污）；深底維持調亮＋稀處略暗
       var amt = isLight ? .11*Math.pow(Math.max(0,m),1.3)*env
-                        : (sat0 > .35 ? .1 : .16)*Math.pow(Math.max(0,m),1.5)*env*Math.max(.5,w) - .06*Math.max(0,-m)*env;
+                        : .16*Math.pow(Math.max(0,m),1.5)*env*Math.max(.5,w) - .06*Math.max(0,-m)*env;
       var sh = n3Shade(cA3, amt);
       if (!isLight){ var Ls = n3Light(sh); if (Ls > capL) sh = n3Shade(sh, (capL - Ls)*.85); }
       var r0=sh[0], g0=sh[1], b0=sh[2];
@@ -7447,7 +7443,7 @@ function n3EdgeWashImgs(prof, base, w, profD, seed, profR, aCss, isLight){
       }
       dA.data[pa]=Math.min(255,r0); dA.data[pa+1]=Math.min(255,g0); dA.data[pa+2]=Math.min(255,b0); dA.data[pa+3]=Math.round(aa*255);
     }
-    var cD = col(y,1,1);
+    var cD = col(y,1);
     for (x=0; x<40; x++){ var pb=(y*40+x)*4, ab=.92*(1-glow(x/39*OV, y/(H-1))); dB.data[pb]=cD[0]; dB.data[pb+1]=cD[1]; dB.data[pb+2]=cD[2]; dB.data[pb+3]=Math.round(ab*255); }
   }
   xA.putImageData(dA,0,0); xB.putImageData(dB,0,0);
@@ -7469,7 +7465,7 @@ function n3EdgeWashImgs(prof, base, w, profD, seed, profR, aCss, isLight){
     for (y=0; y<H; y++){
       var ty2 = y/(H-1), pr = profR[y];
       for (x=0; x<60; x++){
-        var xc = x/59*120, aL = glow(xc, ty2), aR = glowR((120-xc)*(20/RW), ty2);
+        var xc = x/59*120, aL = glow(xc, ty2), aR = glowR((120-xc)*(24/RW), ty2);
         var pm2=(y*60+x)*4; dM2.data[pm2]=dM2.data[pm2+1]=dM2.data[pm2+2]=0; dM2.data[pm2+3]=Math.round(255*aL*aR);
         // 副券：越往外越帶一點底色，加一點圓滑的明暗起伏
         // 副券也用星雲：一團團雲霧揉合海報右緣色與底色，雲濃處帶一點光
@@ -7501,9 +7497,8 @@ function n3EdgeWashImgs(prof, base, w, profD, seed, profR, aCss, isLight){
 function n3EdgeClear(tk){
   if (!tk) return;
   tk.classList.remove('n3-edge-ready');
-  ['--n3-edge-left','--n3-edge-right','--n3-edge-ink','--n3-edge-shadow','--n3-wash','--n3-avg','--n3-tint-rgb','--n3-under','--n3-avg-rgb','--n3-washA','--n3-washB','--n3-pmask','--n3-pmask2','--n3-tabbg','--n3-underR','--n3-cover'].forEach(function(k){ tk.style.removeProperty(k); });
+  ['--n3-edge-left','--n3-edge-right','--n3-edge-ink','--n3-edge-shadow','--n3-wash','--n3-avg','--n3-tint-rgb','--n3-under','--n3-avg-rgb','--n3-washA','--n3-washB','--n3-pmask','--n3-pmask2','--n3-tabbg','--n3-underR'].forEach(function(k){ tk.style.removeProperty(k); });
   var w = tk.querySelector('.n3-wash'); if (w) w.remove();
-  var bl = tk.querySelector('.n3-blur'); if (bl) bl.remove();
 }
 function n3EdgeApply(tk, r){
   tk.style.setProperty('--n3-edge-left','url("'+r.left+'")');
@@ -7543,7 +7538,6 @@ function n3EdgeApply(tk, r){
       }
     }
     if (!tk.querySelector('.n3-wash')) tk.insertAdjacentHTML('beforeend','<i class="n3-wash" aria-hidden="true"></i>');
-
   }
   tk.classList.add('n3-edge-ready');
 }
