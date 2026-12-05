@@ -1759,6 +1759,43 @@ html[data-tabbar="classic"] #tabbar .tab-item.active{color:var(--accent)}
  .fx-header-stars .fx-star-layer{transform:none!important}
 }
 
+
+/* Fanaxy home 9+10: bold date, weekday/time column, shared reminder strip. */
+#homePage .fxh-title-pair{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 8px;min-width:0}
+#homePage .fxh-title-en{font-size:9px;letter-spacing:.11em;font-weight:500;color:var(--fxh-secondary);white-space:nowrap}
+#homePage .fxh-hero-date-line{display:flex;flex-wrap:nowrap;align-items:center;gap:9px;margin:0 0 8px}
+#homePage .fxh-hero-date{font-weight:700;flex-shrink:0}
+#homePage .fxh-hero-time{display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0;border-left:1px solid rgba(205,221,226,.36);padding-left:9px;color:#fff;line-height:1.18}
+#homePage .fxh-hero-weekday{font-size:11px;letter-spacing:.1em;color:var(--fxh-secondary)}
+#homePage .fxh-hero-clock{font-size:16px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+#homePage .fxh-hero-reminder{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 7px;background:rgba(255,255,255,.10);border-radius:6px;padding:6px 7px;margin-top:9px;min-width:0}
+#homePage .fxh-hero-reminder .fxh-hero-count{background:none;padding:0;font-size:11px;line-height:1.45}
+#homePage .fxh-hero-reminder .fxh-status{margin:0;font-size:11px}
+@media(max-width:350px){
+ #homePage .fxh-hero-date-line{gap:6px}
+ #homePage .fxh-hero-time{padding-left:6px}
+ #homePage .fxh-hero-clock{font-size:14px}
+ #homePage .fxh-hero-reminder{padding:5px;gap:3px 5px}
+ #homePage .fxh-hero-reminder .fxh-hero-count,#homePage .fxh-hero-reminder .fxh-status{font-size:10px}
+}
+/* Fanaxy A silver-blue press lens: independent scaling inside the existing 8px motion track. */
+html[data-tabbar="glass"] #tabbar,html[data-tabbar="float"] #tabbar{overflow:visible;touch-action:manipulation}
+html[data-tabbar="glass"] #tabbar .fx-liquid-pill,html[data-tabbar="float"] #tabbar .fx-liquid-pill{background:none;border:0;box-shadow:none}
+#tabbar .fx-liquid-pill:after{display:none}
+#tabbar .fx-liquid-lens{position:absolute;inset:0;border-radius:999px;background:linear-gradient(170deg,rgba(var(--fx-nav-pill),.94),rgba(var(--fx-nav-pill),.58));border:1px solid rgba(255,255,255,.60);box-shadow:inset 0 1px 2px rgba(255,255,255,.53),0 2px 4px rgba(24,45,76,.09);transform-origin:center;transition:transform 190ms cubic-bezier(.2,.8,.2,1),background 180ms ease,box-shadow 180ms ease;pointer-events:none}
+#tabbar .fx-liquid-lens:before,#tabbar .fx-liquid-lens:after{content:"";position:absolute;left:22%;right:22%;height:3px;border-radius:50%;background:linear-gradient(90deg,transparent,#C4DBEF,#F4F8FF,#A1B6CC,transparent);filter:blur(.6px);opacity:0;transition:opacity 180ms ease}
+#tabbar .fx-liquid-lens:before{top:0}
+#tabbar .fx-liquid-lens:after{bottom:0}
+html[data-theme="dark"] #tabbar .fx-liquid-lens{border-color:rgba(221,235,250,.14);box-shadow:inset 0 1px 2px rgba(235,245,255,.24),inset 0 -1px 2px rgba(0,0,0,.09),0 2px 5px rgba(0,0,0,.14)}
+@media(prefers-color-scheme:dark){html[data-theme="auto"] #tabbar .fx-liquid-lens{border-color:rgba(221,235,250,.14);box-shadow:inset 0 1px 2px rgba(235,245,255,.24),inset 0 -1px 2px rgba(0,0,0,.09),0 2px 5px rgba(0,0,0,.14)}}
+html[data-tabbar="glass"] #tabbar.fx-lens-pressed .fx-liquid-lens,html[data-tabbar="float"] #tabbar.fx-lens-pressed .fx-liquid-lens{transform:scale(1.14,1.30);background:rgba(var(--fx-nav-pill),.48);border-color:transparent;box-shadow:inset 0 2px 3px rgba(255,255,255,.42),inset 0 -2px 4px rgba(167,201,231,.30),0 3px 9px rgba(0,0,0,.12);-webkit-backdrop-filter:blur(7px) saturate(1.3);backdrop-filter:blur(7px) saturate(1.3)}
+#tabbar.fx-lens-pressed .fx-liquid-lens:before,#tabbar.fx-lens-pressed .fx-liquid-lens:after{opacity:.85}
+#tabbar .tab-item{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html[data-tabbar="glass"] #tabbar .tab-item.fx-held svg,html[data-tabbar="float"] #tabbar .tab-item.fx-held svg{transform:scale(1.10);stroke-width:2}
+html[data-tabbar="glass"] #tabbar .tab-item.fx-held .tab-label,html[data-tabbar="float"] #tabbar .tab-item.fx-held .tab-label{transform:scale(1.05);font-weight:750}
+html[data-tabbar="glass"] #tabbar .tab-item.fx-held,html[data-tabbar="float"] #tabbar .tab-item.fx-held{color:var(--fx-nav-active)}
+@media(prefers-reduced-motion:reduce){#tabbar .fx-liquid-lens,#tabbar .fx-liquid-lens:before,#tabbar .fx-liquid-lens:after{transition:none!important}#tabbar.fx-lens-pressed .fx-liquid-lens{transform:none!important}}
+
 </style>
 <script>
 // 外觀：主題（淺色／深色／跟隨系統）與工具列樣式，越早套用越不會閃
@@ -1795,7 +1832,7 @@ if (location.hash && location.hash.indexOf('access_token') !== -1) {
   </div>
 </div>
 <nav class="tabbar" id="tabbar" style="display:none" aria-label="主要導覽">
-  <span class="fx-liquid-pill" id="fxLiquidPill" aria-hidden="true"></span>
+  <span class="fx-liquid-pill" id="fxLiquidPill" aria-hidden="true"><span class="fx-liquid-lens"></span></span>
   <button type="button" class="tab-item active" id="tab-home" onclick="switchTab('home')" aria-current="page"><span class="tab-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 11 10-9 10 9M5 9v13h14V9M10 22v-7h4v7"/></svg></span><span class="tab-label">首頁</span></button>
   <button type="button" class="tab-item" id="tab-preorder" onclick="switchTab('preorder')"><span class="tab-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="18" height="13" rx="2"/><rect x="2" y="5" width="20" height="5" rx="1.5"/><path d="M12 5v17M12 5C3 5 4-2 9 1l3 4ZM12 5C21 5 20-2 15 1l-3 4Z"/></svg></span><span class="tab-label">預購</span></button>
   <button type="button" class="tab-item" id="tab-concert" onclick="switchTab('concert')"><span class="tab-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(40 12 12)"><rect x="7" y="1" width="10" height="12" rx="5"/><path d="M10 13v9h4v-9M8 6h3m2 0h3"/></g></svg></span><span class="tab-label">演唱會</span></button>
@@ -1894,7 +1931,7 @@ if (location.hash && location.hash.indexOf('access_token') !== -1) {
     <div id="homeAsk"></div>
     <div class="home-section fxh-section fxh-concert-section">
       <div class="home-section-head">
-        <span class="home-section-title">即將到來</span>
+        <span class="home-section-title fxh-title-pair">即將到來 <span class="fxh-title-en">NEXT CONCERT</span></span>
         <span class="home-section-more" onclick="switchTab('concert')">查看全部 ›</span>
       </div>
       <div id="homeUpcoming"></div>
@@ -3264,10 +3301,11 @@ function fxhFocus(r,d,now){
   var stars='<svg class="fxh-stars" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true"><path d="M26 15Q26 30 41 30Q26 30 26 45Q26 30 11 30Q26 30 26 15Z M46 8Q46 16 54 16Q46 16 46 24Q46 16 38 16Q46 16 46 8Z M48 34.5Q48 44 57.5 44Q48 44 48 53.5Q48 44 38.5 44Q48 44 48 34.5Z M14 47Q14 52 19 52Q14 52 14 57Q14 52 9 52Q14 52 14 47Z"/></svg>';
   var poster='<span class="fxh-poster">'+stars+(r.cover?'<img alt="" hidden data-fxh-cover-id="'+fxhText(r.id)+'">':'')+'</span>';
   var year=d.year!==now.getFullYear()?'<span class="fxh-hero-year">'+d.year+'</span>':'';
-  return fxhButton('concert',r,poster+'<span class="fxh-hero-info"><span class="fxh-kicker">NEXT CONCERT</span>'+year+
-    '<span class="fxh-hero-date-line"><span class="fxh-hero-date">'+d.short+'</span><span class="fxh-hero-count '+(diff<3?'soon':'')+'">'+fxhText(count)+'</span></span>'+
-    '<span class="fxh-hero-name">'+fxhText(name)+'</span><span class="fxh-hero-meta">'+fxhJoin([d.day,r.showTime])+'</span>'+
-    (venue?'<span class="fxh-hero-meta fxh-venue">'+fxhText(venue)+'</span>':'')+fxhConcertStatus(r)+'</span>',true);
+  return fxhButton('concert',r,poster+'<span class="fxh-hero-info">'+year+
+    '<span class="fxh-hero-date-line"><span class="fxh-hero-date">'+d.short+'</span><span class="fxh-hero-time"><span class="fxh-hero-weekday">'+fxhText(d.day)+'</span>'+(r.showTime?'<span class="fxh-hero-clock">'+fxhText(r.showTime)+'</span>':'')+'</span></span>'+
+    '<span class="fxh-hero-name">'+fxhText(name)+'</span>'+
+    (venue?'<span class="fxh-hero-meta fxh-venue">'+fxhText(venue)+'</span>':'')+
+    '<span class="fxh-hero-reminder"><span class="fxh-hero-count '+(diff<3?'soon':'')+'">'+fxhText(count)+'</span>'+fxhConcertStatus(r)+'</span></span>',true);
 }
 function fxhDateLabel(d,now){
   return '<span class="fxh-date">'+d.short+'</span>'+(d.year!==now.getFullYear()?'<span class="fxh-year">'+d.year+'</span>':'');
@@ -7266,13 +7304,13 @@ function n3ImgDbg(tag, msg){
 var fxNavAnimation=null;
 var fxMotionActive=false,fxMotionPending=false,fxMotionLayers=[],fxMotionBase=null,fxMotionFrame=0,fxMotionTarget=[0,0],fxMotionPos=[0,0];
 function fxReducedMotion(){return !!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);}
-function fxNavSelect(tab,animate){
+function fxNavSelect(tab,animate,preview){
   var nav=document.getElementById('tabbar'),pill=document.getElementById('fxLiquidPill');
   if(!nav||!pill)return;
   var buttons=Array.prototype.slice.call(nav.querySelectorAll('.tab-item'));
   var active=document.getElementById('tab-'+tab)||buttons.find(function(b){return b.classList.contains('active');})||buttons[0];
   if(!active)return;
-  buttons.forEach(function(b){if(b===active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+  if(!preview)buttons.forEach(function(b){if(b===active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
   if(!nav.clientWidth||document.documentElement.getAttribute('data-tabbar')==='classic')return;
   var start=0,sx=1,sy=1;
   try{var tr=getComputedStyle(pill).transform;if(tr!=='none'){var m=new DOMMatrixReadOnly(tr);start=m.m41;sx=m.m11;sy=m.m22;}}catch(e){start=parseFloat(pill.dataset.fxX)||0;}
@@ -7283,6 +7321,7 @@ function fxNavSelect(tab,animate){
   if(!animate||fxReducedMotion()||Math.abs(delta)<1||!pill.animate)return;
   var d=Math.sign(delta),over=Math.min(8,Math.abs(delta)*.12);
   function t(x,s,y){return 'translateX('+x+'px) scale('+(s==null?1:s)+','+(y==null?1:y)+')';}
+  if(preview){fxNavAnimation=pill.animate([{transform:t(start,sx,sy)},{transform:t(end)}],{duration:180,easing:'ease-out'});return;}
   fxNavAnimation=pill.animate([
     {transform:t(start,sx,sy),offset:0},
     {transform:t(start+delta*.63,1.15,.94),offset:.30,easing:'ease-out'},
@@ -7347,10 +7386,40 @@ async function fxToggleStarMotion(){
   }catch(e){fxMotionUI('無法取得姿態感測權限，星空維持靜態。');}
   finally{fxMotionPending=false;var b=document.getElementById('fxStarMotionToggle');if(b)b.disabled=false;}
 }
+
+function fxInitLensPress(nav){
+  if(!nav)return;
+  var held=null,pointer=null;
+  function clear(restore){
+    if(!held)return;
+    held.classList.remove('fx-held');nav.classList.remove('fx-lens-pressed');
+    held=null;pointer=null;
+    if(restore)fxNavSelect(currentTab,true);
+  }
+  nav.addEventListener('pointerdown',function(e){
+    if(document.documentElement.getAttribute('data-tabbar')==='classic'||e.button!==0||e.isPrimary===false)return;
+    var b=e.target.closest('.tab-item');if(!b||held)return;
+    held=b;pointer=e.pointerId;b.classList.add('fx-held');nav.classList.add('fx-lens-pressed');
+    fxNavSelect(b.id.slice(4),true,true);
+  });
+  window.addEventListener('pointerup',function(e){
+    if(!held||e.pointerId!==pointer)return;
+    var b=held,target=b.id.slice(4),hit=document.elementFromPoint(e.clientX,e.clientY);
+    clear(!hit||!b.contains(hit));
+    // If the browser suppresses click, restore the actual active tab.
+    setTimeout(function(){if(!held&&currentTab!==target)fxNavSelect(currentTab,true);},100);
+  },true);
+  window.addEventListener('pointercancel',function(e){if(held&&e.pointerId===pointer)clear(true);},true);
+  window.addEventListener('blur',function(){clear(true);});
+  document.addEventListener('visibilitychange',function(){if(document.hidden)clear(true);});
+  nav.addEventListener('contextmenu',function(e){if(held)e.preventDefault();});
+}
+
 function fxInitHeaderNav(){
   fxBuildHeaderStars();
   fxNavSelect(typeof currentTab==='undefined'?'home':currentTab,false);
   var nav=document.getElementById('tabbar');
+  fxInitLensPress(nav);
   if(nav&&typeof ResizeObserver!=='undefined'){new ResizeObserver(function(){fxNavSelect(typeof currentTab==='undefined'?'home':currentTab,false);}).observe(nav);}
   else window.addEventListener('resize',function(){fxNavSelect(typeof currentTab==='undefined'?'home':currentTab,false);});
   document.addEventListener('visibilitychange',function(){fxMotionBase=null;if(document.hidden&&fxMotionFrame){cancelAnimationFrame(fxMotionFrame);fxMotionFrame=0;}});
