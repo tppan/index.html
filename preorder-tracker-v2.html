@@ -1886,6 +1886,34 @@ html .ticket.n3.rc.rc-immersive.lightbg .rc-atmosphere:after{opacity:.85}
 #concertCards .ticket.n3 > .n3-concert-atmosphere:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--tint,#384E78) 0%,transparent 84%);opacity:.72}
 #concertCards .ticket.n3.lightbg > .n3-concert-atmosphere > img{opacity:.44}
 #concertCards .ticket.n3.lightbg > .n3-concert-atmosphere:after{opacity:.85}
+/* 演唱會列表：背景＝整張（含副券）的模糊放大海報，上面一層半透明自訂色（讓字好讀） */
+#concertCards .ticket.n3:not(.rc):not(.nocover):not(.cv-miss) > .n3-concert-atmosphere{right:0!important;-webkit-mask-image:none;mask-image:none}
+#concertCards .ticket.n3:not(.rc) > .n3-concert-atmosphere > img{opacity:1;filter:blur(var(--cc-blur,28px)) saturate(1.15);transform:scale(var(--cc-zoom,2.2))!important}   /* 放大＋重模糊：只看得出顏色變化 */
+#concertCards .ticket.n3:not(.rc) > .n3-concert-atmosphere:after{background:#000;opacity:var(--cc-ov-dark,.55)}   /* 深色底蓋黑 */
+html.cc-tint #concertCards .ticket.n3:not(.rc) > .n3-concert-atmosphere:after{background:var(--tint,#384E78)}
+#concertCards .ticket.n3.lightbg:not(.rc) > .n3-concert-atmosphere > img{opacity:1}
+#concertCards .ticket.n3.lightbg:not(.rc) > .n3-concert-atmosphere:after{background:#fff;opacity:var(--cc-ov-light,.55)}   /* 淺色底蓋白 */
+html.cc-tint #concertCards .ticket.n3.lightbg:not(.rc) > .n3-concert-atmosphere:after{background:var(--tint,#384E78)}
+#concertCards .ticket.n3:not(.rc):has(> .n3-concert-atmosphere:not([hidden])) .ticket-tab{background:transparent}
+#concertCards .ticket.n3:not(.rc):not(.nocover) .n3-in{margin-right:134px}   /* 資訊區窄一點，文字離海報遠一點 */
+/* 演唱會列表：星雲層（同色系雲霧＋大小不一的星點），蓋在模糊海報＋半透明色上面、海報和文字下面 */
+#concertCards .ticket.n3 > .n3-neb{position:absolute;inset:0;z-index:0;pointer-events:none;background:var(--n3-neb) 0 0/100% 100% no-repeat;opacity:0;transition:opacity .5s}
+#concertCards .ticket.n3 > .n3-neb.on{opacity:var(--cc-neb,1)}
+#concertCards .ticket.n3.cv-miss > .n3-neb,#concertCards .ticket.n3.nocover > .n3-neb{display:none}
+/* 演唱會列表：海報左右只做羽化（不延伸），柔柔淡進後面的模糊海報＋自訂色 */
+#concertCards .ticket.n3:not(.rc):not(.nocover):not(.cv-miss) .n3-poster{
+  -webkit-mask-image:linear-gradient(to right,transparent 0,rgba(0,0,0,.35) 6px,rgba(0,0,0,.8) 13px,#000 18px,#000 calc(100% - 18px),rgba(0,0,0,.8) calc(100% - 13px),rgba(0,0,0,.35) calc(100% - 6px),transparent 100%);
+  mask-image:linear-gradient(to right,transparent 0,rgba(0,0,0,.35) 6px,rgba(0,0,0,.8) 13px,#000 18px,#000 calc(100% - 18px),rgba(0,0,0,.8) calc(100% - 13px),rgba(0,0,0,.35) calc(100% - 6px),transparent 100%)}
+
+/* 背景濃度調整器（網址加 ?tune=1 才出現） */
+#ccTune{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);z-index:9999;background:rgba(13,19,33,.92);color:#EBEFF6;border-radius:14px;padding:12px 14px 10px;font-size:12px;box-shadow:0 10px 30px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#ccTune .r{display:flex;align-items:center;gap:10px;margin:6px 0}
+#ccTune .r span{width:84px;flex-shrink:0;font-weight:700}
+#ccTune .r input{flex:1}
+#ccTune .r b{width:44px;text-align:right;font-family:var(--mono)}
+#ccTune .h{display:flex;justify-content:space-between;align-items:center;font-weight:800;margin-bottom:2px}
+#ccTune button{border:none;border-radius:8px;padding:4px 10px;font-size:12px;font-weight:700;background:rgba(235,239,246,.14);color:#EBEFF6;margin-left:6px}
+#ccTune.min .r{display:none}
 
 /* ===== 年度回顧：限時動態 ===== */
 .story-view{position:fixed;inset:0;z-index:90;background:#070B16;color:#EBEFF6;display:none;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
@@ -6933,6 +6961,22 @@ function tearTicket(tab){
       var cs = getComputedStyle(a); b2.style.color = cs.color; b2.style.textShadow = cs.textShadow; b2.style.backgroundImage = cs.backgroundImage; b2.style.opacity = cs.opacity;
     });
   }
+  // 演唱會列表：副券是透明的（透出整張的模糊海報），飛走的那張要自己帶一份模糊海報＋半透明底色
+  var _atm = tk.querySelector('.n3-concert-atmosphere');
+  if (_atm && !_atm.hidden && /rgba\(0, 0, 0, 0\)|transparent/.test(_tcs.backgroundColor)) {
+    var _tr = tk.getBoundingClientRect(), _ai = _atm.querySelector('img'), _acs = _ai && getComputedStyle(_ai), _aft = getComputedStyle(_atm, '::after');
+    var _box = document.createElement('div');
+    _box.style.cssText = 'position:absolute;inset:0;overflow:hidden;border-radius:inherit;z-index:-1;pointer-events:none';
+    var _lay = document.createElement('div');
+    _lay.style.cssText = 'position:absolute;top:0;height:'+_tr.height+'px;width:'+_tr.width+'px;left:'+(_tr.left - r.left)+'px';
+    if (_ai) { var _im = document.createElement('img'); _im.src = _ai.currentSrc || _ai.src; _im.alt = '';
+      _im.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:'+_acs.filter+';transform:'+_acs.transform+';opacity:'+_acs.opacity; _lay.appendChild(_im); }
+    var _ov = document.createElement('div');
+    _ov.style.cssText = 'position:absolute;inset:0;background:'+_aft.backgroundColor+';opacity:'+_aft.opacity; _lay.appendChild(_ov);
+    _box.appendChild(_lay);
+    fly.style.isolation = 'isolate'; fly.style.overflow = 'hidden';
+    fly.insertBefore(_box, fly.firstChild);
+  }
   wrap.appendChild(fly);
   tab.style.transform = ''; tab.style.visibility = 'hidden';
   tk.classList.add('admitted');
@@ -7553,6 +7597,91 @@ function n3EdgeApply(tk, r){
   }
   tk.classList.add('n3-edge-ready');
 }
+
+// 演唱會列表星雲：只用票根底色（不讀海報邊緣），深底才做；淺底維持乾淨
+var n3NebCache = {};
+function n3NebulaFor(tk){
+  if (!tk || tk.classList.contains('lightbg') || tk.classList.contains('nocover') || tk.classList.contains('cv-miss')) { var o = tk && tk.querySelector('.n3-neb'); if (o) o.remove(); return; }
+  var seed = parseInt(tk.getAttribute('data-cid'),10) || 1;
+  var tint = getComputedStyle(tk).getPropertyValue('--tint').trim(); if (!/^#/.test(tint)) return;
+  var base = n3EdgeHex(tint), W = Math.max(200, tk.offsetWidth || 358), H = tk.offsetHeight || 150;
+  var key = seed+'|'+base.join(',')+'|'+W+'x'+H;
+  var url = n3NebCache[key];
+  if (!url) {
+    function hash(ix, iy){ var v = Math.sin(ix*127.1 + iy*311.7 + seed*74.7)*43758.5453; return v - Math.floor(v); }
+    function vn(px, py){ var ix=Math.floor(px), iy=Math.floor(py), fx=px-ix, fy=py-iy, ux=fx*fx*(3-2*fx), uy=fy*fy*(3-2*fy);
+      var a=hash(ix,iy), b=hash(ix+1,iy), c=hash(ix,iy+1), d=hash(ix+1,iy+1); return a+(b-a)*ux+(c-a)*uy+(a-b-c+d)*ux*uy; }
+    function fbm(px, py){ var v=0, amp=.5, f=1; for (var o=0;o<4;o++){ v+=amp*vn(px*f,py*f); f*=2.03; amp*=.5; } return v/.9375; }
+    function neb(x, y){ var px=x/46, py=y/46, qx=fbm(px+1.7,py+9.2), qy=fbm(px+8.3,py+2.8); return fbm(px+1.6*qx, py+1.6*qy); }
+    var sat = (Math.max.apply(null,base)-Math.min.apply(null,base))/255, k = sat > .35 ? .1 : .16;
+    // 雲：1x 畫（本來就很柔），再放大
+    var c1 = document.createElement('canvas'); c1.width = W; c1.height = H;
+    var x1 = c1.getContext('2d'), d1 = x1.createImageData(W, H);
+    for (var y=0; y<H; y++) for (var x=0; x<W; x++){
+      var m = (neb(x, y)-.5)*2, p = (y*W+x)*4;
+      var sh = n3Shade(base, k*Math.pow(Math.max(0,m),1.5));
+      d1.data[p]=sh[0]; d1.data[p+1]=sh[1]; d1.data[p+2]=sh[2];
+      d1.data[p+3] = Math.round(255*Math.min(.4, .5*Math.max(0,m)));   // 雲霧很薄，背景的模糊海報要透得出來
+    }
+    x1.putImageData(d1,0,0);
+    // 星點：2x 畫，大小不一，大顆帶十字星芒
+    var c2 = document.createElement('canvas'); c2.width = W*2; c2.height = H*2;
+    var x2 = c2.getContext('2d'); x2.imageSmoothingEnabled = true; x2.drawImage(c1, 0, 0, W*2, H*2);
+    var sc = n3Shade(base, .42), col = 'rgb('+sc.map(Math.round).join(',')+')';
+    var nStar = Math.round(W*H/2400);
+    for (var i=0; i<nStar; i++){
+      var sx = hash(i,91)*W*2, sy = hash(i,57)*H*2, sz = Math.pow(hash(i,13),2.2), r = .8 + sz*3.6, a = .45 + hash(i,33)*.45;
+      if (neb(sx/2, sy/2) < .42) a *= .35;
+      var g = x2.createRadialGradient(sx, sy, 0, sx, sy, r*2.2);
+      g.addColorStop(0, col.replace('rgb','rgba').replace(')',','+a+')')); g.addColorStop(1, col.replace('rgb','rgba').replace(')',',0)'));
+      x2.fillStyle = g; x2.beginPath(); x2.arc(sx, sy, r*2.2, 0, 6.283); x2.fill();
+      if (sz > .42){   // 星芒
+        x2.globalAlpha = a*.8; x2.fillStyle = col;
+        var L = r*7;
+        var gh = x2.createLinearGradient(sx-L, 0, sx+L, 0); gh.addColorStop(0,'rgba(0,0,0,0)'); gh.addColorStop(.5,col); gh.addColorStop(1,'rgba(0,0,0,0)');
+        x2.fillStyle = gh; x2.fillRect(sx-L, sy-.6, L*2, 1.2);
+        var gv = x2.createLinearGradient(0, sy-L, 0, sy+L); gv.addColorStop(0,'rgba(0,0,0,0)'); gv.addColorStop(.5,col); gv.addColorStop(1,'rgba(0,0,0,0)');
+        x2.fillStyle = gv; x2.fillRect(sx-.6, sy-L, 1.2, L*2);
+        x2.globalAlpha = 1;
+      }
+    }
+    url = n3NebCache[key] = c2.toDataURL('image/png');
+  }
+  var lay = tk.querySelector('.n3-neb');
+  if (!lay) { lay = document.createElement('i'); lay.className = 'n3-neb'; lay.setAttribute('aria-hidden','true');
+    var atm = tk.querySelector('.n3-concert-atmosphere'); if (atm && atm.nextSibling) tk.insertBefore(lay, atm.nextSibling); else tk.insertBefore(lay, tk.firstChild); }
+  tk.style.setProperty('--n3-neb', 'url("'+url+'")');
+  requestAnimationFrame(function(){ lay.classList.add('on'); });
+}
+
+// ── 演唱會列表背景濃度調整器（?tune=1） ──
+(function(){
+  var D = { 'cc-ov-dark':[.55,0,1,.01,''], 'cc-ov-light':[.55,0,1,.01,''], 'cc-blur':[28,0,60,1,'px'], 'cc-zoom':[2.2,1,4,.1,''], 'cc-neb':[1,0,1,.05,''] };
+  var L = { 'cc-ov-dark':'深色底純色', 'cc-ov-light':'淺色底純色', 'cc-blur':'背景模糊', 'cc-zoom':'背景放大', 'cc-neb':'星雲' };
+  var saved = {}; try { saved = JSON.parse(localStorage.getItem('fx_cc_tune')||'{}'); } catch(e){}
+  function apply(k, v){ document.documentElement.style.setProperty('--'+k, v + D[k][4]); }
+  Object.keys(D).forEach(function(k){ if (saved[k] != null) apply(k, saved[k]); });
+  if (saved.src === 'tint') document.documentElement.classList.add('cc-tint');
+  if (!/[?&]tune=1/.test(location.search)) return;
+  function build(){
+    var el = document.createElement('div'); el.id = 'ccTune';
+    el.innerHTML = '<div class="h"><span>票根背景調整</span><span><button type="button" data-a="src">'+(document.documentElement.classList.contains('cc-tint')?'純色：抽取色':'純色：黑／白')+'</button><button type="button" data-a="reset">重設</button><button type="button" data-a="copy">複製數值</button><button type="button" data-a="min">收合</button></span></div>' +
+      Object.keys(D).map(function(k){ var v = saved[k] != null ? saved[k] : D[k][0];
+        return '<div class="r"><span>'+L[k]+'</span><input type="range" min="'+D[k][1]+'" max="'+D[k][2]+'" step="'+D[k][3]+'" value="'+v+'" data-k="'+k+'"><b>'+v+D[k][4]+'</b></div>'; }).join('');
+    document.body.appendChild(el);
+    el.addEventListener('input', function(e){ var k = e.target.getAttribute('data-k'); if (!k) return; var v = +e.target.value;
+      apply(k, v); e.target.nextElementSibling.textContent = v + D[k][4]; saved[k] = v; try { localStorage.setItem('fx_cc_tune', JSON.stringify(saved)); } catch(_){} });
+    el.addEventListener('click', function(e){ var a = e.target.getAttribute('data-a'); if (!a) return;
+      if (a === 'src') { var on = document.documentElement.classList.toggle('cc-tint'); e.target.textContent = on ? '純色：抽取色' : '純色：黑／白'; saved.src = on ? 'tint' : 'bw'; try { localStorage.setItem('fx_cc_tune', JSON.stringify(saved)); } catch(_){} }
+      if (a === 'min') { el.classList.toggle('min'); e.target.textContent = el.classList.contains('min') ? '展開' : '收合'; }
+      if (a === 'reset') { saved = {}; document.documentElement.classList.remove('cc-tint'); var sb = el.querySelector('[data-a=src]'); if (sb) sb.textContent = '純色：黑／白'; try { localStorage.removeItem('fx_cc_tune'); } catch(_){} Object.keys(D).forEach(function(k){ document.documentElement.style.removeProperty('--'+k); });
+        [].forEach.call(el.querySelectorAll('input'), function(i){ var k = i.getAttribute('data-k'); i.value = D[k][0]; i.nextElementSibling.textContent = D[k][0]+D[k][4]; }); }
+      if (a === 'copy') { var t = (document.documentElement.classList.contains('cc-tint')?'抽取色':'黑／白')+'、'+Object.keys(D).map(function(k){ return L[k]+' '+(saved[k] != null ? saved[k] : D[k][0])+D[k][4]; }).join('、');
+        try { navigator.clipboard.writeText(t); showToast('已複製：'+t); } catch(_){ showToast(t); } }
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
+})();
 function n3ConcertAtmosphereLoaded(tk,src){
   if (!tk || !src || !tk.closest('#concertCards') || tk.classList.contains('rc') || tk.classList.contains('nocover') || tk.classList.contains('cv-miss')) return;
   var layer=tk.querySelector('.n3-concert-atmosphere');
@@ -7573,7 +7702,13 @@ function n3PosterEdgeLoaded(img){
   var tk = img && img.closest && img.closest('.ticket.n3');
   if (!tk || tk.classList.contains('nocover') || tk.classList.contains('cv-miss')) return;
   var src = img.currentSrc || img.src; if (!src) return;
-  if (!tk.classList.contains('rc') && tk.closest('#concertCards')) n3ConcertAtmosphereLoaded(tk,src);
+  if (!tk.classList.contains('rc') && tk.closest('#concertCards')) {
+    // 演唱會列表：改用「海報模糊延展＋自訂色」背景，不再做邊緣延伸（星雲／副券延伸色／海報溶接）
+    n3ConcertAtmosphereLoaded(tk,src);
+    n3EdgeClear(tk);
+    try { n3NebulaFor(tk); } catch(e) {}
+    return;
+  }
   if(tk.classList.contains('rc')){
     var atmosphere=tk.querySelector('.rc-atmosphere');
     if(!atmosphere){
