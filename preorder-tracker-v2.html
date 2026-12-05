@@ -1858,6 +1858,22 @@ html[data-tabbar="glass"] #tabbar .tab-item.fx-held,html[data-tabbar="float"] #t
 @media(max-width:360px){#cards{padding-left:12px;padding-right:12px}#cards .fxpo-row{padding-left:34px}#cards .fxpo-row:after{width:17px}#cards .fxpo-month-head{gap:5px}#cards .fxpo-month-num{font-size:25px}#cards .fxpo-month-label{font-size:9px}#cards .fxpo-month-sums{font-size:11px}#cards .fxpo-card>.card-inner{padding:10px}#cards .fxpo-details{gap:7px}#cards .fxpo-detail+.fxpo-detail{padding-left:7px}}
 @media(prefers-reduced-motion:reduce){#cards .fxpo-chevron{transition:none}}
 
+
+/* Recap only: full-image atmosphere + enlarged foreground poster. */
+html .ticket.n3.rc:not(.nocover):not(.cv-miss){--rc-poster-width:46%;--rc-fade:46%;isolation:isolate}
+html .ticket.n3.rc:not(.nocover):not(.cv-miss) .n3-poster{width:var(--rc-poster-width);right:0}
+html .ticket.n3.rc:not(.nocover):not(.cv-miss) .n3-in{margin-right:32%}
+html .ticket.n3.rc.rc-immersive:not(.cv-miss){background:var(--tint,#384E78)}
+html .ticket.n3.rc.rc-immersive .rc-atmosphere{position:absolute;inset:0;overflow:hidden;z-index:0;pointer-events:none}
+html .ticket.n3.rc.rc-immersive .rc-atmosphere img{position:absolute;width:100%;height:100%;inset:0;object-fit:cover;filter:blur(20px) saturate(.9);transform:scale(1.20);opacity:.64}
+html .ticket.n3.rc.rc-immersive .rc-atmosphere:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--tint,#384E78) 0%,transparent 84%);opacity:.72}
+html .ticket.n3.rc.rc-immersive .n3-wash{right:32%;opacity:.38;z-index:0}
+html .ticket.n3.rc.rc-immersive:not(.cv-miss) .n3-poster{mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.12) 9%,rgba(0,0,0,.42) 23%,rgba(0,0,0,.78) 37%,#000 var(--rc-fade));-webkit-mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.12) 9%,rgba(0,0,0,.42) 23%,rgba(0,0,0,.78) 37%,#000 var(--rc-fade))}
+html .ticket.n3.rc.rc-immersive .rc-dust{position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at 12% 18%,rgba(255,255,255,.46) 0 .7px,transparent 1.4px),radial-gradient(circle at 26% 82%,rgba(255,255,255,.36) 0 .8px,transparent 1.6px),radial-gradient(circle at 51% 19%,rgba(255,255,255,.55) 0 .9px,transparent 2px),radial-gradient(circle at 64% 76%,rgba(255,255,255,.48) 0 .8px,transparent 2px),radial-gradient(circle at 71% 12%,rgba(255,255,255,.35) 0 .6px,transparent 1.4px)}
+html .ticket.n3.rc.rc-immersive:not(.lightbg) .n3-in{text-shadow:0 1px 3px rgba(0,0,0,.35)}
+html .ticket.n3.rc.rc-immersive.lightbg .rc-atmosphere img{opacity:.44}
+html .ticket.n3.rc.rc-immersive.lightbg .rc-atmosphere:after{opacity:.85}
+
 </style>
 <script>
 // 外觀：主題（淺色／深色／跟隨系統）與工具列樣式，越早套用越不會閃
@@ -6881,6 +6897,7 @@ function n3CoverMiss(el){
   if (!tk) { if (el) el.outerHTML = '<span class="ticket-cover-ph-icon">🎵</span>'; return; }
   n3EdgeClear(tk);
   tk.classList.add('cv-miss');
+  if(tk.classList.contains('rc')){tk.classList.remove('rc-immersive');var at=tk.querySelector('.rc-atmosphere'),du=tk.querySelector('.rc-dust');if(at)at.remove();if(du)du.remove();}
   var ps = tk.querySelector('.n3-poster');
   if (ps) ps.innerHTML = n3StarCluster();
 }
@@ -7320,6 +7337,20 @@ function n3PosterEdgeLoaded(img){
   var tk = img && img.closest && img.closest('.ticket.n3');
   if (!tk || tk.classList.contains('nocover') || tk.classList.contains('cv-miss')) return;
   var src = img.currentSrc || img.src; if (!src) return;
+  if(tk.classList.contains('rc')){
+    var atmosphere=tk.querySelector('.rc-atmosphere');
+    if(!atmosphere){
+      atmosphere=document.createElement('div');atmosphere.className='rc-atmosphere';atmosphere.setAttribute('aria-hidden','true');
+      var bg=document.createElement('img');bg.alt='';bg.decoding='async';atmosphere.appendChild(bg);
+      tk.insertBefore(atmosphere,tk.firstChild);
+      var dust=document.createElement('div');dust.className='rc-dust';dust.setAttribute('aria-hidden','true');tk.appendChild(dust);
+    }
+    var bgImg=atmosphere.querySelector('img');
+    bgImg.onload=function(){if(tk.contains(bgImg)&&!tk.classList.contains('cv-miss'))tk.classList.add('rc-immersive');};
+    bgImg.onerror=function(){tk.classList.remove('rc-immersive');};
+    if(bgImg.src!==src)bgImg.src=src;
+    else if(bgImg.complete&&bgImg.naturalWidth)tk.classList.add('rc-immersive');
+  }
   var base = n3EdgeHex(getComputedStyle(tk).getPropertyValue('--tint').trim() || '#384E78');
   var key = (src.indexOf('data:')===0 ? src.length+':'+src.slice(-64) : src)+'|'+base.join(',');
   if (n3EdgeCache[key]) { n3EdgeApply(tk, n3EdgeCache[key]); return; }
