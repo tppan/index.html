@@ -1702,7 +1702,7 @@ body.nav-hidden .sb-fill{height:0}
 #tabbar .fx-liquid-pill{display:none}
 html[data-tabbar="glass"] #tabbar,html[data-tabbar="float"] #tabbar{
  --fx-nav-glass:226,236,245;--fx-nav-pill:195,215,235;--fx-nav-ink:#455972;--fx-nav-active:#243A5C;
- height:48px;padding:3px;box-sizing:border-box;border-radius:999px;isolation:isolate;overflow:hidden;
+ height:52px;padding:3px;box-sizing:border-box;border-radius:999px;isolation:isolate;overflow:hidden;
  border:1px solid rgba(255,255,255,.60);background:rgba(var(--fx-nav-glass),.45);
  -webkit-backdrop-filter:blur(18px) saturate(1.45);backdrop-filter:blur(18px) saturate(1.45);
  box-shadow:0 6px 18px rgba(7,21,40,.15),inset 0 1px 1px rgba(255,255,255,.53),inset 0 -1px 2px rgba(255,255,255,.18);
@@ -1732,8 +1732,24 @@ html[data-tabbar="glass"] #tabbar .tab-item.active,html[data-tabbar="float"] #ta
 html[data-tabbar="glass"] #tabbar .tab-ic,html[data-tabbar="float"] #tabbar .tab-ic{width:22px;height:22px;opacity:1}
 html[data-tabbar="glass"] #tabbar .tab-ic svg,html[data-tabbar="float"] #tabbar .tab-ic svg{width:20px;height:20px;transform-origin:center;transition:transform 220ms cubic-bezier(.2,.7,.3,1),stroke-width 220ms ease}
 html[data-tabbar="glass"] #tabbar .tab-label,html[data-tabbar="float"] #tabbar .tab-label{font-size:11px;line-height:13px;font-weight:550;white-space:nowrap;transform-origin:center;transition:transform 220ms cubic-bezier(.2,.7,.3,1),font-weight 220ms ease}
-html[data-tabbar="glass"] #tabbar .tab-item.active svg,html[data-tabbar="float"] #tabbar .tab-item.active svg{transform:scale(1.10);stroke-width:2}
-html[data-tabbar="glass"] #tabbar .tab-item.active .tab-label,html[data-tabbar="float"] #tabbar .tab-item.active .tab-label{transform:scale(1.05);font-weight:750}
+/* Emphasis belongs to the momentary press, not the selected tab. */
+html[data-tabbar="glass"] #tabbar .tab-item:active svg,html[data-tabbar="float"] #tabbar .tab-item:active svg{transform:scale(1.10);stroke-width:2}
+html[data-tabbar="glass"] #tabbar .tab-item:active .tab-label,html[data-tabbar="float"] #tabbar .tab-item:active .tab-label{transform:scale(1.05);font-weight:750}
+html[data-tabbar="glass"] #tabbar .tab-item:not(:active) svg,html[data-tabbar="float"] #tabbar .tab-item:not(:active) svg{transform:none;stroke-width:1.65}
+html[data-tabbar="glass"] #tabbar .tab-item:not(:active) .tab-label,html[data-tabbar="float"] #tabbar .tab-item:not(:active) .tab-label{transform:none;font-weight:550}
+/* Dark glass: tonal separation and a soft top sheen instead of a bright outline. */
+html[data-theme="dark"][data-tabbar="glass"] #tabbar,html[data-theme="dark"][data-tabbar="float"] #tabbar{
+ border-color:transparent;box-shadow:0 6px 18px rgba(0,0,0,.22),inset 0 1px 2px rgba(221,235,250,.17),inset 0 -1px 2px rgba(0,0,0,.12);
+}
+html[data-theme="dark"][data-tabbar="glass"] #tabbar .fx-liquid-pill,html[data-theme="dark"][data-tabbar="float"] #tabbar .fx-liquid-pill{
+ border-color:rgba(221,235,250,.14);box-shadow:inset 0 1px 2px rgba(235,245,255,.24),inset 0 -1px 2px rgba(0,0,0,.09),0 2px 5px rgba(0,0,0,.14);
+}
+@media(prefers-color-scheme:dark){
+ html[data-theme="auto"][data-tabbar="glass"] #tabbar,html[data-theme="auto"][data-tabbar="float"] #tabbar{
+ border-color:transparent;box-shadow:0 6px 18px rgba(0,0,0,.22),inset 0 1px 2px rgba(221,235,250,.17),inset 0 -1px 2px rgba(0,0,0,.12);}
+ html[data-theme="auto"][data-tabbar="glass"] #tabbar .fx-liquid-pill,html[data-theme="auto"][data-tabbar="float"] #tabbar .fx-liquid-pill{
+ border-color:rgba(221,235,250,.14);box-shadow:inset 0 1px 2px rgba(235,245,255,.24),inset 0 -1px 2px rgba(0,0,0,.09),0 2px 5px rgba(0,0,0,.14);}
+}
 #tabbar .tab-item:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
 html[data-tabbar="classic"] #tabbar .tab-item{color:var(--text2)}
 html[data-tabbar="classic"] #tabbar .tab-item.active{color:var(--accent)}
