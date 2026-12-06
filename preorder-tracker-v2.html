@@ -1647,6 +1647,8 @@ html[data-theme="dark"] #homePage .fxh-concert-section{background:#17263E}
 #homePage .fxh-hero-count.soon{color:#fff}
 #homePage .fxh-concert-section .fxh-hero-name{font-size:15px;line-height:1.32;color:#fff}
 #homePage .fxh-concert-section .fxh-hero-meta{font-size:12px;margin-top:3px;line-height:1.4;color:var(--fxh-secondary)}
+#homePage .fxh-concert-section .fxh-concert-title{display:block;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:400;line-height:1.4;color:#E3EAF5;margin-top:3px}
+#homePage .fxh-concert-section .fxh-row .fxh-concert-title{font-size:10px;margin-top:2px}
 #homePage .fxh-concert-section .fxh-status{display:flex;align-items:center;gap:5px;font-size:11px;line-height:1.4;font-weight:650;color:#B4C0CB;white-space:nowrap}
 #homePage .fxh-concert-section .fxh-status:before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor;flex:0 0 5px}
 #homePage .fxh-concert-section .fxh-status.pickup{color:#A5BFD9}
@@ -3517,6 +3519,10 @@ function fxhButton(kind, record, body, hero) {
 function fxhConcertCountdown(diff){
   return diff===0?'就是今天！':diff===1?'就在明天！':diff===2?'就在後天！':'倒數 '+diff+' 天';
 }
+function fxhHomeConcertTitle(r){
+  var artist=String(r.artist||'').trim(),name=String(r.name||'').trim();
+  return artist&&name&&artist!==name?'<span class="fxh-concert-title">'+fxhText(name)+'</span>':'';
+}
 function fxhFocus(r,d,now){
   var diff=fxhDayDiff(d,now), count=fxhConcertCountdown(diff);
   var name=r.artist||r.name||'未命名演出';
@@ -3527,6 +3533,7 @@ function fxhFocus(r,d,now){
   return fxhButton('concert',r,poster+'<span class="fxh-hero-info">'+year+
     '<span class="fxh-hero-date-line"><span class="fxh-hero-date">'+d.short+'</span><span class="fxh-hero-time"><span class="fxh-hero-weekday">'+fxhText(d.day)+'</span>'+(r.showTime?'<span class="fxh-hero-clock">'+fxhText(r.showTime)+'</span>':'')+'</span></span>'+
     '<span class="fxh-hero-name">'+fxhText(name)+'</span>'+
+    fxhHomeConcertTitle(r)+
     (venue?'<span class="fxh-hero-meta fxh-venue">'+fxhText(venue)+'</span>':'')+
     '<span class="fxh-hero-reminder"><span class="fxh-hero-count '+(diff<3?'soon':'')+'">'+fxhText(count)+'</span>'+fxhConcertStatus(r)+'</span></span>',true);
 }
@@ -3540,6 +3547,7 @@ function fxhConcertRow(r,d,now){
   return fxhButton('concert',r,
     '<span class="fxh-row-date">'+year+'<span class="fxh-date">'+fxhText(d.short)+'</span><span class="fxh-daytime"><span class="fxh-weekday">'+fxhText(d.day)+'</span>'+(r.showTime?'<span class="fxh-row-clock">'+fxhText(r.showTime)+'</span>':'')+'</span></span>'+
     '<span class="fxh-row-info"><span class="fxh-row-name">'+fxhText(r.artist||r.name||'未命名演出')+'</span>'+
+    fxhHomeConcertTitle(r)+
     '<span class="fxh-meta">'+fxhText(venue)+'</span></span>'+
     '<span class="fxh-row-side"><span class="fxh-count '+(diff<3?'soon':'')+'">'+fxhText(cd)+'</span>'+fxhConcertStatus(r)+'</span>',false);
 }
