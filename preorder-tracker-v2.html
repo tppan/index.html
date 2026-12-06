@@ -1820,7 +1820,13 @@ html[data-theme="dark"] #cards{--fxpo-pend-bg:#302C46;--fxpo-pend-ink:#D1C2F2;--
 #cards .fxpo-month-body[hidden]{display:none!important}
 #cards .fxpo-row{position:relative;padding:0 0 9px;min-width:0}
 #cards .fxpo-row:last-child{padding-bottom:0}
-#cards .fxpo-card{border-radius:12px;box-shadow:none;color:var(--text)}
+/* B: cool silver list only; matching swipe radii and a full inset outline. */
+html:not([data-theme="dark"]) .page-wrap{background:#E5E9ED}
+#cards{--fxpo-card-bg:#FFFFFF;--fxpo-card-border:#C2CBD5}
+html[data-theme="dark"] #cards{--fxpo-card-bg:var(--surface);--fxpo-card-border:var(--border)}
+#cards .swipe-cell,#cards .swipe-cell .swipe-hint{border-radius:12px}
+#cards .fxpo-card{position:relative;border:1px solid transparent;border-radius:12px;box-shadow:none;color:var(--text);background:var(--fxpo-card-bg);will-change:auto}
+#cards .fxpo-card::after{content:"";position:absolute;inset:0;pointer-events:none;border:1px solid var(--fxpo-card-border);border-radius:11px;z-index:3}
 #cards .fxpo-card>.card-inner{padding:16px;display:flex;flex-direction:column;gap:12px}
 #cards .fxpo-card-head{display:flex;align-items:flex-start;gap:8px;min-width:0}
 #cards .fxpo-order-id{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
@@ -2058,7 +2064,7 @@ if (location.hash && location.hash.indexOf('access_token') !== -1) {
       <option value="pending">等待中</option>
       <option value="shipped">已出貨</option>
       <option value="arrived">已到貨</option>
-      <option value="archived">封存</option>
+      <option value="done">已完成</option>
     </select>
     <select class="filter-sel" id="preorderSort" onchange="render()" style="width:auto">
       <option value="default">預設排序</option>
@@ -2624,13 +2630,14 @@ var msUser = null;
 var fileId = null;
 var FILE_NAME = '預購追蹤/preorder-tracker.xlsx';
 
-var STATUS_NEXT = { pending: 'shipped', shipped: 'arrived', arrived: 'done', done: 'pending' };
+var STATUS_NEXT = { pending: 'shipped', shipped: 'arrived', arrived: 'done' };
+function fxpoIsComplete(status){return status==='done'||status==='archived';}
 var STATUS_INFO = {
   pending:  ['等待中', 'badge-pending',  '⏳', 'pending'],
   shipped:  ['已出貨', 'badge-shipped',  '🚚', 'shipped'],
   arrived:  ['已到貨', 'badge-arrived',  '💙', 'arrived'],
   done:     ['已完成', 'badge-done',     '✅', 'done'],
-  archived: ['封存', 'badge-archived', '📦', 'archived']
+  archived: ['已完成', 'badge-done', '✅', 'done']
 };
 
 // 貼上時正規化文字：把從網頁複製來的特殊 Unicode 變體（全形英數、數學粗體/斜體等）
@@ -3144,15 +3151,15 @@ function render() {
   var fs0 = document.getElementById('filterStatus').value;
   var pending = 0, shipped = 0, arrived = 0, sums = {};
   data.forEach(function(d){
-    var isArchived = (d.status==='archived');
+    var isArchived = fxpoIsComplete(d.status);
     if (!isArchived) {
       if (d.status==='pending') pending++;
       else if (d.status==='shipped') shipped++;
       else if (d.status==='arrived') arrived++;
     }
-    // 金額合計：依目前篩選計入（選「封存」時只計封存），依幣別分開加總
+    // 金額合計：完成篩選同時計入 done 與舊 archived，依幣別分開加總
     var inc = false;
-    if (fs0==='archived') { if (isArchived) inc = true; }
+    if (fxpoIsComplete(fs0)) { if (isArchived) inc = true; }
     else if (!isArchived && (!fs0 || d.status===fs0)) inc = true;
     if (inc) { var cur = d.currency||'TWD'; sums[cur] = (sums[cur]||0) + (+d.amount||0); }
   });
@@ -3160,7 +3167,7 @@ function render() {
     '<div class="stat"><div class="stat-val amber">'+pending+'</div><div class="stat-label" >等待中</div></div>'+
     '<div class="stat"><div class="stat-val blue">'+shipped+'</div><div class="stat-label">已出貨</div></div>'+
     '<div class="stat"><div class="stat-val green">'+arrived+'</div><div class="stat-label">已到貨</div></div>';
-  var fLabel0 = { '':'合計花費', pending:'等待中花費', shipped:'已出貨花費', arrived:'已到貨花費', done:'已完成花費', archived:'封存花費' };
+  var fLabel0 = { '':'合計花費', pending:'等待中花費', shipped:'已出貨花費', arrived:'已到貨花費', done:'已完成花費', archived:'已完成花費' };
   document.getElementById('statTotal').innerHTML =
     buildTotalBar((fLabel0[fs0]||'合計花費'), buildCurrencyTotal(sums,'TWD'));
   applyTotalCollapsed('statTotal');
@@ -3169,8 +3176,8 @@ function render() {
   var fq = (document.getElementById('searchInput').value||'').toLowerCase();
   var sortMode = document.getElementById('preorderSort')?document.getElementById('preorderSort').value:'order-desc';
   var list = data.filter(function(d){
-    if (fs === 'archived') { if (d.status !== 'archived') return false; }
-    else { if (d.status === 'archived') return false; if (fs && d.status !== fs) return false; }
+    if (fxpoIsComplete(fs)) { if (!fxpoIsComplete(d.status)) return false; }
+    else { if (fxpoIsComplete(d.status)) return false; if (fs && d.status !== fs) return false; }
     if (fq && d.store.toLowerCase().indexOf(fq)===-1 && d.items.toLowerCase().indexOf(fq)===-1) return false;
     return true;
   }).sort(function(a,b){
@@ -3202,7 +3209,7 @@ function fxpoShortDate(v){
 }
 function fxpoProgress(status){
   var steps=['pending','shipped','arrived','done'], labels=['等待中','已出貨','已到貨','已完成'];
-  if(status==='archived')return '<div class="fxpo-progress archived"><div class="fxpo-archived-label">封存</div></div>';
+  if(fxpoIsComplete(status))status='done';
   var n=steps.indexOf(status);if(n<0)n=0;
   var out='<div class="fxpo-progress '+steps[n]+'" role="img" aria-label="商品狀態：'+labels[n]+'"><svg viewBox="0 0 280 38" aria-hidden="true" focusable="false"><path d="M23 10H257" stroke="var(--fxpo-track)" stroke-width="1.5"/>';
   if(n>0)out+='<path d="M23 10H'+(23+n*78)+'" stroke="var(--pdot)" stroke-width="1.7"/>';
@@ -3215,7 +3222,7 @@ function fxpoProgress(status){
   return out+'</svg></div>';
 }
 function fxpoCard(d){
-  return '<div class="swipe-cell" data-id="'+fxpoEsc(d.id)+'" data-arch="'+(d.status==='archived'?'1':'0')+'">'+
+  return '<div class="swipe-cell" data-id="'+fxpoEsc(d.id)+'" data-arch="'+(fxpoIsComplete(d.status)?'1':'0')+'">'+
     '<div class="swipe-hint"></div><div class="swipe-fg card fxpo-card" onclick="cardTap('+Number(d.id)+')"><div class="card-inner">'+
     '<div class="fxpo-card-head"><div class="fxpo-order-id"><div class="fxpo-store">'+fxpoEsc(d.store||'未填店家')+'</div><span class="fxpo-card-date">訂購 · '+fxpoEsc(d.date?fmt(d.date):'日期未定')+'</span></div>'+
     '<span class="fxpo-pay '+(d.paid?'is-paid':'is-unpaid')+'">'+(d.paid?'已付款':'未付款')+'</span></div>'+
@@ -5869,9 +5876,10 @@ document.addEventListener('touchend', function(e) {
 
 function archiveItem(id) {
   var d = data.find(function(x){ return x.id===id; });
-  if (!d) return;
+  if (!d || fxpoIsComplete(d.status)) return;
   d._prevStatus = d.status;
-  d.status = 'archived';
+  d.status = 'done';
+  d.paid = true;
   saveLocal(); render();
   if (msToken) syncTo();
 }
@@ -5879,7 +5887,8 @@ function archiveItem(id) {
 function unarchiveItem(id) {
   var d = data.find(function(x){ return x.id===id; });
   if (!d) return;
-  d.status = d._prevStatus || 'arrived';
+  if (!fxpoIsComplete(d.status)) return;
+  d.status = ['pending','shipped','arrived'].indexOf(d._prevStatus)!==-1 ? d._prevStatus : 'arrived';
   delete d._prevStatus;
   saveLocal(); render();
   if (msToken) syncTo();
@@ -5888,8 +5897,10 @@ function unarchiveItem(id) {
 function advanceStatus(id) {
   var d = data.find(function(x){ return x.id===id; });
   if (!d) return;
+  if (fxpoIsComplete(d.status)) return;
+  var previous=d.status;
   d.status = STATUS_NEXT[d.status] || 'pending';
-  if (d.status === 'done') d.paid = true; // 已完成 → 自動標記已付款
+  if (d.status === 'done') { d._prevStatus=previous; d.paid = true; } // 延續原本完成即付款規則
   saveLocal(); render();
   if (msToken) syncTo();
 }
@@ -5910,7 +5921,7 @@ function openModal(id) {
     document.getElementById('p-currency').value = d.currency||'TWD';
     var itemArr = d.itemList && d.itemList.length ? d.itemList : [{name: d.items||'', price:0, qty:1}];
     itemArr.forEach(function(it){ addItemRow(it.name, it.price||'', it.qty||1, it.img||''); });
-    setPill(d.status);
+    setPill(fxpoIsComplete(d.status)?'done':d.status);
     setPaid(!!d.paid);
     poCoverData = d.cover||''; setPoCoverPreview(poCoverData);
     poAutoColor = d.autoColor||'';
@@ -5973,7 +5984,7 @@ function saveItem() {
     eta:document.getElementById('f-eta').value,
     delivery:document.getElementById('f-delivery').value,
     status:currentStatus,
-    paid: currentStatus === 'done' ? true : currentPaid, // 已完成 → 強制已付款
+    paid: currentStatus === 'done' && !fxpoIsComplete((data.find(function(x){return x.id===editId;})||{}).status) ? true : currentPaid, // 舊完成資料保留原付款狀態
     cover:poCoverData||'',
     autoColor: poAutoColor || (data.find(function(x){return x.id===editId;})||{}).autoColor || '',
     coverColor: poColorManual ? (document.getElementById('po-cover-color')||{}).value || '' : '',
@@ -5981,7 +5992,11 @@ function saveItem() {
     note:document.getElementById('f-note').value.trim() };
   if (editId) {
     var idx = data.findIndex(function(x){ return x.id===editId; });
-    data[idx] = Object.assign({}, data[idx], obj);
+    var old=data[idx];
+    if(fxpoIsComplete(obj.status)&&!fxpoIsComplete(old.status)) obj._prevStatus=old.status;
+    if(old.status==='archived'&&obj.status==='done') obj.status='archived'; // 舊封存資料維持儲存相容性
+    data[idx] = Object.assign({}, old, obj);
+    if(!fxpoIsComplete(obj.status))delete data[idx]._prevStatus;
   } else {
     data.push(Object.assign({ id: nextId++ }, obj));
   }
@@ -6290,11 +6305,11 @@ function openPreorderView(id){
   b += '</div></div>';
   // 備註已整合在發票內，不再另開卡片
   b += '<div style="margin-top:40px;display:flex;flex-direction:column;gap:12px;align-items:stretch;padding-bottom:8px">';
-  if (d.status==='archived') {
-    b += '<button class="po-act-btn" onclick="unarchiveItem('+d.id+');closePreorderView()">取消封存</button>';
+  if (fxpoIsComplete(d.status)) {
+    b += '<button class="po-act-btn" onclick="unarchiveItem('+d.id+');closePreorderView()">重新追蹤</button>';
   } else {
     b += '<button class="po-act-btn" onclick="advanceStatus('+d.id+');poRefresh()">更新狀態</button>';
-    b += '<button class="po-act-btn ghost" onclick="archiveItem('+d.id+');closePreorderView()">封存</button>';
+    b += '<button class="po-act-btn ghost" onclick="archiveItem('+d.id+');closePreorderView()">標記完成</button>';
   }
   b += '<button onclick="delFromPreorderView('+d.id+')" style="background:none;border:none;color:var(--danger);font-size:13px;text-decoration:underline;cursor:pointer;font-family:var(--sans)">刪除這筆預購</button>';
   b += '</div>';
@@ -6384,7 +6399,7 @@ function attachCardSwipe(cell){
   var sx=0, sy=0, drag=false, decided=false, horiz=false, dx=0, base=0, cur=0, W=1;
   function setHint(px){
     if (px<0){ hint.className='swipe-hint del'; hint.textContent='刪除'; hint.style.opacity=Math.min(1,-px/DETENT); }
-    else if (px>0 && !isArch){ hint.className='swipe-hint arch'; hint.textContent='封存'; hint.style.opacity=Math.min(1,px/DETENT); }
+    else if (px>0 && !isArch){ hint.className='swipe-hint arch'; hint.textContent='標記完成'; hint.style.opacity=Math.min(1,px/DETENT); }
     else { hint.style.opacity=0; }
   }
   function moveTo(px, anim){
@@ -6393,7 +6408,7 @@ function attachCardSwipe(cell){
     setHint(px);
   }
   function openDetent(dir){
-    if (dir>0 && isArch){ moveTo(0,true); cell._openPx=0; return; } // 已封存不開右滑
+    if (dir>0 && isArch){ moveTo(0,true); cell._openPx=0; return; } // 已完成不開右滑
     var px = dir<0 ? -DETENT : DETENT;
     moveTo(px,true); cell._openPx=px; hint.style.opacity=1;
   }
@@ -6443,7 +6458,7 @@ function attachCardSwipe(cell){
             data = data.filter(function(x){ return x.id!==id; });
             saveLocal(); render(); if (msToken) syncTo();
           } else closeCell();
-        } else { // 封存 → 不跳通知，加消失動畫
+        } else { // 標記完成 → 不跳通知，加消失動畫
           archiveWithAnim(cell, id);
         }
       } else if (dir!==openDir || absCur < OPEN_TRIG){
