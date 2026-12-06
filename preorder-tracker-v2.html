@@ -1820,13 +1820,15 @@ html[data-theme="dark"] #cards{--fxpo-pend-bg:#302C46;--fxpo-pend-ink:#D1C2F2;--
 #cards .fxpo-month-body[hidden]{display:none!important}
 #cards .fxpo-row{position:relative;padding:0 0 9px;min-width:0}
 #cards .fxpo-row:last-child{padding-bottom:0}
-/* B: cool silver list only; matching swipe radii and a full inset outline. */
+/* B: cool silver list only; single structural card outline. */
 html:not([data-theme="dark"]) .page-wrap{background:#E5E9ED}
 #cards{--fxpo-card-bg:#FFFFFF;--fxpo-card-border:#C2CBD5}
 html[data-theme="dark"] #cards{--fxpo-card-bg:var(--surface);--fxpo-card-border:var(--border)}
-#cards .swipe-cell,#cards .swipe-cell .swipe-hint{border-radius:12px}
-#cards .fxpo-card{position:relative;border:1px solid transparent;border-radius:12px;box-shadow:none;color:var(--text);background:var(--fxpo-card-bg);will-change:auto}
-#cards .fxpo-card::after{content:"";position:absolute;inset:0;pointer-events:none;border:1px solid var(--fxpo-card-border);border-radius:11px;z-index:3}
+/* Single structural outline: the stationary swipe container owns the border.
+   Foreground and swipe hints stay inside its content box, including on iOS. */
+#cards .swipe-cell{display:block;box-sizing:border-box;width:100%;max-width:100%;min-width:0;margin:0;padding:0;border:1px solid var(--fxpo-card-border);border-radius:12px;overflow:hidden;isolation:isolate;background:var(--fxpo-card-bg)}
+#cards .swipe-cell .swipe-hint{border-radius:11px}
+#cards .fxpo-card{position:relative;box-sizing:border-box;width:100%;max-width:100%;min-width:0;margin:0;border:0;border-radius:11px;box-shadow:none;color:var(--text);background:var(--fxpo-card-bg);will-change:auto}
 #cards .fxpo-card>.card-inner{padding:16px;display:flex;flex-direction:column;gap:12px}
 #cards .fxpo-card-head{display:flex;align-items:flex-start;gap:8px;min-width:0}
 #cards .fxpo-order-id{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
