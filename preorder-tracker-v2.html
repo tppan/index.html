@@ -1838,6 +1838,16 @@ html[data-theme="dark"] #cards{--fxpo-card-bg:var(--surface);--fxpo-card-border:
 #cards .swipe-cell .swipe-hint{border-radius:11px}
 #cards .fxpo-card{position:relative;box-sizing:border-box;width:100%;max-width:100%;min-width:0;margin:0;border:0;border-radius:11px;box-shadow:none;color:var(--text);background:var(--fxpo-card-bg);will-change:auto}
 #cards .fxpo-card>.card-inner{padding:16px;display:flex;flex-direction:column;gap:12px}
+#cards .fxpo-summary{display:flex;flex-direction:column;gap:12px;min-width:0;cursor:pointer}
+#cards .fxpo-card-toggle{appearance:none;-webkit-appearance:none;display:flex;align-items:center;gap:8px;width:100%;min-width:0;padding:0;margin:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+#cards .fxpo-card-toggle .fxpo-store{flex:1;min-width:0}
+#cards .fxpo-card-arrow{width:15px;height:15px;flex:0 0 15px;color:var(--text2);transition:transform .18s ease}
+#cards .fxpo-card-toggle[aria-expanded="true"] .fxpo-card-arrow{transform:rotate(180deg)}
+#cards .fxpo-card-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+#cards .fxpo-card-extra{display:flex;flex-direction:column;gap:12px;min-width:0;cursor:pointer}
+#cards .fxpo-card-meta[hidden],#cards .fxpo-card-extra[hidden]{display:none!important}
+#cards .fxpo-card-toggle:focus-visible,#cards .fxpo-card-extra:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:5px}
+@media(prefers-reduced-motion:reduce){#cards .fxpo-card-arrow{transition:none}}
 #cards .fxpo-card-head{display:flex;align-items:flex-start;gap:8px;min-width:0}
 #cards .fxpo-order-id{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
 #cards .fxpo-store{font-size:14px;font-weight:650;overflow-wrap:anywhere;line-height:1.4}
@@ -3231,17 +3241,37 @@ function fxpoProgress(status){
   });
   return out+'</svg></div>';
 }
+// Expansion is UI-only, independent per order; reset when entering the preorder tab.
+var fxpoOpenCards=Object.create(null);
 function fxpoCard(d){
+  var id=Number(d.id),open=!!fxpoOpenCards[id],hidden=open?'':' hidden';
   return '<div class="swipe-cell" data-id="'+fxpoEsc(d.id)+'" data-arch="'+(fxpoIsComplete(d.status)?'1':'0')+'">'+
-    '<div class="swipe-hint"></div><div class="swipe-fg card fxpo-card" onclick="cardTap('+Number(d.id)+')"><div class="card-inner">'+
-    '<div class="fxpo-card-head"><div class="fxpo-order-id"><div class="fxpo-store">'+fxpoEsc(d.store||'未填店家')+'</div><span class="fxpo-card-date">訂購 · '+fxpoEsc(d.date?fmt(d.date):'日期未定')+'</span></div>'+
+    '<div class="swipe-hint"></div><div class="swipe-fg card fxpo-card" onclick="cardTap('+id+')"><div class="card-inner">'+
+    '<div class="fxpo-summary" onclick="fxpoToggleCard(event,this,'+id+')">'+
+    '<button type="button" class="fxpo-card-toggle" aria-expanded="'+open+'" aria-controls="fxpo-meta-'+id+' fxpo-extra-'+id+'"><span class="fxpo-store">'+fxpoEsc(d.store||'未填店家')+'</span><svg class="fxpo-card-arrow" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'+
+    '<div class="fxpo-card-meta" id="fxpo-meta-'+id+'"'+hidden+'><span class="fxpo-card-date">訂購 · '+fxpoEsc(d.date?fmt(d.date):'日期未定')+'</span>'+
     '<span class="fxpo-pay '+(d.paid?'is-paid':'is-unpaid')+'">'+(d.paid?'已付款':'未付款')+'</span></div>'+
-    fxpoProgress(d.status)+
+    fxpoProgress(d.status)+'</div>'+
+    '<div class="fxpo-card-extra" id="fxpo-extra-'+id+'"'+hidden+' role="button" tabindex="0" aria-label="開啟預購詳情" onkeydown="fxpoDetailKey(event,'+id+')">'+
     '<div class="fxpo-details"><div class="fxpo-detail"><span class="fxpo-label">預計出貨／到貨</span><span class="fxpo-value fxpo-eta">'+fxpoEsc(d.eta?fmt(d.eta):'日期未定')+'</span></div>'+
     '<div class="fxpo-detail"><span class="fxpo-label">'+fxpoEsc(d.delivery||'到貨方式')+'</span><span class="fxpo-value">'+fxpoEsc(d.place||'未設定')+'</span></div></div>'+
     (d.note?'<div class="fxpo-note"><span class="fxpo-label">備註 ·</span><span>'+fxpoEsc(d.note)+'</span></div>':'')+
     '<div class="fxpo-card-foot"><div class="fxpo-items">'+renderItemList(d)+'</div><span class="fxpo-money"><small>'+fxpoEsc(curSym(d.currency||'TWD'))+'</small> '+(d.amount!==''&&d.amount!=null&&Number.isFinite(Number(d.amount))?Number(d.amount).toLocaleString():'—')+'</span></div>'+
-    '</div></div></div>';
+    '</div></div></div></div>';
+}
+function fxpoToggleCard(e,summary,id){
+  e.stopPropagation();
+  if(_cardSwiped){_cardSwiped=false;return;}
+  var cell=summary.closest('.swipe-cell');
+  if(cell&&cell._openPx){closeAllOpenCards(null);return;}
+  var btn=summary.querySelector('.fxpo-card-toggle'),meta=summary.querySelector('.fxpo-card-meta'),extra=cell&&cell.querySelector('.fxpo-card-extra');
+  if(!btn||!meta||!extra)return;
+  var open=btn.getAttribute('aria-expanded')!=='true';
+  fxpoOpenCards[id]=open;
+  btn.setAttribute('aria-expanded',String(open));meta.hidden=!open;extra.hidden=!open;
+}
+function fxpoDetailKey(e,id){
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();cardTap(id);}
 }
 function fxpoMonthStar(){
   return '<svg viewBox="0 0 36 40" aria-hidden="true" focusable="false"><path d="M16 6Q16 20 29 20Q16 20 16 34Q16 20 3 20Q16 20 16 6Z" fill="currentColor"/><path d="M29 1Q29 8 35 8Q29 8 29 15Q29 8 23 8Q29 8 29 1Z" fill="currentColor" opacity=".72"/></svg>';
@@ -3462,6 +3492,7 @@ function loadConcertCovers(cb) {
 var currentTab = 'home';
 
 function switchTab(tab) {
+  if(tab==='preorder'&&currentTab!=='preorder')fxpoOpenCards=Object.create(null);
   currentTab = tab;
   var lb = document.getElementById('loginBanner');
   if (lb) lb.style.display = 'none';
