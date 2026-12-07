@@ -1530,6 +1530,14 @@ html .ticket.n3.lightbg.cv-miss .n3-stars svg{fill:rgba(28,26,22,.35)}
 .n3-stamp svg{width:100%;height:100%;display:block;overflow:visible}
 /* 淺底：同色系加深（色彩相乘），紫底變深紫、灰底變深灰 */
 html .ticket.n3.lightbg .n3-stamp{color:#1C1A16;opacity:.55;mix-blend-mode:multiply}
+html .ticket.n3 .n3-stamp.streamed,html .ticket.n3.lightbg .n3-stamp.streamed{color:var(--stamp-ink);opacity:.72;mix-blend-mode:normal}
+html .ticket.n3:not(.rc) .n3-stamp.streamed{right:154px}
+html .ticket.n3.rc .n3-stamp{right:34%}
+.ticket-tab.static-tab{cursor:default;touch-action:auto}
+.cv-participation{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px;min-width:0}
+.cv-adm-options{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px}
+.cv-adm-choice{border:1px solid var(--border);background:var(--surface2);color:var(--text);border-radius:7px;padding:5px 8px;font:600 11px var(--sans);cursor:pointer}
+.home-ask-b .stream{background:#E8E5F2;color:#635487}
 .n3-stamp.pop{animation:n3stamp .42s cubic-bezier(.2,.9,.3,1.2) .18s both}
 @keyframes n3stamp{0%{opacity:0;transform:rotate(-14deg) scale(1.7)}60%{opacity:.8;transform:rotate(-14deg) scale(.95)}100%{opacity:.6;transform:rotate(-14deg) scale(1)}}
 /* 海報邊緣延伸：左邊 40px 延伸＋再 50px 底色帶一點海報色調，接回底色（畫在票根背景，不動版型）；百分比定位是「圖右緣對齊」，所以減的是海報＋副券寬 */
@@ -3989,7 +3997,7 @@ function openConcertView(id) {
   var _live = isLiveType(c.type);
   bodyHtml += '<div class="cv-card"><div class="cv-card-title">票券資訊</div><div class="cv-grid">';
   bodyHtml += cvRow('狀態', '<span class="badge '+info[1]+'">'+info[0]+'</span>');
-  bodyHtml += cvRow('入場', admitRowHtml(c));
+  bodyHtml += cvRow('參與紀錄', admitRowHtml(c));
   bodyHtml += cvRow('票價', c.price ? fmtMoney(c.price, c.currency) : '—');
   if (c.shipFee) bodyHtml += cvRow('寄送費', fmtMoney(c.shipFee, c.currency));
   if (_live) {
@@ -5695,7 +5703,7 @@ function saveConcert() {
     obj.autoColor = cvAutoColor || '';
     obj.photos = [];
     savedId = concertNextId++;
-    concertData.push(Object.assign({ id: savedId }, obj));
+    concertData.push(Object.assign({ id: savedId, participationPending:true }, obj));
   }
   saveConcertLocal();
   closeConcertModal();
@@ -6548,7 +6556,15 @@ function rcBg(){
 }
 function rcHasTicket(c){ return c.status==='picked' || c.status==='pickup'; }
 // 有去：撕過副券（attended=true）；還沒標記的舊資料，已取票/待取票視為有去；標「沒去」就不算
-function rcAttended(c){ return c.attended === true || (c.attended === undefined && rcHasTicket(c)); }
+// Legacy paid online records retain their original participation; new records require an explicit answer.
+function rcParticipation(c,legacy){
+  if(c.attended===true) return isLiveType(c.type)?'online':'live';
+  if(c.streamed===true) return 'online';
+  if(legacy && c.attended===undefined && c.streamed===undefined && !c.participationPending && rcHasTicket(c)) return isLiveType(c.type)?'online':'live';
+  return '';
+}
+function rcAttended(c){ return !!rcParticipation(c,true); }
+function rcCompare(a,b){return (a.date||'').localeCompare(b.date||'') || (a.showTime||'').localeCompare(b.showTime||'');}
 
 // 從場館名稱推城市（抓不到就用場館本身）
 var RC_CITY = [
@@ -6596,15 +6612,16 @@ function rcCollect(y){
     if (has) { rcAddSum(r.ticketSums, c.currency, c.price); rcAddSum(r.ticketSums, c.currency, c.shipFee); }
     if (d > today) { if (has) r.upcoming.push(c); return; }
     if (!rcAttended(c)) return;
-    if (isLiveType(c.type)) r.online.push(c); else r.shows.push(c);
+    if (rcParticipation(c,true)==='online') r.online.push(c); else r.shows.push(c);
   });
-  r.shows.sort(function(a,b){ return (a.date||'').localeCompare(b.date||'') || (a.showTime||'').localeCompare(b.showTime||''); });
+  r.shows.sort(rcCompare); r.online.sort(rcCompare);
+  r.participated=r.shows.concat(r.online).sort(rcCompare);
   r.shows.forEach(function(c){
     var city = rcCity(c.venue); if (city) r.cities[city] = (r.cities[city]||0) + 1;
     if (c.venue) r.venues[c.venue] = (r.venues[c.venue]||0) + 1;
-    var m = rcDate(c.date).getMonth()+1; r.months[m] = (r.months[m]||0) + 1;
   });
-  r.shows.concat(r.online).forEach(function(c){
+  r.participated.forEach(function(c){
+    var m = rcDate(c.date).getMonth()+1; r.months[m] = (r.months[m]||0) + 1;
     String(c.artist||'').split(/[、,，\/]/).forEach(function(a){
       a = a.trim(); if (a) r.artists[a] = (r.artists[a]||0) + 1;
     });
@@ -6637,7 +6654,7 @@ function rcMoneyRow(label, sums){
   return '<div class="rc-money-row"><span class="k">'+label+'</span><span class="v">'+vals+'</span></div>';
 }
 function rcShowLabel(c){
-  return escHtml(c.name)+'<small>'+fmt(c.date)+(c.venue?' · '+escHtml(c.venue):'')+'</small>';
+  return escHtml(c.name)+'<small>'+fmt(c.date)+(rcParticipation(c,true)==='online'?' · 線上應援':(c.venue?' · '+escHtml(c.venue):''))+'</small>';
 }
 
 // 回顧頁用的票根：沿用列表票根樣式，右側倒數改成「No. 第幾場」
@@ -6674,9 +6691,10 @@ function renderRecap(){
   // 2. 數字總覽
   var nCity = Object.keys(r.cities).length;
   html += '<div class="rc-card"><div class="rc-title">數字總覽</div><div class="rc-grid">'+
+    '<div class="rc-num blue"><div class="v">'+r.participated.length+'<small>場</small></div><div class="l">年度參與總場次</div></div>'+
     '<div class="rc-num blue"><div class="v">'+r.shows.length+'<small>場</small></div><div class="l">現場演出</div></div>'+
     '<div class="rc-num pink"><div class="v">'+nCity+'<small>個</small></div><div class="l">跑過的城市</div></div>'+
-    '<div class="rc-num"><div class="v">'+r.online.length+'<small>場</small></div><div class="l">線上直播</div></div>'+
+    '<div class="rc-num"><div class="v">'+r.online.length+'<small>場</small></div><div class="l">線上應援</div></div>'+
     '<div class="rc-num"><div class="v">'+r.orders.length+'<small>筆</small></div><div class="l">預購訂單</div></div>'+
   '</div>';
   var money = rcMoneyRow('票券花費', r.ticketSums) + rcMoneyRow('預購花費', r.orderSums);
@@ -6689,24 +6707,24 @@ function renderRecap(){
   var topA = rcTop(r.artists).slice(0,5);
   if (topA.length) {
     var maxA = topA[0][1];
-    html += '<div class="rc-card"><div class="rc-title">今年見最多次</div>'+
+    html += '<div class="rc-card"><div class="rc-title">今年陪伴最多次</div>'+
       topA.map(function(a, i){
         return '<div class="rc-rank-row'+(i===0?' top':'')+'"><div class="rc-rank-no">'+(i+1)+'</div>'+
           '<div class="rc-rank-main"><div class="rc-rank-name">'+escHtml(a[0])+'</div>'+
           '<div class="rc-rank-bar"><i style="width:'+Math.max(8, Math.round(a[1]/maxA*100))+'%"></i></div></div>'+
           '<div class="rc-rank-cnt">'+a[1]+'<small>場</small></div></div>';
       }).join('')+
-      (r.online.length ? '<div class="rc-tip" style="margin-top:14px">含線上直播；音樂節、拼盤會分別算進每位藝人</div>' : '')+
+      (r.online.length ? '<div class="rc-tip" style="margin-top:14px">含線上應援；音樂節、拼盤會分別算進每位藝人</div>' : '')+
     '</div>';
   }
 
   // 4. 年度小統計
   var kv = '';
-  if (r.shows.length) {
-    kv += '<div class="rc-kv"><span class="k">第一場</span><span class="v">'+rcShowLabel(r.shows[0])+'</span></div>';
-    if (r.shows.length > 1) kv += '<div class="rc-kv"><span class="k">'+(isCur?'最近一場':'最後一場')+'</span><span class="v">'+rcShowLabel(r.shows[r.shows.length-1])+'</span></div>';
+  if (r.participated.length) {
+    kv += '<div class="rc-kv"><span class="k">第一場</span><span class="v">'+rcShowLabel(r.participated[0])+'</span></div>';
+    if (r.participated.length > 1) kv += '<div class="rc-kv"><span class="k">'+(isCur?'最近一場':'最後一場')+'</span><span class="v">'+rcShowLabel(r.participated[r.participated.length-1])+'</span></div>';
     var topM = rcTop(r.months)[0];
-    if (topM && topM[1] > 1) kv += '<div class="rc-kv"><span class="k">最忙的月份</span><span class="v">'+topM[0]+' 月<small>跑了 '+topM[1]+' 場</small></span></div>';
+    if (topM && topM[1] > 1) kv += '<div class="rc-kv"><span class="k">最忙的月份</span><span class="v">'+topM[0]+' 月<small>參與了 '+topM[1]+' 場</small></span></div>';
     var topV = rcTop(r.venues)[0];
     if (topV && topV[1] > 1) kv += '<div class="rc-kv"><span class="k">最常去的場館</span><span class="v">'+escHtml(topV[0])+'<small>去了 '+topV[1]+' 次</small></span></div>';
     var topC = rcTop(r.cities);
@@ -6721,10 +6739,10 @@ function renderRecap(){
   if (kv) html += '<div class="rc-card"><div class="rc-title">年度小統計</div>'+kv+'</div>';
 
   // 5. 票根時間軸
-  if (r.shows.length) {
+  if (r.participated.length) {
     html += '<div class="rc-card" style="background:transparent;border:none;box-shadow:none;padding:4px 0 0"><div class="rc-title" style="padding-left:2px">票根時間軸</div>';
     var curM = 0, tl = '';
-    r.shows.forEach(function(c, i){
+    r.participated.forEach(function(c, i){
       var m = rcDate(c.date).getMonth()+1;
       if (m !== curM) {
         if (curM) tl += '</div>';
@@ -6741,7 +6759,7 @@ function renderRecap(){
   document.getElementById('recapInner').innerHTML = html;
 
   // 非同步載入票根封面
-  r.shows.forEach(function(c){
+  r.participated.forEach(function(c){
     if (!c.cover) return;
     var el = document.getElementById('rct-'+c.id);
     if (!el) return;
@@ -6780,20 +6798,20 @@ function rcStorySlides(y){
     return S;
   }
   // 2 場數
-  if (r.shows.length) S.push({ html:'<div class="st-kick">今年你去了</div><div class="st-big">'+r.shows.length+'<small>場</small></div><div class="st-p">現場演出'+(r.online.length?'，另外還看了 '+r.online.length+' 場線上直播':'')+'</div>' });
+  if (r.participated.length) S.push({ html:'<div class="st-kick">今年一起度過的演出時光</div><div class="st-big">'+r.participated.length+'<small>場</small></div><div class="st-p">現場演出 '+r.shows.length+' 場 · 線上應援 '+r.online.length+' 場</div>' });
   // 3 第一場
-  if (r.shows.length) { var f = r.shows[0];
-    S.push({ bg:f, html:'<div class="st-center">'+(f.cover?'<div class="st-poster">'+cvImg(f)+'</div>':'')+'<div class="st-kick">今年的第一場</div><div class="st-h">'+escHtml(f.name)+'</div><div class="st-p">'+fmt(f.date)+(f.venue?' · '+escHtml(f.venue):'')+'</div></div>' }); }
+  if (r.participated.length) { var f = r.participated[0];
+    S.push({ bg:f, html:'<div class="st-center">'+(f.cover?'<div class="st-poster">'+cvImg(f)+'</div>':'')+'<div class="st-kick">今年的第一場</div><div class="st-h">'+escHtml(f.name)+'</div><div class="st-p">'+fmt(f.date)+(rcParticipation(f,true)==='online'?' · 線上應援':(f.venue?' · '+escHtml(f.venue):''))+'</div></div>' }); }
   // 4 本命
   var topA = rcTop(r.artists);
-  if (topA.length) S.push({ html:'<div class="st-kick">今年見最多次的是</div><div class="st-h" style="font-size:40px">'+escHtml(topA[0][0])+'</div><div class="st-p">一共 <b style="color:#fff;font-family:var(--mono);font-size:20px">'+topA[0][1]+'</b> 次</div>'+
+  if (topA.length) S.push({ html:'<div class="st-kick">今年陪伴最多次的是</div><div class="st-h" style="font-size:40px">'+escHtml(topA[0][0])+'</div><div class="st-p">一共 <b style="color:#fff;font-family:var(--mono);font-size:20px">'+topA[0][1]+'</b> 次</div>'+
     (topA.length > 1 ? '<div class="st-list">'+topA.slice(1,5).map(function(a,i){ return '<div><em>'+(i+2)+'</em>'+escHtml(a[0])+'<span>'+a[1]+' 次</span></div>'; }).join('')+'</div>' : '') });
   // 5 城市
   var topC = rcTop(r.cities);
   if (topC.length) S.push({ html:'<div class="st-kick">足跡遍布</div><div class="st-big">'+topC.length+'<small>座城市</small></div><div class="st-chips">'+topC.map(function(c){ return '<span>'+escHtml(c[0])+'<b>'+c[1]+'</b></span>'; }).join('')+'</div>' });
   // 6 最忙的月份
   var topM = rcTop(r.months)[0];
-  if (topM && topM[1] > 1) S.push({ html:'<div class="st-kick">最忙的月份</div><div class="st-big">'+topM[0]+'<small>月</small></div><div class="st-p">那個月跑了 '+topM[1]+' 場，行事曆滿滿的</div>' });
+  if (topM && topM[1] > 1) S.push({ html:'<div class="st-kick">最忙的月份</div><div class="st-big">'+topM[0]+'<small>月</small></div><div class="st-p">那個月參與了 '+topM[1]+' 場，行事曆滿滿的</div>' });
   // 7 最常去的場館
   var topV = rcTop(r.venues)[0];
   if (topV && topV[1] > 1) S.push({ html:'<div class="st-kick">最常去的場館</div><div class="st-h">'+escHtml(topV[0])+'</div><div class="st-p">去了 '+topV[1]+' 次，已經是熟門熟路了</div>' });
@@ -6809,10 +6827,10 @@ function rcStorySlides(y){
   if (r.orders.length) { var topS = rcTop(r.shops)[0];
     S.push({ html:'<div class="st-kick">預購了</div><div class="st-big">'+r.itemQty+'<small>件周邊</small></div><div class="st-p">'+r.orders.length+' 筆訂單'+(topS?'，最常在「'+escHtml(topS[0])+'」下單（'+topS[1]+' 筆）':'')+'</div>' }); }
   // 11 票根牆
-  var wall = r.shows.filter(function(c){ return c.cover; }).slice(0,16);
-  if (wall.length >= 3) S.push({ html:'<div class="st-kick">今年收集的票根</div><div class="st-h">'+r.shows.length+' 張回憶</div><div class="st-wall">'+wall.map(function(c){ return '<div>'+cvImg(c)+'</div>'; }).join('')+'</div>' });
+  var wall = r.participated.filter(function(c){ return c.cover; }).slice(0,16);
+  if (wall.length >= 3) S.push({ html:'<div class="st-kick">今年收集的票根</div><div class="st-h">'+r.participated.length+' 張回憶</div><div class="st-wall">'+wall.map(function(c){ return '<div>'+cvImg(c)+'</div>'; }).join('')+'</div>' });
   // 12 結尾
-  var last = r.shows[r.shows.length-1];
+  var last = r.participated[r.participated.length-1];
   S.push({ bg:(isCur && r.upcoming.length) ? r.upcoming[0] : last, html:'<div class="st-center"><div class="st-kick">'+(isCur?'SEE YOU AT THE NEXT SHOW':'THANK YOU, '+y)+'</div>'+
     (isCur && r.upcoming.length ? '<div class="st-h">還有 '+r.upcoming.length+' 場在等你</div><div class="st-p">'+r.upcoming.slice(0,3).map(function(c){ return escHtml(c.artist||c.name)+'（'+fmt(c.date)+'）'; }).join('<br>')+'</div>'
       : '<div class="st-h">'+y+' 辛苦了</div><div class="st-p">謝謝每一場一起度過的夜晚</div>')+
@@ -6917,7 +6935,7 @@ function renderHomeRecap(){
   var r = rcCollect(y);
   if (!r.shows.length && !r.orders.length && !r.online.length) { el.innerHTML = ''; return; }
   var s = [];
-  if (r.shows.length) s.push('看了 '+r.shows.length+' 場');
+  if (r.participated.length) s.push('參與 '+r.participated.length+' 場');
   if (Object.keys(r.cities).length) s.push('跑了 '+Object.keys(r.cities).length+' 個城市');
   if (r.orders.length) s.push('預購 '+r.orders.length+' 筆');
   el.innerHTML = '<div class="home-recap" onclick="openRecap('+y+')">'+
@@ -6941,7 +6959,7 @@ function ticketTabHtml(id, canTear){
 function migrateAttended(){
   var today = rcToday(), changed = false;
   concertData.forEach(function(c){
-    if (c.attended !== undefined) return;
+    if (c.attended !== undefined || c.streamed !== undefined || c.participationPending) return;
     var d = rcDate(c.date);
     if (d && d < today && rcHasTicket(c)) { c.attended = true; changed = true; }
   });
@@ -6949,40 +6967,43 @@ function migrateAttended(){
   return changed;
 }
 
-function setAttended(id, val, silent){
+function setParticipation(id, mode, silent){
   var c = concertData.find(function(x){ return x.id === id; });
   if (!c) return;
-  c.attended = val;
-  saveConcertLocal();
-  syncConcertTo();
+  var d=rcDate(c.date);
+  if(!d || d>rcToday())return;
+  if(mode==='live' && isLiveType(c.type))mode='online';
+  c.attended=mode==='live';
+  c.streamed=mode==='online';
+  delete c.participationPending;
+  saveConcertLocal(); syncConcertTo();
   if (silent) return;
-  if (currentTab === 'concert' && viewConcertId == null) { var sy = window.scrollY; renderConcerts(); window.scrollTo(0, sy); }
+  if (currentTab === 'concert' && viewConcertId == null) { var sy=window.scrollY; renderConcerts(); window.scrollTo(0,sy); }
   if (currentTab === 'home') renderHome();
 }
-
-// 詳情頁「入場」欄
+function setAttended(id,val,silent){setParticipation(id,val?'live':'none',silent);}
 function admitRowHtml(c){
-  var d = rcDate(c.date), today = rcToday();
-  if (c.attended === true)
-    return '<span class="badge badge-admitted">已入場</span><span class="cv-adm-act" onclick="setAttendedFromView('+c.id+',false)">復原</span>';
-  if (d && d <= today)
-    return '<span style="color:var(--text3)">未入場</span><span class="cv-adm-act" onclick="setAttendedFromView('+c.id+',true)">標記有去</span>';
-  return '<span style="color:var(--text3)">演出後可撕票入場</span>';
+  var d=rcDate(c.date),today=rcToday(),online=isLiveType(c.type),mode=rcParticipation(c,false);
+  if(!d||d>today)return '<span style="color:var(--text3)">演出當天開放記錄</span>';
+  var label=mode==='live'?'已入場':mode==='online'?'線上應援':(c.attended===false||c.streamed===false?'未參與':'尚未記錄');
+  function action(m,t){return '<button type="button" class="cv-adm-choice" onclick="setParticipationFromView('+c.id+',\''+m+'\')">'+t+'</button>';}
+  return '<span class="cv-participation"><span class="badge '+(mode?'badge-admitted':'')+'">'+label+'</span><span class="cv-adm-options">'+(!online&&mode!=='live'?action('live','有去現場'):'')+(mode!=='online'?action('online',online?'有觀看':'有看直播'):'')+((mode||c.attended===undefined)?action('none','沒有參與'):'')+'</span></span>';
 }
-function setAttendedFromView(id, val){
-  setAttended(id, val, true);
-  var cv = document.getElementById('concertView'), st = cv.scrollTop;
-  openConcertView(id);
-  cv.scrollTop = st;
-  if (currentTab === 'concert') renderConcerts();
-  showToast(val ? '已入場 ✓' : '已改回未入場');
+function setParticipationFromView(id,mode){
+  setParticipation(id,mode,true);
+  var cv=document.getElementById('concertView'),st=cv.scrollTop;
+  openConcertView(id); cv.scrollTop=st;
+  if(currentTab==='concert')renderConcerts();
+  if(currentTab==='home')renderHome();
+  showToast(mode==='live'?'已入場 ✓ 已記到年度回顧':mode==='online'?'線上應援 ✓ 已記到年度回顧':'已記錄未參與');
 }
+function setAttendedFromView(id,val){setParticipationFromView(id,val?'live':'none');}
 
 // 拖曳副券（列表上）
 var _tear = null;
 document.addEventListener('pointerdown', function(e){
   var tab = e.target && e.target.closest && e.target.closest('.ticket-tab');
-  if (!tab || tab.classList.contains('fly')) return;
+  if (!tab || tab.classList.contains('fly') || tab.classList.contains('static-tab')) return;
   if (tab.getAttribute('data-ok') !== '1') { _tear = { tab:tab, locked:true }; return; }
   _tear = { tab:tab, y:e.clientY, dy:0 };
   tab.style.transition = 'none';
@@ -7059,10 +7080,12 @@ function tearTicket(tab){
   }, 700);
   if (navigator.vibrate) navigator.vibrate([10,30,14]);
   var _c = concertData.find(function(x){ return x.id === id; });
-  var prev = _c ? _c.attended : undefined;
+  var prev = _c ? _c.attended : undefined, prevStream = _c ? _c.streamed : undefined, prevPending = _c ? _c.participationPending : undefined;
   setAttended(id, true, true);
   if (_c) showUndoBar('已撕票入場 · '+(_c.artist ? String(_c.artist).split(/[、,，]/)[0].trim() : _c.name)+' '+(+_c.date.slice(5,7))+'/'+(+_c.date.slice(8,10)), function(){
     if (prev === undefined) delete _c.attended; else _c.attended = prev;
+    if(prevStream===undefined)delete _c.streamed;else _c.streamed=prevStream;
+    if(prevPending===undefined)delete _c.participationPending;else _c.participationPending=prevPending;
     saveConcertLocal(); syncConcertTo();
     if (currentTab === 'concert') { var sy = window.scrollY; renderConcerts(); window.scrollTo(0, sy); }
     if (currentTab === 'home') renderHome();
@@ -7094,7 +7117,7 @@ function renderHomeAsk(){
   if (!el) return;
   var today = rcToday(), wk = new Date(today); wk.setDate(wk.getDate() - 7);
   var list = concertData.filter(function(c){
-    if (c.attended !== undefined) return false;
+    if (c.attended !== undefined || c.streamed !== undefined) return false;
     var d = rcDate(c.date);
     return d && d < today && d >= wk;
   }).sort(function(a,b){ return (b.date||'').localeCompare(a.date||''); });
@@ -7105,17 +7128,16 @@ function renderHomeAsk(){
   var who = c.artist ? String(c.artist).split(/[、,，]/)[0].trim() : c.name;
   el.innerHTML = '<div class="home-ask">'+
     '<div class="home-ask-cv">🎵'+(c.cover ? '<img id="homeAskCv" alt="" style="display:none" onload="this.style.display=\'block\'" onerror="this.remove()"'+(c.cover.indexOf('onedrive:')===0?'':' src="'+c.cover+'"')+'>' : '')+'</div>'+
-    '<div class="home-ask-t">'+when+(diff>2?' ':'')+'的 '+escHtml(who)+' 你有去嗎？<small>'+fmt(c.date)+(c.venue?' '+escHtml(c.venue):'')+'</small></div>'+
-    '<div class="home-ask-b"><button class="y" onclick="homeAskAnswer('+c.id+',true)">有去</button><button class="n" onclick="homeAskAnswer('+c.id+',false)">沒去</button></div>'+
+    '<div class="home-ask-t">'+when+(diff>2?' ':'')+'的 '+escHtml(who)+' 你有參與嗎？<small>'+fmt(c.date)+(c.venue?' '+escHtml(c.venue):'')+'</small></div>'+
+    '<div class="home-ask-b">'+(!isLiveType(c.type)?'<button class="y" onclick="homeAskAnswer('+c.id+',\'live\')">有去現場</button>':'')+'<button class="stream" onclick="homeAskAnswer('+c.id+',\'online\')">'+(isLiveType(c.type)?'有觀看':'有看直播')+'</button><button class="n" onclick="homeAskAnswer('+c.id+',\'none\')">沒有參與</button></div>'+
   '</div>';
   if (c.cover && c.cover.indexOf('onedrive:') === 0) {
     poolResolve(c.cover, function(url){ var im = document.getElementById('homeAskCv'); if (im && url) im.src = url; }, resolveThumb);
   }
 }
-function homeAskAnswer(id, yes){
-  setAttended(id, yes, true);
-  renderHome();
-  showToast(yes ? '已入場 ✓ 已記到年度回顧' : '好，這場不列入回顧');
+function homeAskAnswer(id, mode){
+  setParticipation(id,mode,true); renderHome();
+  showToast(mode==='live'?'已入場 ✓ 已記到年度回顧':mode==='online'?'線上應援 ✓ 已記到年度回顧':'好，這場不列入回顧');
 }
 
 
@@ -7136,13 +7158,14 @@ function n3Tint(c){
   return toHexColor(c.coverColor || c.autoColor || '#3583CB');
 }
 // 已入場印章：小小、淡淡地蓋在座位跟海報中間
-function n3StampHtml(c){
+function n3StampHtml(c, mode, suffix){
+  var online=mode==='online';
   var d = c.date ? rcDate(c.date) : null;
   var dt = d ? (('0'+(d.getMonth()+1)).slice(-2)+'.'+('0'+d.getDate()).slice(-2)) : '';
-  var k = c.id, pid = 'stp'+k, mid = 'stm'+k, gid = 'stg'+k;
+  var k = c.id, uid=String(k)+(suffix||''), pid = 'stp'+uid, mid = 'stm'+uid, gid = 'stg'+uid;
   // 單色印章：從用力的一側往另一側漸漸變淡（方向依場次不同）
   var ang = (k*67)%360, ca = Math.cos(ang*Math.PI/180), sa = Math.sin(ang*Math.PI/180);
-  return '<div class="n3-stamp" aria-label="已入場"><svg viewBox="0 0 50 50" aria-hidden="true">'+
+  return '<div class="n3-stamp'+(online?' streamed':'')+'" aria-label="'+(online?'線上應援':'已入場')+'"'+(online?' style="--stamp-ink:'+n3StreamInk(c)+'"':'')+'><svg viewBox="0 0 50 50" aria-hidden="true">'+
     '<defs>'+
       '<path id="'+pid+'" d="M25 25 m-16.2 0 a16.2 16.2 0 1 1 32.4 0 a16.2 16.2 0 1 1 -32.4 0"/>'+
       '<linearGradient id="'+gid+'" gradientUnits="userSpaceOnUse" x1="'+(25+24*ca).toFixed(1)+'" y1="'+(25+24*sa).toFixed(1)+'" x2="'+(25-24*ca).toFixed(1)+'" y2="'+(25-24*sa).toFixed(1)+'">'+
@@ -7153,13 +7176,20 @@ function n3StampHtml(c){
     '<g mask="url(#'+mid+')">'+
       '<circle cx="25" cy="25" r="23" fill="none" stroke="currentColor" stroke-width="1.7"/>'+
       '<circle cx="25" cy="25" r="11.2" fill="none" stroke="currentColor" stroke-width="1"/>'+
-      '<text font-size="6.4" font-weight="900" letter-spacing="1.05" fill="currentColor"><textPath href="#'+pid+'" xlink:href="#'+pid+'">ADMITTED ★ ADMITTED ★</textPath></text>'+
-      '<path d="M25 18.6 C25.7 22.6 27.4 24.3 31.4 25 C27.4 25.7 25.7 27.4 25 31.4 C24.3 27.4 22.6 25.7 18.6 25 C22.6 24.3 24.3 22.6 25 18.6Z" fill="currentColor"/>'+
+      '<text font-size="6.4" font-weight="900" letter-spacing="1.05" fill="currentColor"><textPath href="#'+pid+'" xlink:href="#'+pid+'">'+(online?'STREAMED ★ STREAMED ★':'ADMITTED ★ ADMITTED ★')+'</textPath></text>'+
+      (online?'<rect x="18.2" y="20" width="13.6" height="10" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M23 22.1L28 25L23 27.9Z" fill="currentColor"/>':'<path d="M25 18.6 C25.7 22.6 27.4 24.3 31.4 25 C27.4 25.7 25.7 27.4 25 31.4 C24.3 27.4 22.6 25.7 18.6 25 C22.6 24.3 24.3 22.6 25 18.6Z" fill="currentColor"/>')+
     '</g>'+
   '</svg></div>';
 }
+function n3StreamInk(c){
+  var h=n3Tint(c).replace('#',''),light=n3IsLight('#'+h), target=light?18:255;
+  if(!/^[0-9a-f]{6}$/i.test(h))return light?'#253348':'#E4ECF7';
+  return '#'+[0,2,4].map(function(i){return Math.round(parseInt(h.substr(i,2),16)*.35+target*.65).toString(16).padStart(2,'0');}).join('');
+}
 function n3Pill(c){
-  if (c.attended === true) return '';
+  var mode=rcParticipation(c,false);
+  if (mode==='online') return '<span class="n3-pill end">線上應援</span>';
+  if (mode==='live') return '';
   var cd = calcCountdown(c.date);
   if (!cd) return '';
   if (cd.passed) return '<span class="n3-pill end">已結束</span>';
@@ -7168,7 +7198,7 @@ function n3Pill(c){
 }
 function concertCardHtml(c, o){
   o = o || {};
-  var adm = !o.recap && c.attended === true;
+  var mode=rcParticipation(c,!!o.recap), adm=!o.recap&&mode==='live';
   var d = c.date ? rcDate(c.date) : null;
   var dt = d ? ((d.getMonth()+1)+'.'+d.getDate()) : '—';
   var wd = d ? ['SUN','MON','TUE','WED','THU','FRI','SAT'][d.getDay()] : '';
@@ -7192,8 +7222,8 @@ function concertCardHtml(c, o){
           seat+
         '</div>'+
       '</div>'+
-      (adm ? n3StampHtml(c) : '')+
-      ((o.recap || adm) ? '' : ticketTabHtml(c.id, o.canTear))+
+      (mode ? n3StampHtml(c,mode,o.recap?'r':'') : '')+
+      ((o.recap || adm) ? '' : (mode==='online'||isLiveType(c.type)?'<div class="ticket-tab static-tab"><div class="tab-dash"></div><div class="tab-txt">'+(mode==='online'?'STREAMED':'ONLINE')+'</div><div class="tab-bar"></div></div>':ticketTabHtml(c.id,o.canTear)))+
     '</div>'+
   '</div>';
 }
