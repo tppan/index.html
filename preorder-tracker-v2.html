@@ -1935,6 +1935,22 @@ html:not(.cc-bw):not(.cc-tint) #concertCards .ticket.n3.lightbg:not(.rc)[style*=
   -webkit-mask-image:linear-gradient(to right,transparent 0,rgba(0,0,0,.35) 6px,rgba(0,0,0,.8) 13px,#000 18px,#000 calc(100% - 18px),rgba(0,0,0,.8) calc(100% - 13px),rgba(0,0,0,.35) calc(100% - 6px),transparent 100%);
   mask-image:linear-gradient(to right,transparent 0,rgba(0,0,0,.35) 6px,rgba(0,0,0,.8) 13px,#000 18px,#000 calc(100% - 18px),rgba(0,0,0,.8) calc(100% - 13px),rgba(0,0,0,.35) calc(100% - 6px),transparent 100%)}
 
+/* G9 Clean / B: poster-derived palette only, one continuous field mirrored into stub.
+   List scoped: no blurred image, nebula, gloss or material textures. */
+#concertCards .ticket.n3.g9-ready{background:var(--g9-field) left top/calc(100% - 150px) 100% no-repeat,var(--g9-edge) left top/100% 100% no-repeat,var(--g9-base);color:var(--g9-ink)}
+#concertCards .ticket.n3.g9-ready.admitted{background-size:calc(100% - 120px) 100%,100% 100%,auto}
+#concertCards .ticket.n3.g9-ready::before{background:none}
+#concertCards .ticket.n3.g9-ready .n3-poster{mask-image:linear-gradient(90deg,transparent 0,transparent 14px,rgba(0,0,0,.16) 18px,rgba(0,0,0,.5) 22px,rgba(0,0,0,.85) 26px,#000 28px,#000 calc(100% - 18px),rgba(0,0,0,.85) calc(100% - 13px),rgba(0,0,0,.5) calc(100% - 9px),rgba(0,0,0,.15) calc(100% - 4px),transparent 100%);-webkit-mask-image:linear-gradient(90deg,transparent 0,transparent 14px,rgba(0,0,0,.16) 18px,rgba(0,0,0,.5) 22px,rgba(0,0,0,.85) 26px,#000 28px,#000 calc(100% - 18px),rgba(0,0,0,.85) calc(100% - 13px),rgba(0,0,0,.5) calc(100% - 9px),rgba(0,0,0,.15) calc(100% - 4px),transparent 100%)}
+#concertCards .ticket.n3.g9-ready .n3-in,#concertCards .ticket.n3.g9-ready .n3-dt em,#concertCards .ticket.n3.g9-ready .n3-ln,#concertCards .ticket.n3.g9-ready .n3-ln svg{color:var(--g9-ink);text-shadow:none}
+#concertCards .ticket.n3.g9-ready .n3-nm{color:var(--g9-title,var(--g9-ink));text-shadow:none}
+#concertCards .ticket.n3.g9-ready .ticket-tab{background:var(--g9-stub) center/100% 100% no-repeat,var(--g9-base)}
+#concertCards .ticket.n3.g9-ready .tab-txt{color:var(--g9-ink);text-shadow:none;opacity:1}
+#concertCards .ticket.n3.g9-ready .tab-dash{background-image:repeating-linear-gradient(to bottom,var(--g9-ink) 0,var(--g9-ink) 3px,transparent 3px,transparent 6px);opacity:.5}
+#concertCards .ticket.n3.g9-ready .tab-bar{background:repeating-linear-gradient(to right,var(--g9-ink) 0,var(--g9-ink) 1px,transparent 1px,transparent 3px,var(--g9-ink) 3px,var(--g9-ink) 5px,transparent 5px,transparent 6px);opacity:.75}
+#concertCards .ticket.n3.g9-ready .n3-pill{color:var(--g9-ink);background:var(--g9-base)}
+#concertCards .ticket.n3.g9-ready .n3-stamp{color:var(--g9-ink);mix-blend-mode:normal}
+#concertCards .ticket.n3.g9-ready>.n3-neb,#concertCards .ticket.n3.g9-ready>.n3-concert-atmosphere{display:none!important}
+
 /* 背景濃度調整器（網址加 ?tune=1 才出現） */
 #ccTune{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);z-index:9999;background:rgba(13,19,33,.92);color:#EBEFF6;border-radius:14px;padding:12px 14px 10px;font-size:12px;box-shadow:0 10px 30px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 #ccTune .r{display:flex;align-items:center;gap:10px;margin:6px 0}
@@ -7286,6 +7302,7 @@ function n3CoverMiss(el){
   var tk = el && el.closest ? el.closest('.ticket') : null;
   if (!tk) { if (el) el.outerHTML = '<span class="ticket-cover-ph-icon">🎵</span>'; return; }
   n3EdgeClear(tk);
+  tk.classList.remove('g9-ready');delete tk._g9Result;
   tk.classList.add('cv-miss');
   if(tk.classList.contains('rc')){tk.classList.remove('rc-immersive');var at=tk.querySelector('.rc-atmosphere'),du=tk.querySelector('.rc-dust');if(at)at.remove();if(du)du.remove();}
   else if(tk.closest('#concertCards')){var concertAt=tk.querySelector('.n3-concert-atmosphere');if(concertAt)concertAt.remove();}
@@ -7424,7 +7441,7 @@ function _accNext(){
     try { saveConcertLocal(); } catch(e) {}
     clearTimeout(_accSyncT); _accSyncT = setTimeout(function(){ try { syncConcertTo(); } catch(e){} }, 4000);
     var acc = n3AccentFor(job.c);
-    if (acc) document.querySelectorAll('[data-cid="'+job.c.id+'"]').forEach(function(t){ t.classList.add('has-acc'); t.style.setProperty('--acc', acc); });
+    document.querySelectorAll('[data-cid="'+job.c.id+'"]').forEach(function(t){ if(t._g9Result)t.style.setProperty('--g9-title',g9TitleColor(job.c,t._g9Result));if(acc){t.classList.add('has-acc');t.style.setProperty('--acc',acc);} });
     _accBusy = false; setTimeout(_accNext, 60);
   }, job.c.cover);
 }
@@ -7772,7 +7789,7 @@ function n3PosterTone(tk, src){
 // 演唱會列表星雲：深底才做；淺底維持乾淨
 var n3NebCache = {};
 function n3NebulaFor(tk){
-  if (!tk || tk.classList.contains('lightbg') || tk.classList.contains('nocover') || tk.classList.contains('cv-miss')) { var o = tk && tk.querySelector('.n3-neb'); if (o) o.remove(); return; }
+  if (!tk || tk.classList.contains('g9-ready') || tk.classList.contains('lightbg') || tk.classList.contains('nocover') || tk.classList.contains('cv-miss')) { var o = tk && tk.querySelector('.n3-neb'); if (o) o.remove(); return; }
   var seed = parseInt(tk.getAttribute('data-cid'),10) || 1;
   var tint = getComputedStyle(tk).getPropertyValue('--tint').trim(); if (!/^#/.test(tint)) return;
   var base = n3EdgeHex(tint), W = Math.max(200, tk.offsetWidth || 358), H = tk.offsetHeight || 150;
@@ -7860,6 +7877,97 @@ function n3NebulaFor(tk){
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
 })();
+// G9-B clean palette: hue histogram, restrained HSL tones, broad irregular lobes.
+// No image pixels are drawn into the background; the original poster remains a separate layer.
+var g9Cache=new Map();
+function g9Mix(a,b,t){return a.map(function(v,i){return v+(b[i]-v)*t;});}
+function g9Hex(a){return '#'+a.map(function(v){return Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0');}).join('');}
+function g9Hsl(a){
+  var r=a[0]/255,g=a[1]/255,b=a[2]/255,max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min,l=(max+min)/2,h=0,s=0;
+  if(d){s=d/(1-Math.abs(2*l-1));h=(max===r?(g-b)/d:max===g?(b-r)/d+2:(r-g)/d+4)/6;h=(h+1)%1;}
+  return [h,s,l];
+}
+function g9Rgb(h,s,l){
+  var a=s*Math.min(l,1-l);
+  function f(n){var k=(n+h*12)%12;return 255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)));}
+  return [f(0),f(8),f(4)];
+}
+function g9Palette(pixels,manual,fallback){
+  var buckets=Array.from({length:12},function(){return {n:0,r:0,g:0,b:0};}),sum=0,count=0,dark=0,bright=0;
+  for(var i=0;i<pixels.length;i+=4){
+    if(pixels[i+3]<128)continue;
+    var a=[pixels[i],pixels[i+1],pixels[i+2]],v=g9Hsl(a);sum+=v[2];count++;if(v[2]<.30)dark++;if(v[2]>.58)bright++;
+    if(v[1]<.25||v[2]<.14||v[2]>.94)continue;
+    var k=Math.floor((v[0]*12+.5)%12),b=buckets[k];b.n++;b.r+=a[0];b.g+=a[1];b.b+=a[2];
+  }
+  var top=buckets.slice().sort(function(a,b){return b.n-a.n;})[0],rgb=top.n>count*.015?[top.r/top.n,top.g/top.n,top.b/top.n]:n3EdgeHex(fallback);
+  var hsl=g9Hsl(rgb),light=count?!(dark/count>.48&&sum/count<.40):n3IsLight(fallback);
+  if(manual){hsl=g9Hsl(n3EdgeHex(manual));light=n3IsLight(manual);}
+  var h=hsl[0],s=hsl[1],neutral=s<.11;
+  // Clean bright posters: pale near-neutral base with a muted, still chromatic accent.
+  var base=g9Rgb(h,neutral?.035:Math.min(.62,s*.76),light?.93:.16);
+  var outer=g9Rgb(h,neutral?.025:Math.min(.52,s*.55),light?.98:.12);
+  var accent=g9Rgb(h,neutral?.08:Math.min(.70,s*.85),light?.77:.31);
+  var mid=g9Rgb(h,neutral?.055:Math.min(.52,s*.60),light?.87:.235);
+  return {base:base,outer:outer,accent:accent,mid:mid,ink:light?[20,30,48]:[255,255,255],light:light};
+}
+function g9MakeField(p){
+  var W=120,H=84,raw=[],min=Infinity,ink=p.ink;
+  function lobe(x,y,cx,cy,sx,sy){return Math.exp(-.5*(Math.pow((x-cx)/sx,2)+Math.pow((y-cy)/sy,2)));}
+  function cr(a,b){return n3EdgeCR(a,b);}
+  for(var y=0;y<H;y++)for(var x=0;x<W;x++){
+    var u=x/(W-1),v=y/(H-1),xx=u+.11*Math.sin(6.28*(v*.86+u*.31)+3.5),yy=v+.09*Math.sin(6.28*(u*.9+v*.19)-3.5);
+    var bg=g9Mix(p.base,p.outer,lobe(u,v,.02,.18,.46,.37)*.85);
+    var t=Math.max(lobe(xx,yy,.91,.15,.34,.36)*.92,lobe(xx,yy,.72,.79,.29,.28)*.38);
+    var a=t<.53?g9Mix(bg,p.mid,t/.53):g9Mix(p.mid,p.accent,(t-.53)/.47);
+    raw.push(a);min=Math.min(min,cr(a,ink));
+  }
+  // One uniform attenuation across the whole field, never local bright strips.
+  var amt=0;if(min<4.7){var lo=0,hi=1;for(var j=0;j<12;j++){var m=(lo+hi)/2;if(raw.every(function(a){return cr(g9Mix(a,p.base,m).map(Math.round),ink)>=4.7;}))hi=m;else lo=m;}amt=hi;}
+  var colors=raw.map(function(a){return g9Mix(a,p.base,amt).map(Math.round);});
+  function make(w,h,at){
+    var cv=document.createElement('canvas');cv.width=w;cv.height=h;var ctx=cv.getContext('2d'),d=ctx.createImageData(w,h);
+    for(var y=0;y<h;y++)for(var x=0;x<w;x++){var a=at(x,y),k=(y*w+x)*4;d.data[k]=a[0];d.data[k+1]=a[1];d.data[k+2]=a[2];d.data[k+3]=255;}
+    ctx.putImageData(d,0,0);return 'url("'+cv.toDataURL('image/png')+'")';
+  }
+  return {p:p,colors:colors,field:make(W,H,function(x,y){return colors[y*W+x];}),stub:make(W,H,function(x,y){return colors[y*W+W-1-x];}),edge:make(1,H,function(x,y){return colors[y*W+W-1];}),min:colors.reduce(function(m,a){return Math.min(m,cr(a,ink));},Infinity)};
+}
+function g9TitleColor(c,result){
+  var p=result.p,a=c.accentMode==='off'?'':c.accentMode==='manual'?c.accentColor:c.autoTextColor;
+  if(!a||a==='none')return g9Hex(p.ink);
+  var h=n3EdgeHex(a),colors=result.colors;
+  function pass(v){return colors.every(function(b){return n3EdgeCR(v,b)>=4.55;});}
+  if(pass(h))return g9Hex(h);
+  // Preserve hue by changing HSL lightness first, then fall back to readable ink.
+  var hsl=g9Hsl(h),end=p.light?0:1;
+  for(var i=1;i<=30;i++){var v=g9Rgb(hsl[0],hsl[1],hsl[2]+(end-hsl[2])*i/30).map(Math.round);if(pass(v))return g9Hex(v);}
+  return g9Hex(p.ink);
+}
+function g9Apply(tk,c,r){
+  if(!tk.isConnected||tk.classList.contains('cv-miss')||tk.classList.contains('nocover'))return;
+  tk._g9Result=r;
+  tk.style.setProperty('--g9-field',r.field);tk.style.setProperty('--g9-stub',r.stub);tk.style.setProperty('--g9-edge',r.edge);
+  tk.style.setProperty('--g9-base',g9Hex(r.p.base));tk.style.setProperty('--g9-ink',g9Hex(r.p.ink));tk.style.setProperty('--g9-title',g9TitleColor(c,r));
+  tk.classList.toggle('lightbg',r.p.light);tk.classList.add('g9-ready');
+}
+function g9Load(tk,img,src){
+  var c=concertData.find(function(x){return String(x.id)===tk.getAttribute('data-cid');});if(!c)return;
+  var key=(c.cover&&c.cover.indexOf('onedrive:')===0?c.cover:src.indexOf('data:')===0?src.length+':'+src.slice(-80):src)+'|'+(c.coverColor||'')+'|'+n3Tint(c);
+  if(g9Cache.has(key)){g9Apply(tk,c,g9Cache.get(key));return;}
+  function compute(im){
+    try{
+      var cv=document.createElement('canvas');cv.width=80;cv.height=100;var ctx=cv.getContext('2d',{willReadFrequently:true});ctx.drawImage(im,0,0,80,100);
+      var p=g9Palette(ctx.getImageData(0,0,80,100).data,c.coverColor,n3Tint(c)),r=g9MakeField(p);
+      if(g9Cache.size>=40)g9Cache.delete(g9Cache.keys().next().value);g9Cache.set(key,r);
+      if(tk.contains(img))g9Apply(tk,c,r);return true;
+    }catch(e){return false;}
+  }
+  if(compute(img))return;
+  n3FetchImgBlob(src,c.cover,'g9#'+c.id).then(function(b){
+    var u=URL.createObjectURL(b),im=new Image();im.onload=function(){compute(im);URL.revokeObjectURL(u);};im.onerror=function(){URL.revokeObjectURL(u);};im.src=u;
+  }).catch(function(){ /* safe fallback: original tint and readable existing text */ });
+}
+
 function n3ConcertAtmosphereLoaded(tk,src){
   if (!tk || !src || !tk.closest('#concertCards') || tk.classList.contains('rc') || tk.classList.contains('nocover') || tk.classList.contains('cv-miss')) return;
   var layer=tk.querySelector('.n3-concert-atmosphere');
@@ -7882,9 +7990,8 @@ function n3PosterEdgeLoaded(img){
   var src = img.currentSrc || img.src; if (!src) return;
   if (!tk.classList.contains('rc') && tk.closest('#concertCards')) {
     // 演唱會列表：改用「海報模糊延展＋自訂色」背景，不再做邊緣延伸（星雲／副券延伸色／海報溶接）
-    n3ConcertAtmosphereLoaded(tk,src);
     n3EdgeClear(tk);
-    try { n3PosterTone(tk, src); } catch(e) { try { n3NebulaFor(tk); } catch(_) {} }
+    g9Load(tk,img,src);
     return;
   }
   if(tk.classList.contains('rc')){
