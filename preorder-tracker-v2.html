@@ -1951,6 +1951,15 @@ html:not(.cc-bw):not(.cc-tint) #concertCards .ticket.n3.lightbg:not(.rc)[style*=
 #concertCards .ticket.n3.g9-ready .n3-stamp{color:var(--g9-ink);mix-blend-mode:normal}
 #concertCards .ticket.n3.g9-ready>.n3-neb,#concertCards .ticket.n3.g9-ready>.n3-concert-atmosphere{display:none!important}
 
+/* 主題色背景（thm）：海報抓一個主題色＋一點相近副色點綴；越靠近海報越接近原色。
+   html 加 cc-g9 才改用 G9 版。 */
+#concertCards .ticket.n3.thm-ready{background:var(--thm-bg) left top/100% 100% no-repeat,var(--thm-base)}
+#concertCards .ticket.n3.thm-ready::before{background:none}
+#concertCards .ticket.n3.thm-ready .ticket-tab{background:transparent}
+#concertCards .ticket.n3.thm-ready .n3-poster{background:transparent;-webkit-mask-image:linear-gradient(90deg,transparent 0,rgba(0,0,0,.35) 8px,rgba(0,0,0,.8) 18px,#000 28px,#000 calc(100% - 8px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,rgba(0,0,0,.35) 8px,rgba(0,0,0,.8) 18px,#000 28px,#000 calc(100% - 8px),transparent 100%)}
+#concertCards .ticket.n3.thm-ready.admitted .n3-poster{-webkit-mask-image:linear-gradient(90deg,transparent 0,rgba(0,0,0,.35) 8px,rgba(0,0,0,.8) 18px,#000 28px);mask-image:linear-gradient(90deg,transparent 0,rgba(0,0,0,.35) 8px,rgba(0,0,0,.8) 18px,#000 28px)}
+#concertCards .ticket.n3.thm-ready>.n3-neb,#concertCards .ticket.n3.thm-ready>.n3-concert-atmosphere,#concertCards .ticket.n3.thm-ready>.n3-wash{display:none!important}
+
 /* 背景濃度調整器（網址加 ?tune=1 才出現） */
 #ccTune{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);z-index:9999;background:rgba(13,19,33,.92);color:#EBEFF6;border-radius:14px;padding:12px 14px 10px;font-size:12px;box-shadow:0 10px 30px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 #ccTune .r{display:flex;align-items:center;gap:10px;margin:6px 0}
@@ -7302,7 +7311,7 @@ function n3CoverMiss(el){
   var tk = el && el.closest ? el.closest('.ticket') : null;
   if (!tk) { if (el) el.outerHTML = '<span class="ticket-cover-ph-icon">🎵</span>'; return; }
   n3EdgeClear(tk);
-  tk.classList.remove('g9-ready');delete tk._g9Result;
+  tk.classList.remove('g9-ready','thm-ready');delete tk._g9Result;delete tk._thm;
   tk.classList.add('cv-miss');
   if(tk.classList.contains('rc')){tk.classList.remove('rc-immersive');var at=tk.querySelector('.rc-atmosphere'),du=tk.querySelector('.rc-dust');if(at)at.remove();if(du)du.remove();}
   else if(tk.closest('#concertCards')){var concertAt=tk.querySelector('.n3-concert-atmosphere');if(concertAt)concertAt.remove();}
@@ -7441,7 +7450,7 @@ function _accNext(){
     try { saveConcertLocal(); } catch(e) {}
     clearTimeout(_accSyncT); _accSyncT = setTimeout(function(){ try { syncConcertTo(); } catch(e){} }, 4000);
     var acc = n3AccentFor(job.c);
-    document.querySelectorAll('[data-cid="'+job.c.id+'"]').forEach(function(t){ if(t._g9Result)t.style.setProperty('--g9-title',g9TitleColor(job.c,t._g9Result));if(acc){t.classList.add('has-acc');t.style.setProperty('--acc',acc);} });
+    document.querySelectorAll('[data-cid="'+job.c.id+'"]').forEach(function(t){ if(t._g9Result)t.style.setProperty('--g9-title',g9TitleColor(job.c,t._g9Result));if(acc){t.classList.add('has-acc');t.style.setProperty('--acc',t._thm?thmFixAcc(acc,t._thm.bgs,t._thm.light):acc);} });
     _accBusy = false; setTimeout(_accNext, 60);
   }, job.c.cover);
 }
@@ -7968,6 +7977,84 @@ function g9Load(tk,img,src){
   }).catch(function(){ /* safe fallback: original tint and readable existing text */ });
 }
 
+// ===== 主題色背景（thm）=====
+// 從海報挑一個主題色當底，越靠近海報越接近原色（深色票往原色亮、淺色票往原色深一點）；
+// 再放一小團相近色相的副色光點綴（對比色不混，避免變灰）。海報左緣大面積黑色的淺色票自動改深色。
+var thmCache=new Map();
+function thmHsl(r,g,b){r/=255;g/=255;b/=255;var M=Math.max(r,g,b),m=Math.min(r,g,b),h=0,s=0,l=(M+m)/2;if(M!==m){var d=M-m;s=l>.5?d/(2-M-m):d/(M+m);h=M===r?(g-b)/d+(g<b?6:0):M===g?(b-r)/d+2:(r-g)/d+4;h/=6;}return[h,s,l];}
+function thmRgb(h,s,l){if(!s)return[l*255,l*255,l*255];var q=l<.5?l*(1+s):l+s-l*s,p=2*l-q;function f(t){if(t<0)t+=1;if(t>1)t-=1;return t<1/6?p+(q-p)*6*t:t<1/2?q:t<2/3?p+(q-p)*(2/3-t)*6:p;}return[f(h+1/3)*255,f(h)*255,f(h-1/3)*255];}
+function thmCss(c,a){return 'rgba('+Math.round(c[0])+','+Math.round(c[1])+','+Math.round(c[2])+','+(a==null?1:a)+')';}
+function thmHd(a,b){var d=Math.abs(a-b);return Math.min(d,1-d);}
+function thmAnalyze(im,c){
+  var w=48,h=60,cv=document.createElement('canvas');cv.width=w;cv.height=h;var x=cv.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,w,h);
+  var d=x.getImageData(0,0,w,h).data,px=[],i,k;for(i=0;i<d.length;i+=4)px.push([d[i],d[i+1],d[i+2]]);
+  // 海報左緣：深色比例（判斷淺色票要不要改深色）
+  var edgeDark=0,edgeN=0;for(var yy=0;yy<h;yy++)for(var xx=0;xx<Math.round(w*.15);xx++){var q=(yy*w+xx)*4;edgeN++;if(thmHsl(d[q],d[q+1],d[q+2])[2]<.22)edgeDark++;}
+  // k-means 抓色
+  var K=7,cs=[];for(k=0;k<K;k++)cs.push(px[Math.floor((k+.5)*px.length/K)].slice());
+  var as=new Array(px.length);
+  for(var it=0;it<10;it++){var sm=cs.map(function(){return[0,0,0,0];});
+    for(i=0;i<px.length;i++){var p=px[i],bi=0,bd=1e9;for(k=0;k<K;k++){var cc=cs[k],dd=(p[0]-cc[0])*(p[0]-cc[0])+(p[1]-cc[1])*(p[1]-cc[1])+(p[2]-cc[2])*(p[2]-cc[2]);if(dd<bd){bd=dd;bi=k;}}as[i]=bi;sm[bi][0]+=p[0];sm[bi][1]+=p[1];sm[bi][2]+=p[2];sm[bi][3]++;}
+    cs=cs.map(function(cc,k){return sm[k][3]?[sm[k][0]/sm[k][3],sm[k][1]/sm[k][3],sm[k][2]/sm[k][3]]:cc;});}
+  var cnt=cs.map(function(){return 0;});as.forEach(function(a){cnt[a]++;});
+  var pal=cs.map(function(cc,k){var v=thmHsl(cc[0],cc[1],cc[2]);return{c:cc,n:cnt[k]/px.length,h:v[0],s:v[1],l:v[2]};}).filter(function(o){return o.n>.01;});
+  var viv=pal.filter(function(o){return o.l>.12&&o.l<.9;}).sort(function(a,b){return b.s*Math.sqrt(b.n)-a.s*Math.sqrt(a.n);});
+  var pk=[];viv.forEach(function(o){if(pk.length<4&&pk.every(function(p){return thmHd(p.h,o.h)>.06||Math.abs(p.l-o.l)>.25;}))pk.push(o);});
+  if(!pk.length)pk.push(pal.slice().sort(function(a,b){return b.n-a.n;})[0]);
+  var A=pk[0];
+  if(c&&c.coverColor){var mc=n3EdgeHex(c.coverColor),mv=thmHsl(mc[0],mc[1],mc[2]);A={c:mc,h:mv[0],s:mv[1],l:mv[2]};}
+  var B=pk.find(function(o){return o!==A&&thmHd(o.h,A.h)>.04&&thmHd(o.h,A.h)<=.28&&o.s>.2;});
+  var sat=Math.min(1,Math.max(A.s,.45)),bh,bs;
+  if(B){bh=B.h;bs=B.s;}else{var B2=pk[1]||A,dir=((B2.h-A.h+1.5)%1)-.5;bh=(A.h+(dir>=0?.07:-.07)+1)%1;bs=sat;}
+  bs=Math.min(1,Math.max(bs,.5));
+  return{h:A.h,sat:sat,bh:bh,bs:bs,edgeDark:edgeN?edgeDark/edgeN:0};
+}
+function thmDraw(a,light,W,H,px0,pR,seed){
+  var c0=light?thmRgb(a.h,a.sat*.7,.93):thmRgb(a.h,a.sat,.12),c1=light?thmRgb(a.h,a.sat*.85,.82):thmRgb(a.h,Math.min(1,a.sat*1.1),.27);
+  var bc=light?thmRgb(a.bh,a.bs,.8):thmRgb(a.bh,a.bs,.4);
+  // 先畫在小畫布上再放大＝免 ctx.filter 的柔化（舊版 iOS 不支援 filter）
+  var f=6,w=Math.max(8,Math.round(W/f)),h=Math.max(4,Math.round(H/f)),sc=document.createElement('canvas');sc.width=w;sc.height=h;var x=sc.getContext('2d');
+  var g=x.createLinearGradient(0,0,pR/f,0);g.addColorStop(0,thmCss(c0));g.addColorStop(.3,thmCss(c0));g.addColorStop(1,thmCss(c1));x.fillStyle=g;x.fillRect(0,0,w,h);
+  if(W>pR+1){var gt=x.createLinearGradient(pR/f,0,w,0),ce=c1.map(function(v,i){return v+(c0[i]-v)*.45;});gt.addColorStop(0,thmCss(c1));gt.addColorStop(1,thmCss(ce));x.fillStyle=gt;x.fillRect(pR/f,0,w-pR/f,h);}
+  var sd=seed>>>0;function rnd(){sd=(sd*1664525+1013904223)>>>0;return sd/4294967296;}
+  var spots=[[.05,.1],[.08,.95],[.55,1],[.45,0]],sp=spots[Math.floor(rnd()*spots.length)],r=h*(.9+rnd()*.4);
+  x.globalCompositeOperation=light?'source-over':'screen';
+  x.save();x.translate(sp[0]*w,sp[1]*h);x.scale(1.6,1);var rg=x.createRadialGradient(0,0,0,0,0,r);rg.addColorStop(0,thmCss(bc,light?.45:.5));rg.addColorStop(.5,thmCss(bc,light?.2:.22));rg.addColorStop(1,thmCss(bc,0));x.fillStyle=rg;x.fillRect(-r,-r,2*r,2*r);x.restore();
+  var S=1.5,cv=document.createElement('canvas');cv.width=Math.round(W*S);cv.height=Math.round(H*S);var y=cv.getContext('2d');y.imageSmoothingEnabled=true;y.imageSmoothingQuality='high';y.drawImage(sc,0,0,cv.width,cv.height);
+  try{var id=y.getImageData(0,0,cv.width,cv.height),dd=id.data;for(var i=0;i<dd.length;i+=4){var n=(rnd()-.5)*5;dd[i]+=n;dd[i+1]+=n;dd[i+2]+=n;}y.putImageData(id,0,0);}catch(e){}
+  return{url:'url("'+cv.toDataURL('image/jpeg',.9)+'")',c0:c0,c1:c1,mid:c0.map(function(v,i){return v+(c1[i]-v)*.5;})};
+}
+function thmFixAcc(hex,bgs,light){
+  var h=n3EdgeHex(hex);function pass(v){return bgs.every(function(b){return n3EdgeCR(v,b)>=4.5;});}
+  if(pass(h))return hex;var v=thmHsl(h[0],h[1],h[2]),end=light?0:1;
+  for(var i=1;i<=30;i++){var t=thmRgb(v[0],v[1],v[2]+(end-v[2])*i/30).map(Math.round);if(pass(t))return '#'+t.map(function(q){return q.toString(16).padStart(2,'0');}).join('');}
+  return light?'#1c1a16':'#ffffff';
+}
+function thmApply(tk,c,a){
+  if(!tk.isConnected||tk.classList.contains('cv-miss')||tk.classList.contains('nocover'))return;
+  var light=n3IsLight(n3Tint(c));if(light&&a.edgeDark>.55)light=false;   // 海報左緣大面積黑：淺色票改深色
+  tk.classList.toggle('lightbg',light);
+  var R=tk.getBoundingClientRect(),W=Math.round(R.width)||358,H=Math.round(R.height)||150,pp=tk.querySelector('.n3-poster'),px0,pR;
+  if(pp&&R.width){var Q=pp.getBoundingClientRect();px0=Q.left-R.left;pR=Q.right-R.left;}else{pR=tk.classList.contains('admitted')?W:W-30;px0=pR-120;}
+  var key=W+'x'+H+'|'+Math.round(px0)+'|'+Math.round(pR)+'|'+light;a.draw=a.draw||{};
+  var r=a.draw[key]||(a.draw[key]=thmDraw(a,light,W,H,px0,pR,(parseInt(tk.getAttribute('data-cid'),10)||1)*2654435761));
+  tk._thm={bgs:[r.c0,r.mid],light:light};
+  tk.style.setProperty('--thm-bg',r.url);tk.style.setProperty('--thm-base',thmCss(r.c0));
+  var acc=n3AccentFor(c);if(acc)tk.style.setProperty('--acc',thmFixAcc(acc,tk._thm.bgs,light));
+  tk.classList.add('thm-ready');
+}
+function thmLoad(tk,img,src){
+  var c=concertData.find(function(x){return String(x.id)===tk.getAttribute('data-cid');});if(!c)return;
+  var key=(c.cover&&c.cover.indexOf('onedrive:')===0?c.cover:src.indexOf('data:')===0?src.length+':'+src.slice(-80):src)+'|'+(c.coverColor||'');
+  if(thmCache.has(key)){thmApply(tk,c,thmCache.get(key));return;}
+  function compute(im){
+    try{var a=thmAnalyze(im,c);if(thmCache.size>=60)thmCache.delete(thmCache.keys().next().value);thmCache.set(key,a);if(tk.contains(img))thmApply(tk,c,a);return true;}catch(e){return false;}
+  }
+  if(compute(img))return;
+  n3FetchImgBlob(src,c.cover,'thm#'+c.id).then(function(b){
+    var u=URL.createObjectURL(b),im=new Image();im.onload=function(){compute(im);URL.revokeObjectURL(u);};im.onerror=function(){URL.revokeObjectURL(u);};im.src=u;
+  }).catch(function(){});
+}
 function n3ConcertAtmosphereLoaded(tk,src){
   if (!tk || !src || !tk.closest('#concertCards') || tk.classList.contains('rc') || tk.classList.contains('nocover') || tk.classList.contains('cv-miss')) return;
   var layer=tk.querySelector('.n3-concert-atmosphere');
@@ -7989,9 +8076,10 @@ function n3PosterEdgeLoaded(img){
   if (!tk || tk.classList.contains('nocover') || tk.classList.contains('cv-miss')) return;
   var src = img.currentSrc || img.src; if (!src) return;
   if (!tk.classList.contains('rc') && tk.closest('#concertCards')) {
-    // 演唱會列表：改用「海報模糊延展＋自訂色」背景，不再做邊緣延伸（星雲／副券延伸色／海報溶接）
+    // 演唱會列表：主題色背景（thm），不再做邊緣延伸
     n3EdgeClear(tk);
-    g9Load(tk,img,src);
+    if(document.documentElement.classList.contains('cc-g9'))g9Load(tk,img,src);   // （備用）G9 版
+    else thmLoad(tk,img,src);
     return;
   }
   if(tk.classList.contains('rc')){
