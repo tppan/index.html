@@ -8000,6 +8000,8 @@ function thmAnalyze(im,c){
   if(manual)sat=A.s<.08?0:Math.min(1,Math.max(A.s,.3));
   return{manual:manual,manAcc:manAcc,h:A.h,sat:sat,rawS:A.s,bh:bh,bs:bs,edgeDark:edgeN?edgeDark/edgeN:0,chroma:chroma/px.length,white:white/px.length};
 }
+// 預設：輔色＝主題色同色系變深變淺（不規則）；html 加 thm-analog 改回「相近色相副色」版
+function THM_MONO(){return !document.documentElement.classList.contains('thm-analog');}
 function thmDraw(a,light,W,H,px0,pR,seed){
   // 淺色票：海報越「素」（白底、彩色面積少）底色就越接近白，副色光也跟著變淡／不放
   // 海報以無色系為主（彩色面積 < 20%）：主色也用無色系
@@ -8012,12 +8014,23 @@ function thmDraw(a,light,W,H,px0,pR,seed){
   var bc=light?thmRgb(a.bh,a.manAcc?a.bs:a.bs*Math.max(.3,kc),.82-.06*k2):thmRgb(a.bh,a.bs,.4),accA=light?(a.manAcc?.45:kc<.2?0:.45*kc):(neutral&&!a.manAcc?0:.5);
   // 先畫在小畫布上再放大＝免 ctx.filter 的柔化（舊版 iOS 不支援 filter）
   var f=6,w=Math.max(8,Math.round(W/f)),h=Math.max(4,Math.round(H/f)),sc=document.createElement('canvas');sc.width=w;sc.height=h;var x=sc.getContext('2d');
-  var g=x.createLinearGradient(0,0,pR/f,0);g.addColorStop(0,thmCss(c0));g.addColorStop(.3,thmCss(c0));g.addColorStop(1,thmCss(c1));x.fillStyle=g;x.fillRect(0,0,w,h);
+  var g=x.createLinearGradient(0,0,pR/f,0);g.addColorStop(0,thmCss(c0));g.addColorStop(.3,thmCss(c0));g.addColorStop(.65,thmCss(c0.map(function(v,i){return v+(c1[i]-v)*.45;})));g.addColorStop(1,thmCss(c1));x.fillStyle=g;x.fillRect(0,0,w,h);
   if(W>pR+1){var gt=x.createLinearGradient(pR/f,0,w,0),ce=c1.map(function(v,i){return v+(c0[i]-v)*.45;});gt.addColorStop(0,thmCss(c1));gt.addColorStop(1,thmCss(ce));x.fillStyle=gt;x.fillRect(pR/f,0,w-pR/f,h);}
   var sd=seed>>>0;function rnd(){sd=(sd*1664525+1013904223)>>>0;return sd/4294967296;}
   var spots=[[.05,.1],[.08,.95],[.55,1],[.45,0]],sp=spots[Math.floor(rnd()*spots.length)],r=h*(.9+rnd()*.4);
-  x.globalCompositeOperation=light?'source-over':'screen';
-  x.save();x.translate(sp[0]*w,sp[1]*h);x.scale(1.6,1);var rg=x.createRadialGradient(0,0,0,0,0,r);rg.addColorStop(0,thmCss(bc,accA));rg.addColorStop(.5,thmCss(bc,accA*.45));rg.addColorStop(1,thmCss(bc,0));x.fillStyle=rg;x.fillRect(-r,-r,2*r,2*r);x.restore();
+  function blob(px,py,rr,col,al,op){x.globalCompositeOperation=op;x.save();x.translate(px*w,py*h);x.scale(1.6,1);var rg=x.createRadialGradient(0,0,0,0,0,rr);rg.addColorStop(0,thmCss(col,al));rg.addColorStop(.5,thmCss(col,al*.45));rg.addColorStop(1,thmCss(col,0));x.fillStyle=rg;x.fillRect(-rr,-rr,2*rr,2*rr);x.restore();}
+  if(THM_MONO()&&!a.manAcc){
+    // 同色系：輔色＝主題色變淺一團＋變深一團（不混其他色相）
+    // 不規則形狀：一串柔軟色塊隨機漂移疊成一團（位置偏左側；一亮一暗、一上一下）
+    function cloud(cx,cy,sz,col,al,op){x.globalCompositeOperation=op;var ang=rnd()*6.283,n=7+Math.floor(rnd()*6);
+      for(var k=0;k<n;k++){ang+=(rnd()-.5)*1.6;cx+=Math.cos(ang)*sz*.42;cy+=Math.sin(ang)*sz*.3;var rr=sz*(.6+rnd()*.7),sx2=.65+rnd()*1.1;
+        x.save();x.translate(cx,cy);x.rotate(rnd()*3.1416);x.scale(sx2,1/sx2);var rg=x.createRadialGradient(0,0,0,0,0,rr);rg.addColorStop(0,thmCss(col,al*.42));rg.addColorStop(.4,thmCss(col,al*.28));rg.addColorStop(.75,thmCss(col,al*.09));rg.addColorStop(1,thmCss(col,0));x.fillStyle=rg;x.fillRect(-rr,-rr,2*rr,2*rr);x.restore();}}
+    var top=rnd()<.5,c1p=[rnd()*.25,top?rnd()*.3:.7+rnd()*.3],c2p=[.12+rnd()*.3,top?.65+rnd()*.35:rnd()*.35],cr1=h*(.75+rnd()*.3),cr2=h*(.7+rnd()*.3);
+    var lc=light?thmRgb(a.h,sL*.4,1):thmRgb(a.h,sD,.44),dc=light?thmRgb(a.h,neutral?0:Math.max(sL,.3),.74-.08*k2):thmRgb(a.h,sD,.02);
+    cloud(c1p[0]*w,c1p[1]*h,cr1,lc,light?.75:.6,light?'source-over':'screen');
+    cloud(c2p[0]*w,c2p[1]*h,cr2,dc,light?.55:.65,'source-over');x.globalCompositeOperation='source-over';
+  } else blob(sp[0],sp[1],r,bc,accA,light?'source-over':'screen');
+
   var S=1.5,cv=document.createElement('canvas');cv.width=Math.round(W*S);cv.height=Math.round(H*S);var y=cv.getContext('2d');y.imageSmoothingEnabled=true;y.imageSmoothingQuality='high';y.drawImage(sc,0,0,cv.width,cv.height);
   try{var id=y.getImageData(0,0,cv.width,cv.height),dd=id.data;for(var i=0;i<dd.length;i+=4){var n=(rnd()-.5)*5;dd[i]+=n;dd[i+1]+=n;dd[i+2]+=n;}y.putImageData(id,0,0);}catch(e){}
   {
@@ -8042,7 +8055,7 @@ function thmApply(tk,c,a){
   tk.classList.toggle('lightbg',light);
   var R=tk.getBoundingClientRect(),W=Math.round(R.width)||358,H=Math.round(R.height)||150,pp=tk.querySelector('.n3-poster'),px0,pR;
   if(pp&&R.width){var Q=pp.getBoundingClientRect();px0=Q.left-R.left;pR=Q.right-R.left;}else{pR=tk.classList.contains('admitted')?W:W-30;px0=pR-120;}
-  var key=W+'x'+H+'|'+Math.round(px0)+'|'+Math.round(pR)+'|'+light;a.draw=a.draw||{};
+  var key=W+'x'+H+'|'+Math.round(px0)+'|'+Math.round(pR)+'|'+light+'|'+THM_MONO();a.draw=a.draw||{};
   var r=a.draw[key]||(a.draw[key]=thmDraw(a,light,W,H,px0,pR,(parseInt(tk.getAttribute('data-cid'),10)||1)*2654435761));
   tk._thm={bgs:[r.c0,r.mid],light:light};
   tk.style.setProperty('--thm-bg',r.url);tk.style.setProperty('--thm-base',thmCss(r.c0));
