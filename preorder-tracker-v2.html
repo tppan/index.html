@@ -2084,6 +2084,60 @@ html:not(.cc-bw):not(.cc-tint) #concertCards .ticket.n3.lightbg:not(.rc)[style*=
 #preorderView .po-d23-step.active i{background:#384e78;box-shadow:0 0 0 1px #384e78}
 @media(max-width:350px){#preorderView #poBody{padding-left:12px;padding-right:12px}#preorderView .cv-card.receipt,#preorderView .po-d23-track{padding-left:14px;padding-right:14px}#preorderView .receipt .po-item-row{grid-template-columns:minmax(0,1fr) minmax(42px,.5fr) 24px minmax(42px,.5fr);gap:4px}#preorderView .receipt .po-item-thumb{width:28px;height:28px}#preorderView .po-d23-copy h1{font-size:20px}}
 
+
+/* Fanaxy D2.11.9 — cream soft transition; isolated to preorder detail. */
+#preorderView{--cream-head:221,227,234;--cream-body:214,220,228;--cream-tail:229,233,238;--cream-paper:246,247,249;--cream-rule:175,188,205;--cream-slot:37,46,57;--cream-ink:#283444;--cream-muted:#455466;--cream-accent:#40536c;background:rgb(var(--cream-tail))}
+#preorderView .preorder-view-inner{background:rgb(var(--cream-tail))}
+#preorderView .po-sb{background:rgb(var(--cream-head))}
+#preorderView .po-d23-nav{color:var(--cream-ink);background:linear-gradient(to bottom,rgb(var(--cream-head)) 0%,rgb(var(--cream-head)) 25%,rgba(var(--cream-head),.98) 40%,rgba(var(--cream-head),.87) 55%,rgba(var(--cream-head),.55) 72%,rgba(var(--cream-head),.15) 91%,rgba(var(--cream-head),0) 100%),var(--po-edge-top)}
+#preorderView:not(.po-d23-has-cover) .po-d23-nav{background:rgb(var(--cream-head))}
+#preorderView #poBody{background:linear-gradient(to bottom,rgba(var(--cream-body),0) 0px,rgba(var(--cream-body),.09) 16px,rgba(var(--cream-body),.33) 32px,rgba(var(--cream-body),.65) 52px,rgba(var(--cream-body),.88) 72px,rgba(var(--cream-body),.98) 90px,rgb(var(--cream-body)) 104px) top/100% 104px no-repeat,var(--po-edge-bottom) top/100% 104px no-repeat,linear-gradient(to bottom,rgb(var(--cream-body)) 0px,rgb(var(--cream-body)) 160px,rgb(var(--cream-tail)) 100%)}
+#preorderView #poBody:before{display:none}
+#preorderView:not(.po-d23-has-cover) #poBody{background:linear-gradient(180deg,rgb(var(--cream-body)),rgb(var(--cream-tail)))}
+#preorderView .po-d23-copy{padding:96px 6px 18px;color:var(--cream-ink)}
+#preorderView:not(.po-d23-has-cover) .po-d23-copy{padding:20px 6px 18px}
+#preorderView .po-d23-copy h1{color:var(--cream-ink);text-shadow:none}
+#preorderView .po-d23-meta{color:var(--cream-ink);opacity:.8}
+#preorderView .cv-back,#preorderView .cv-edit{color:var(--cream-ink);background:transparent;border:0;box-shadow:none;text-shadow:none}
+#preorderView .receipt-wrap{margin:0 0 19px;position:relative;isolation:isolate;filter:none}
+#preorderView .receipt-slot{display:block;position:relative;z-index:2;margin:0;height:12px;border-radius:6px;padding:3px 6px 2px;background:linear-gradient(180deg,rgba(var(--cream-head),.78),rgba(var(--po-d23-base),.65) 40%,rgba(var(--cream-slot),.68) 75%,rgba(var(--cream-head),.55));box-shadow:0 1px 2px #0002,inset 0 1px 1px #ffffff30}
+#preorderView .receipt-slot i{display:block;height:100%;border-radius:4px;background:linear-gradient(180deg,rgb(var(--cream-slot)),rgba(var(--cream-slot),.72));box-shadow:inset 0 2px 3px rgba(var(--cream-slot),.55)}
+#preorderView .cream-window{position:relative;z-index:3;margin:-6px 7px 0;overflow:hidden;padding-bottom:4px;filter:drop-shadow(0 3px 5px rgba(var(--cream-slot),.15))}
+#preorderView .cv-card.receipt{margin:0;padding:23px 20px 25px;border-radius:0;background:rgb(var(--cream-paper));color:var(--cream-ink);--text:var(--cream-ink);--text2:var(--cream-muted);--text3:var(--cream-muted);--border:rgba(var(--cream-rule),.85);--accent:var(--cream-accent);--surface2:rgb(var(--cream-paper));box-shadow:none;-webkit-mask-image:radial-gradient(circle at 5px 100%,transparent 2.2px,#000 2.6px);mask-image:radial-gradient(circle at 5px 100%,transparent 2.2px,#000 2.6px);-webkit-mask-size:10px 100%;mask-size:10px 100%;-webkit-mask-repeat:repeat-x;mask-repeat:repeat-x}
+#preorderView .receipt:after{display:none}
+#preorderView .receipt-head{border:0;padding:0;margin:0 0 22px}
+#preorderView .receipt-store-name{color:var(--cream-accent);font-weight:500;letter-spacing:.12em}
+#preorderView .po-d23-receipt-sub{color:var(--cream-muted)}
+#preorderView .receipt-meta{margin-bottom:20px;padding-bottom:18px}
+#preorderView .receipt-meta-row{font-size:12px;line-height:1.5}
+#preorderView .receipt-meta-row span:last-child{font-weight:400;color:var(--cream-muted)}
+#preorderView .receipt .pay-badge{background:none;padding:0;border:0;color:var(--cream-muted)}
+#preorderView .receipt .po-item-row{border:0;align-items:start;padding:7px 0 9px}
+#preorderView .receipt .po-item-row.po-d23-columns{color:var(--cream-muted)}
+#preorderView .receipt .po-item-name{font-weight:400;font-size:14px}
+#preorderView .receipt .po-total{margin-top:20px;padding-top:16px;border-top:1px solid rgba(var(--cream-rule),.85);color:var(--cream-accent)}
+#preorderView .receipt .po-total-val{color:var(--cream-accent);font-size:27px;font-weight:650}
+#preorderView .cream-fold{margin:0 7px 24px;color:var(--cream-muted);font-variant-numeric:tabular-nums}
+#preorderView .cream-fold>summary{display:flex;align-items:center;gap:12px;padding:12px 9px;min-height:44px;list-style:none;cursor:pointer}
+#preorderView .cream-fold summary::-webkit-details-marker{display:none}
+#preorderView .cream-arrow{width:6px;height:6px;border-right:1px solid var(--cream-accent);border-bottom:1px solid var(--cream-accent);transform:rotate(45deg);margin:-3px 3px 0 0;flex:none}
+#preorderView .cream-fold[open]>.cream-arrow,#preorderView .cream-fold[open]>summary>.cream-arrow{transform:rotate(225deg);margin-top:3px}
+#preorderView .po-d23-progress{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex:1;min-width:0;margin:0;position:relative}
+#preorderView .po-d23-progress:before,#preorderView .po-d23-progress:after{content:"";position:absolute;left:12.5%;top:5px;height:1px;background:rgba(var(--cream-rule),.95);width:75%}
+#preorderView .po-d23-progress:after{background:var(--cream-accent);width:calc(var(--cream-fill,0%) * .75)}
+#preorderView .po-d23-step{font-size:11px;color:var(--cream-muted);z-index:1;line-height:1.5}
+#preorderView .po-d23-step i{width:11px;height:11px;background:rgb(var(--cream-tail));border:1px solid rgb(var(--cream-rule));box-shadow:none;margin:0 auto 7px}
+#preorderView .po-d23-step.active i{background:var(--cream-accent);border-color:var(--cream-accent);box-shadow:none}
+#preorderView .po-d23-step.current{color:var(--cream-accent);font-weight:550}
+#preorderView .po-d23-step.current i{box-shadow:0 0 0 3px rgb(var(--cream-tail)),0 0 0 4px var(--cream-accent)}
+#preorderView .po-d23-track{margin:18px 0 0;padding:0 10px;background:transparent;border-radius:0;box-shadow:none;color:var(--cream-ink);--text:var(--cream-ink);--text3:var(--cream-muted)}
+#preorderView .po-d23-track h3{font-size:13px;font-weight:500;color:var(--cream-accent)}
+#preorderView .cream-history{margin:20px 10px 0;padding-top:17px;border-top:1px solid rgba(var(--cream-rule),.85);font-size:12px}
+#preorderView .cream-history summary{cursor:pointer}
+#preorderView .cream-feeding .receipt{animation:creamFeed var(--cream-time,1.35s) cubic-bezier(.20,.06,.76,.94) both}
+@keyframes creamFeed{from{transform:translateY(-100%)}to{transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){#preorderView .cream-feeding .receipt{animation:none}}
+@media(max-width:350px){#preorderView .cream-window{margin-left:4px;margin-right:4px}#preorderView .cv-card.receipt{padding-left:12px;padding-right:12px}#preorderView .cream-fold{margin-left:4px;margin-right:4px}#preorderView .po-d23-step{font-size:10px}#preorderView .receipt .po-item-name{font-size:13px}}
 </style>
 <script>
 // 外觀：主題（淺色／深色／跟隨系統）與工具列樣式，越早套用越不會閃
@@ -6330,8 +6384,18 @@ function openPreorderView(id){
     pv.style.setProperty('--po-d23-base',base.join(','));
     pv.style.setProperty('--po-d23-deep',deep.join(','));
     pv.style.setProperty('--po-d23-light',light.join(','));
-    var dark=rgbToHex(deep[0],deep[1],deep[2]);
-    setGlassTint(dark);setThemeColor(dark);
+    function blend(a,b,t){return a.map(function(v,i){return Math.round(v*(1-t)+b[i]*t);});}
+    function lum(a){return a.map(function(v){v/=255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4);}).reduce(function(sum,v,i){return sum+v*[.2126,.7152,.0722][i];},0);}
+    function readable(seed,surfaces,min){var c=seed.slice();while(surfaces.some(function(bg){var x=lum(c),y=lum(bg);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)<min;})&&c.some(function(v){return v>0;})){c=blend(c,[0,0,0],.10).map(function(v,i){return v===c[i]&&v>0?v-1:v;});}return c;}
+    var w=[255,255,255],head=blend(base,w,.78),body=blend(blend(base,w,.76),[230,230,230],.14),tail=blend(blend(base,w,.83),[230,230,230],.22),paper=blend(base,w,.94),wash=blend(base,w,.60);
+    var surfaces=[head,body,tail,paper,wash,blend(base,w,.75)];
+    var ink=readable(blend(base,[22,26,32],.58),surfaces,7),muted=readable(blend(base,[34,40,48],.38),surfaces,5),accent=readable(blend(base,[18,24,30],.34),surfaces,5);
+    var palette={head:head,body:body,tail:tail,paper:paper,rule:blend(base,w,.48),slot:blend(base,[0,0,0],.64)};
+    Object.keys(palette).forEach(function(k){pv.style.setProperty('--cream-'+k,palette[k].join(','));});
+    [['ink',ink],['muted',muted],['accent',accent]].forEach(function(pair){pv.style.setProperty('--cream-'+pair[0],'rgb('+pair[1].join(',')+')');});
+    var solid='linear-gradient(90deg,rgb('+base.join(',')+'),rgb('+base.join(',')+'))';
+    pv.style.setProperty('--po-edge-top',solid);pv.style.setProperty('--po-edge-bottom',solid);
+    var tint=rgbToHex(head[0],head[1],head[2]);setGlassTint(tint);setThemeColor(tint);
   }
   function readEdges(im){
     if(!current()||!im.naturalWidth||!im.naturalHeight)return false;
@@ -6352,12 +6416,13 @@ function openPreorderView(id){
         }
         if(weight)applyPoColor(rgbToHex(sums[0]/weight,sums[1]/weight,sums[2]/weight));
       }
-      canvas.width=Math.min(im.naturalWidth,1440);canvas.height=1;
-      var ctx=canvas.getContext('2d'), edges=[];
+      canvas.width=180;canvas.height=1;
+      var ctx=canvas.getContext('2d'),edges=[];
       [0,im.naturalHeight-1].forEach(function(y){
-        ctx.clearRect(0,0,canvas.width,1);
-        ctx.drawImage(im,0,y,im.naturalWidth,1,0,0,canvas.width,1);
-        edges.push('url("'+canvas.toDataURL('image/png')+'")');
+        ctx.fillStyle='rgb('+pv.style.getPropertyValue('--po-d23-base')+')';ctx.fillRect(0,0,180,1);
+        ctx.drawImage(im,0,y,im.naturalWidth,1,0,0,180,1);
+        var a=ctx.getImageData(0,0,180,1).data,colors=[0,1,2].map(function(n){return [0,1,2].map(function(k){var sum=0;for(var i=0;i<60;i++)sum+=a[(n*60+i)*4+k];return Math.round(sum/60);});}).map(function(c){return 'rgb('+c.join(',')+')';});
+        edges.push('linear-gradient(90deg,'+colors[0]+' 0%,'+colors[0]+' 16.67%,'+colors[1]+' 50%,'+colors[2]+' 83.33%,'+colors[2]+' 100%)');
       });
       if(current()){pv.style.setProperty('--po-edge-top',edges[0]);pv.style.setProperty('--po-edge-bottom',edges[1]);}
       return true;
@@ -6390,7 +6455,7 @@ function openPreorderView(id){
   var itemsArr = (d.itemList && d.itemList.length) ? d.itemList : [{name:d.items||'', price:0, qty:1}];
   // 發票：標題置中在最上方，訂購資訊與購買清單合併在同一張長條上
   b += '<div class="receipt-wrap">';
-  b += '<div class="receipt-slot"></div>';
+  b += '<div class="receipt-slot" aria-hidden="true"><i></i></div><div class="cream-window">';
   b += '<div class="cv-card receipt">';
   b += '<div class="receipt-head"><div class="receipt-store-name">ORDER RECEIPT</div><span class="po-d23-receipt-sub">訂購明細</span></div>';
   b += '<div class="receipt-meta">';
@@ -6419,13 +6484,14 @@ function openPreorderView(id){
   });
   b += '</div>';
   b += '<div class="po-total"><span class="po-total-label">訂單總額</span><span class="po-total-val">'+(d.amount!==null&&d.amount!==undefined&&d.amount!==''?(curSym(d.currency)+' '+Number(d.amount).toLocaleString()):'—')+'</span></div>';
-  b += '</div></div>';
+  b += '</div></div></div>';
   var stage=d.status==='shipped'?1:d.status==='arrived'?2:fxpoIsComplete(d.status)?3:0;
-  b += '<section class="po-d23-track"><h3>物流追蹤</h3><div class="receipt-meta-row"><span>目前狀態</span><span>'+escHtml(info[0])+'</span></div><div class="po-d23-progress">';
-  ['已訂購','已出貨','已到貨','已完成'].forEach(function(label,i){b+='<div class="po-d23-step'+(i<=stage?' active':'')+'"><i></i>'+label+'</div>';});
-  b += '</div><div class="receipt-meta-row"><span>預計出貨/到貨</span><span>'+fmt(d.eta)+'</span></div><div class="receipt-meta-row"><span>到貨方式</span><span>'+escHtml(d.delivery||'—')+'</span></div>';
+  var receiptEnd=b.indexOf('<div class="receipt-wrap">'),receiptHTML=b.slice(receiptEnd);b=b.slice(0,receiptEnd);
+  b += '<details class="cream-fold"><summary aria-label="物流與通知，目前'+escHtml(info[0])+'"><div class="po-d23-progress" style="--cream-fill:'+(stage/3*100)+'%">';
+  ['已訂購','已出貨','已到貨','已完成'].forEach(function(label,i){b+='<div class="po-d23-step'+(i<=stage?' active':'')+(i===stage?' current':'')+'"><i></i>'+label+'</div>';});
+  b += '</div><span class="cream-arrow" aria-hidden="true"></span></summary><section class="po-d23-track"><h3>物流追蹤</h3><div class="receipt-meta-row"><span>目前狀態</span><span>'+escHtml(info[0])+'</span></div><div class="receipt-meta-row"><span>預計出貨/到貨</span><span>'+fmt(d.eta)+'</span></div><div class="receipt-meta-row"><span>到貨方式</span><span>'+escHtml(d.delivery||'—')+'</span></div>';
   if(d.place)b+='<div class="receipt-meta-row"><span>到貨地點</span><span>'+escHtml(d.place)+'</span></div>';
-  b+='</section>';
+  b+='</section><details class="cream-history"><summary>訂單通知歷程</summary><p>尚無通知紀錄</p></details></details>'+receiptHTML;
   // 備註已整合在發票內，不再另開卡片
   b += '<div style="margin-top:40px;display:flex;flex-direction:column;gap:12px;align-items:stretch;padding-bottom:8px">';
   if (fxpoIsComplete(d.status)) {
@@ -6441,6 +6507,11 @@ function openPreorderView(id){
   document.getElementById('preorderView').classList.add('show');
   document.getElementById('preorderView').scrollTop = 0; window.scrollTo(0,0);
   poResolveThumbs();
+  var wrap=pv.querySelector('.receipt-wrap'),paperEl=wrap&&wrap.querySelector('.receipt');
+  if(wrap&&paperEl&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){
+    function feed(){if(!current()||!wrap.isConnected)return;wrap.style.setProperty('--cream-time',Math.max(1.15,Math.min(1.95,paperEl.offsetHeight/405))+'s');wrap.classList.add('cream-feeding');paperEl.addEventListener('animationend',function(){wrap.classList.remove('cream-feeding');},{once:true});}
+    if('IntersectionObserver' in window){var observer=new IntersectionObserver(function(entries){if(entries.some(function(e){return e.isIntersecting;})||!current()){observer.disconnect();feed();}},{threshold:.05});observer.observe(wrap);}else feed();
+  }
 }
 function poResolveThumbs(){
   var nodes = document.querySelectorAll('#poBody .po-item-thumb[data-img]');
