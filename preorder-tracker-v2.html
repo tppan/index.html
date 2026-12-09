@@ -2035,6 +2035,55 @@ html:not(.cc-bw):not(.cc-tint) #concertCards .ticket.n3.lightbg:not(.rc)[style*=
 .st-yrs{display:flex;gap:8px;justify-content:center;margin-top:26px;position:relative;z-index:4}
 .st-yrs button{padding:7px 14px;border-radius:99px;border:1px solid rgba(235,239,246,.25);background:none;color:#EBEFF6;font-weight:700;font-family:var(--mono)}
 .st-yrs button.on{background:#EBEFF6;color:#131D30}
+
+/* Fanaxy D2.3 — original full-width cover and boundary-color continuation.
+   Presentation only: existing order data and actions are unchanged. */
+#preorderView{--po-d23-base:102,127,158;--po-d23-deep:55,65,77;--po-d23-light:188,199,213;--po-edge-top:linear-gradient(rgb(var(--po-d23-base)),rgb(var(--po-d23-base)));--po-edge-bottom:linear-gradient(rgb(var(--po-d23-base)),rgb(var(--po-d23-base)));background:rgb(var(--po-d23-deep))}
+#preorderView .preorder-view-inner{min-height:100%;background:rgb(var(--po-d23-deep))}
+#preorderView .po-sb{background:rgb(var(--po-d23-deep))}
+#preorderView .po-d23-nav{height:calc(env(safe-area-inset-top,0px) + 62px);background-image:linear-gradient(to bottom,rgb(var(--po-d23-deep)) 0%,rgba(var(--po-d23-deep),.93) 36%,rgba(var(--po-d23-deep),.65) 64%,transparent 100%),var(--po-edge-top);background-size:100% 100%;background-repeat:no-repeat;display:flex;align-items:center;justify-content:center;padding-top:env(safe-area-inset-top,0px);color:#fff;font-size:12px;font-weight:600;letter-spacing:.25em}
+#preorderView .po-hero{background:rgb(var(--po-d23-base));overflow:hidden}
+#preorderView .po-hero::before{display:none}
+#preorderView .po-hero-img{position:static;display:block;width:100%;height:auto;object-fit:contain;opacity:1}
+#preorderView .po-top{padding:0;height:0;background:none}
+#preorderView .cv-back,#preorderView .cv-edit{top:calc(env(safe-area-inset-top,0px) + 12px)}
+#preorderView #poBody{position:relative;isolation:isolate;min-height:calc(100vh - 62px);padding:0 18px calc(env(safe-area-inset-bottom,0px) + 30px);background:radial-gradient(ellipse 100% 340px at 15% 38%,rgba(var(--po-d23-light),.28),transparent 85%),linear-gradient(180deg,rgb(var(--po-d23-deep)) 0px,rgb(var(--po-d23-deep)) 108px,rgb(var(--po-d23-base)) 48%,rgb(var(--po-d23-light)) 84%,#e8edf1 100%)}
+#preorderView #poBody::before{content:"";position:absolute;inset:0 0 auto;height:108px;z-index:-1;pointer-events:none;background-image:linear-gradient(to bottom,transparent 0%,rgba(var(--po-d23-deep),.08) 12%,rgba(var(--po-d23-deep),.48) 37%,rgba(var(--po-d23-deep),.90) 63%,rgb(var(--po-d23-deep)) 100%),var(--po-edge-bottom);background-size:100% 100%;background-repeat:no-repeat}
+#preorderView:not(.po-d23-has-cover) #poBody::before{display:none}
+#preorderView:not(.po-d23-has-cover) .po-d23-nav{background:rgb(var(--po-d23-deep))}
+#preorderView .po-d23-copy{text-align:center;color:white;padding:70px 6px 26px}
+#preorderView:not(.po-d23-has-cover) .po-d23-copy{padding:20px 6px 26px}
+#preorderView .po-d23-copy h1{margin:0 0 9px;font-size:23px;font-weight:650;line-height:1.3;letter-spacing:.025em;overflow-wrap:anywhere;color:white;text-shadow:0 2px 10px #0002}
+#preorderView .po-d23-meta{font-size:12px;line-height:1.7;letter-spacing:.07em;color:#f2f5f9;overflow-wrap:anywhere}
+#preorderView .receipt-wrap{margin:0 0 20px;filter:drop-shadow(0 8px 12px rgba(35,52,77,.10))}
+#preorderView .receipt-slot{display:none}
+#preorderView .cv-card.receipt{margin:0;padding:21px 20px 27px;border-radius:12px;background:#fff;--text:#243248;--text2:#657384;--text3:#788596;--border:#d5dce4;--surface2:#eef0f1;--accent:#384e78}
+#preorderView .receipt-head{margin-bottom:14px;padding-bottom:14px}
+#preorderView .receipt-store-name{font-size:15px;letter-spacing:.16em;color:#384e78;font-weight:650}
+#preorderView .po-d23-receipt-sub{display:block;text-align:center;font-size:10px;letter-spacing:.08em;color:#788596;margin-top:5px}
+#preorderView .receipt-meta-row{line-height:1.65;padding:4px 0}
+#preorderView .receipt-title{letter-spacing:.12em;margin-bottom:10px}
+#preorderView .receipt .po-items{gap:0}
+#preorderView .receipt .po-item-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(48px,.48fr) 30px minmax(48px,.48fr);gap:6px;min-height:0;padding:10px 0;border-top:1px solid #e5e9ee}
+#preorderView .receipt .po-item-row.po-d23-columns{border-top:0;padding:0 0 8px;font-size:11px;color:#758294;min-height:0}
+#preorderView .po-d23-cell{text-align:right;font-size:12px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#preorderView .po-d23-columns .po-d23-cell{font-size:11px}
+#preorderView .po-d23-item{display:flex;align-items:center;gap:7px;min-width:0}
+#preorderView .receipt .po-item-thumb{width:36px;height:36px;border-radius:6px}
+#preorderView .receipt .po-item-thumb.ph{display:none}
+#preorderView .receipt .po-item-name{font-size:12.5px;font-weight:500;line-height:1.45;overflow-wrap:anywhere}
+#preorderView .receipt .po-total{justify-content:space-between;border-top:1px solid #d5dce4;margin-top:12px;padding-top:14px}
+#preorderView .receipt .po-total-val{font-size:25px;color:#384e78;overflow-wrap:anywhere;text-align:right}
+#preorderView .po-d23-track{margin:0 0 12px;background:#fff;border-radius:12px;padding:20px;color:#243248;--text:#243248;--text2:#657384;--text3:#788596;--border:#d5dce4;box-shadow:0 8px 24px #23344d14}
+#preorderView .po-d23-track h3{font-size:14px;margin:0 0 12px;color:#384e78}
+#preorderView .po-d23-progress{display:flex;position:relative;margin:16px 0}
+#preorderView .po-d23-progress::before{content:"";position:absolute;top:7px;left:12.5%;right:12.5%;height:1px;background:#dce3ea}
+#preorderView .po-d23-step{position:relative;flex:1;text-align:center;font-size:10px;color:#788596}
+#preorderView .po-d23-step i{display:block;width:15px;height:15px;border-radius:50%;margin:0 auto 7px;background:#e6ebf0;border:2px solid white;box-shadow:0 0 0 1px #d5dee6}
+#preorderView .po-d23-step.active{color:#384e78}
+#preorderView .po-d23-step.active i{background:#384e78;box-shadow:0 0 0 1px #384e78}
+@media(max-width:350px){#preorderView #poBody{padding-left:12px;padding-right:12px}#preorderView .cv-card.receipt,#preorderView .po-d23-track{padding-left:14px;padding-right:14px}#preorderView .receipt .po-item-row{grid-template-columns:minmax(0,1fr) minmax(42px,.5fr) 24px minmax(42px,.5fr);gap:4px}#preorderView .receipt .po-item-thumb{width:28px;height:28px}#preorderView .po-d23-copy h1{font-size:20px}}
+
 </style>
 <script>
 // 外觀：主題（淺色／深色／跟隨系統）與工具列樣式，越早套用越不會閃
@@ -2198,7 +2247,7 @@ if (location.hash && location.hash.indexOf('access_token') !== -1) {
   <div class="po-sb"></div>
   <button class="cv-back" onclick="closePreorderView()">←</button>
   <button class="cv-edit" onclick="editFromPreorderView()">編輯</button>
-  <div class="preorder-view-inner"><div class="po-top" id="poHero"></div><div class="cv-body" id="poBody"></div></div>
+  <div class="preorder-view-inner"><div class="po-d23-nav">FANAXY</div><div class="po-top" id="poHero"></div><div class="cv-body" id="poBody"></div></div>
 </div>
 
 <!-- 年度回顧 -->
@@ -6264,82 +6313,93 @@ function openPreorderView(id){
   var d = data.find(function(x){ return x.id===id; });
   if (!d) return;
   viewPreorderId = id;
-  // 抽色：有存好的封面色直接用；base64 封面即時抽色；否則預設主題藍
-  var PO_DEFAULT = '#FEF9E5'; // 沒有封面圖時的預設＝米色
+  // D2.3: current-render guard prevents delayed image/color results leaking into another order.
+  var pv=document.getElementById('preorderView');
+  var hero=document.getElementById('poHero');
+  var renderToken={};
+  pv._poD23Token=renderToken;
+  function current(){return pv._poD23Token===renderToken && viewPreorderId===id;}
   function applyPoColor(col){
-    var c = col || PO_DEFAULT;
-    var pv = document.getElementById('preorderView');
-    if (pv) pv.style.setProperty('--po-color', c);
-    setGlassTint(c);
-    setThemeColor(c);
+    if(!current())return;
+    var c=String(col||'#667F9E');
+    if(!/^#[0-9a-f]{6}$/i.test(c))c='#667F9E';
+    var base=[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)];
+    var deep=base.map(function(v){return Math.round(v*.39+15);});
+    var light=base.map(function(v){return Math.round(v*.44+255*.56);});
+    pv.style.setProperty('--po-color',c);
+    pv.style.setProperty('--po-d23-base',base.join(','));
+    pv.style.setProperty('--po-d23-deep',deep.join(','));
+    pv.style.setProperty('--po-d23-light',light.join(','));
+    var dark=rgbToHex(deep[0],deep[1],deep[2]);
+    setGlassTint(dark);setThemeColor(dark);
   }
-  // 抽色成功才記住；失敗會回傳預設藍，不要存起來（否則會永久記住錯的顏色）
-  function onExtracted(col){
-    if (col && col.toLowerCase() !== '#3583cb') { d.autoColor = col; saveLocal(); }
-    applyPoColor(col);
+  function readEdges(im){
+    if(!current()||!im.naturalWidth||!im.naturalHeight)return false;
+    try{
+      var canvas=document.createElement('canvas');
+      if(!d.coverColor&&!d.autoColor){
+        canvas.width=32;canvas.height=32;
+        var sample=canvas.getContext('2d');
+        sample.drawImage(im,0,0,32,32);
+        var pix=sample.getImageData(0,0,32,32).data, sums=[0,0,0],weight=0;
+        for(var i=0;i<pix.length;i+=4){
+          if(pix[i+3]<128)continue;
+          var max=Math.max(pix[i],pix[i+1],pix[i+2]),min=Math.min(pix[i],pix[i+1],pix[i+2]);
+          if((max>245&&min>235)||max<20)continue;
+          var w=.5+(max-min)/255;
+          for(var j=0;j<3;j++)sums[j]+=pix[i+j]*w;
+          weight+=w;
+        }
+        if(weight)applyPoColor(rgbToHex(sums[0]/weight,sums[1]/weight,sums[2]/weight));
+      }
+      canvas.width=Math.min(im.naturalWidth,1440);canvas.height=1;
+      var ctx=canvas.getContext('2d'), edges=[];
+      [0,im.naturalHeight-1].forEach(function(y){
+        ctx.clearRect(0,0,canvas.width,1);
+        ctx.drawImage(im,0,y,im.naturalWidth,1,0,0,canvas.width,1);
+        edges.push('url("'+canvas.toDataURL('image/png')+'")');
+      });
+      if(current()){pv.style.setProperty('--po-edge-top',edges[0]);pv.style.setProperty('--po-edge-bottom',edges[1]);}
+      return true;
+    }catch(e){return false;}
   }
-  // 優先序：自選色 coverColor > 上傳時存下的抽色 autoColor > 即時抽色 > 預設
-  if (d.coverColor) {
-    applyPoColor(d.coverColor);
-  } else if (d.autoColor) {
-    applyPoColor(d.autoColor);
-  } else if (d.cover && d.cover.indexOf('data:')===0) {
-    applyPoColor(PO_DEFAULT);
-    extractColor(d.cover, onExtracted);
-  } else if (d.cover) {
-    applyPoColor(PO_DEFAULT);
-    resolveUrl(d.cover, function(url){ if(url) extractColorFromRef(url, onExtracted); });
-  } else {
-    resetGlassTint();
-    applyPoColor(PO_DEFAULT);
+  function fallbackEdges(url){
+    if(!current()||!url||!/^https?:/i.test(url))return;
+    fetch(url).then(function(res){if(!res.ok)throw Error('cover fetch');return res.blob();}).then(function(blob){
+      if(!current())return;
+      var objectUrl=URL.createObjectURL(blob),im=new Image();
+      im.onload=function(){try{readEdges(im);}finally{URL.revokeObjectURL(objectUrl);}};
+      im.onerror=function(){URL.revokeObjectURL(objectUrl);};
+      im.src=objectUrl;
+    }).catch(function(){/* keep saved palette and original visible cover */});
   }
-  var info = STATUS_INFO[d.status] || STATUS_INFO.pending;
-  var badgesHtml =
-    '<span class="badge '+info[1]+'">'+info[0]+'</span>'+
-    '<span class="pay-badge '+(d.paid?'paid':'unpaid')+'">'+(d.paid?'已付款':'未付款')+'</span>';
-  var hero = document.getElementById('poHero');
-  // 店名/狀態/付款皆已整合到發票內，封面下方不再重複顯示
-  var titleHtml = '';
-  var bodyPrefix = '';
-  if (d.cover){
-    hero.className = 'po-hero';
-    hero.innerHTML = '<img class="po-hero-img" id="poHeroImg" style="display:none" onload="this.classList.add(\'loaded\')">'+
-      '';
-    resolveUrl(d.cover, function(url){
-      var im=document.getElementById('poHeroImg');
-      if (url && im){ im.src=url; im.style.display='block'; }
-    });
-    if (d.cover.indexOf('onedrive:')!==0){ var im0=document.getElementById('poHeroImg'); im0.src=d.cover; im0.style.display='block'; }
-    bodyPrefix = titleHtml; // 店名/badge 放到米色區，像演唱會標題在圖下方
-  } else {
-    // 無封面：資訊皆在發票內，此處不顯示
-    hero.className = 'po-top';
-    hero.innerHTML = '';
+  pv.style.removeProperty('--po-edge-top');pv.style.removeProperty('--po-edge-bottom');
+  applyPoColor(d.coverColor||d.autoColor||'#667F9E');
+  var info=STATUS_INFO[d.status]||STATUS_INFO.pending;
+  pv.classList.toggle('po-d23-has-cover',!!d.cover);
+  hero.className=d.cover?'po-hero':'po-top';
+  hero.innerHTML='';
+  if(d.cover){
+    var im=document.createElement('img');im.className='po-hero-img';im.alt='';im.style.display='none';
+    hero.appendChild(im);
+    im.onload=function(){if(!current())return;im.style.display='block';pv.classList.add('po-d23-has-cover');if(!readEdges(im))fallbackEdges(im.src);};
+    im.onerror=function(){if(!current())return;im.style.display='none';pv.classList.remove('po-d23-has-cover');};
+    resolveUrl(d.cover,function(url){if(!current())return;if(url)im.src=url;else pv.classList.remove('po-d23-has-cover');});
   }
-  var b = bodyPrefix;
+  var b='<div class="po-d23-copy"><h1>'+escHtml(d.store||'')+'</h1><div class="po-d23-meta">'+[d.shop?escHtml(d.shop):'',d.date?fmt(d.date):''].filter(Boolean).join(' · ')+'</div></div>';
   var itemsArr = (d.itemList && d.itemList.length) ? d.itemList : [{name:d.items||'', price:0, qty:1}];
   // 發票：標題置中在最上方，訂購資訊與購買清單合併在同一張長條上
   b += '<div class="receipt-wrap">';
   b += '<div class="receipt-slot"></div>';
   b += '<div class="cv-card receipt">';
-  b += '<div class="receipt-head">'+
-    '<div class="receipt-badges">'+
-      '<span class="badge '+info[1]+'">'+escHtml(info[0])+'</span>'+
-      '<span class="pay-badge '+(d.paid?'paid':'unpaid')+'">'+(d.paid?'已付款':'未付款')+'</span>'+
-    '</div>'+
-    '<div class="receipt-store-name">'+escHtml(d.store||'')+'</div>'+
-  '</div>';
+  b += '<div class="receipt-head"><div class="receipt-store-name">ORDER RECEIPT</div><span class="po-d23-receipt-sub">訂購明細</span></div>';
   b += '<div class="receipt-meta">';
-  if (d.shop) b += '<div class="receipt-meta-row"><span>訂購店家</span><span>'+escHtml(d.shop)+'</span></div>';
+  if(d.shop)b += '<div class="receipt-meta-row"><span>訂購店家</span><span>'+escHtml(d.shop)+'</span></div>';
   b += '<div class="receipt-meta-row"><span>訂購日期</span><span>'+fmt(d.date)+'</span></div>';
-  b += '<div class="receipt-meta-row"><span>預計出貨/到貨</span><span>'+fmt(d.eta)+'</span></div>';
-  b += '<div class="receipt-meta-row"><span>到貨方式</span><span>'+escHtml(d.delivery||'—')+'</span></div>';
-  if (d.place) b += '<div class="receipt-meta-row"><span>到貨地點</span><span>'+escHtml(d.place)+'</span></div>';
-  if (d.note) b += '<div class="receipt-meta-row note"><span>備註</span><span>'+escHtml(d.note)+'</span></div>';
-
-  b += '</div>';
-  b += '<div class="receipt-title">購買明細</div>';
-  b += '<div class="po-items">';
+  b += '<div class="receipt-meta-row"><span>付款狀態</span><span class="pay-badge '+(d.paid?'paid':'unpaid')+'">'+(d.paid?'已付款':'未付款')+'</span></div>';
+  b += '<div class="receipt-meta-row"><span>幣別</span><span>'+escHtml(d.currency||'TWD')+'</span></div>';
+  if(d.note)b += '<div class="receipt-meta-row note"><span>備註</span><span style="white-space:pre-wrap">'+escHtml(d.note)+'</span></div>';
+  b += '</div><div class="po-items"><div class="po-item-row po-d23-columns"><span>商品名稱</span><span class="po-d23-cell">單價</span><span class="po-d23-cell">數量</span><span class="po-d23-cell">金額</span></div>';
   itemsArr.forEach(function(it){
     var isFreight = /運費|運费|freight|shipping|運送/i.test(it.name||'');
     var thumb;
@@ -6350,16 +6410,22 @@ function openPreorderView(id){
     } else {
       thumb = '<div class="po-item-thumb ph"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8.5" cy="9.5" r="1.8" fill="currentColor"/><path d="M4 18l5-5 4 4 3-3 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>';
     }
-    var priceTxt = it.price ? (curSym(d.currency)+' '+Number(it.price).toLocaleString()) : '';
-    var qtyTxt = '×'+(it.qty||1);
-    b += '<div class="po-item-row">'+thumb+
-      '<div class="po-item-info"><div class="po-item-name">'+escHtml(it.name||'—')+'</div></div>'+
-      '<div class="po-item-amt"><div class="po-item-price">'+priceTxt+'</div><div class="po-item-qty">'+qtyTxt+'</div></div>'+
-      '</div>';
+    var hasPrice=it.price!==null&&it.price!==undefined&&it.price!==''&&Number.isFinite(Number(it.price));
+    var q=it.qty||1;
+    var priceTxt=hasPrice?Number(it.price).toLocaleString():'—';
+    var subTxt=hasPrice&&Number.isFinite(Number(q))?(Number(it.price)*Number(q)).toLocaleString():'—';
+    b += '<div class="po-item-row"><div class="po-d23-item">'+thumb+'<div class="po-item-name">'+escHtml(it.name||'—')+'</div></div>'+
+      '<div class="po-d23-cell">'+escHtml(priceTxt)+'</div><div class="po-d23-cell">'+escHtml(String(q))+'</div><div class="po-d23-cell">'+escHtml(subTxt)+'</div></div>';
   });
   b += '</div>';
-  b += '<div class="po-total"><span class="po-total-label">合計金額</span><span class="po-total-val">'+(d.amount ? (curSym(d.currency)+' '+Number(d.amount).toLocaleString()) : '—')+'</span></div>';
+  b += '<div class="po-total"><span class="po-total-label">訂單總額</span><span class="po-total-val">'+(d.amount!==null&&d.amount!==undefined&&d.amount!==''?(curSym(d.currency)+' '+Number(d.amount).toLocaleString()):'—')+'</span></div>';
   b += '</div></div>';
+  var stage=d.status==='shipped'?1:d.status==='arrived'?2:fxpoIsComplete(d.status)?3:0;
+  b += '<section class="po-d23-track"><h3>物流追蹤</h3><div class="receipt-meta-row"><span>目前狀態</span><span>'+escHtml(info[0])+'</span></div><div class="po-d23-progress">';
+  ['已訂購','已出貨','已到貨','已完成'].forEach(function(label,i){b+='<div class="po-d23-step'+(i<=stage?' active':'')+'"><i></i>'+label+'</div>';});
+  b += '</div><div class="receipt-meta-row"><span>預計出貨/到貨</span><span>'+fmt(d.eta)+'</span></div><div class="receipt-meta-row"><span>到貨方式</span><span>'+escHtml(d.delivery||'—')+'</span></div>';
+  if(d.place)b+='<div class="receipt-meta-row"><span>到貨地點</span><span>'+escHtml(d.place)+'</span></div>';
+  b+='</section>';
   // 備註已整合在發票內，不再另開卡片
   b += '<div style="margin-top:40px;display:flex;flex-direction:column;gap:12px;align-items:stretch;padding-bottom:8px">';
   if (fxpoIsComplete(d.status)) {
@@ -6392,7 +6458,7 @@ function poRefresh(){ if (viewPreorderId!=null) openPreorderView(viewPreorderId)
 function closePreorderView(){
   var pv = document.getElementById('preorderView');
   pv.classList.remove('show'); pv.style.transition=''; pv.style.transform='';
-  if (pv) pv.style.removeProperty('--po-color');
+  if (pv) { pv._poD23Token=null; pv.classList.remove('po-d23-has-cover'); ['--po-color','--po-edge-top','--po-edge-bottom','--po-d23-base','--po-d23-deep','--po-d23-light'].forEach(function(k){pv.style.removeProperty(k);}); }
   document.body.classList.remove('cv-open');
   setThemeColor('#384E78');
   resetGlassTint();
