@@ -2115,6 +2115,38 @@ html[data-palette="classic"][data-theme="dark"][data-tabbar="glass"] #tabbar,htm
 html[data-palette="classic"] .n3-stars svg{fill:var(--starlight)}
 html[data-palette="classic"] #preorderView{background:var(--bg)}
 
+
+/* Deep Horizon preorder list — stronger status separation and legible ink.
+   Scoped to this palette and the preorder list; preserve Classic and detail pages. */
+html[data-palette="horizon"] #cards{
+ --fxpo-pend-bg:#DCCEF4;--fxpo-pend-ink:#493276;--fxpo-pend-dot:#7054A3;
+ --fxpo-ship-bg:#C8DFF6;--fxpo-ship-ink:#234E7D;--fxpo-ship-dot:#366B9E;
+ --fxpo-arr-bg:#C1E5DA;--fxpo-arr-ink:#205C51;--fxpo-arr-dot:#337F70;
+ --fxpo-done-bg:#E0E5ED;--fxpo-done-ink:#48576B;--fxpo-done-dot:#63748A;
+ --fxpo-idle:#4C596B;--fxpo-track:#65758B;--fxpo-paid-bg:#D3EAE3;--fxpo-paid-ink:#245B50;--fxpo-unpaid-bg:#F1D9D2;--fxpo-unpaid-ink:#803B2C;--text2:#4C596B;
+}
+html[data-palette="horizon"][data-theme="dark"] #cards{
+ --fxpo-pend-bg:#493961;--fxpo-pend-ink:#F0E4FF;--fxpo-pend-dot:#CDB2FF;
+ --fxpo-ship-bg:#2A4C70;--fxpo-ship-ink:#E0EFFF;--fxpo-ship-dot:#A9D3FF;
+ --fxpo-arr-bg:#254F49;--fxpo-arr-ink:#DBF9EF;--fxpo-arr-dot:#9EE6D4;
+ --fxpo-done-bg:#354357;--fxpo-done-ink:#E0E8F4;--fxpo-done-dot:#B5C8DF;
+ --fxpo-idle:#D1DAE7;--fxpo-track:#A4B4C7;--fxpo-paid-bg:#254F49;--fxpo-paid-ink:#DBF9EF;--fxpo-unpaid-bg:#653A3A;--fxpo-unpaid-ink:#FFE2D9;--text2:#B8C5D5;
+}
+html[data-palette="horizon"] #stats .stat:nth-child(1){background:#DCCEF4;border-color:#7054A3;color:#493276}
+html[data-palette="horizon"] #stats .stat:nth-child(1) .stat-val,html[data-palette="horizon"] #stats .stat:nth-child(1) .stat-label{color:#493276}
+html[data-palette="horizon"] #stats .stat:nth-child(2){background:#C8DFF6;border-color:#366B9E;color:#234E7D}
+html[data-palette="horizon"] #stats .stat:nth-child(2) .stat-val,html[data-palette="horizon"] #stats .stat:nth-child(2) .stat-label{color:#234E7D}
+html[data-palette="horizon"] #stats .stat:nth-child(3){background:#C1E5DA;border-color:#337F70;color:#205C51}
+html[data-palette="horizon"] #stats .stat:nth-child(3) .stat-val,html[data-palette="horizon"] #stats .stat:nth-child(3) .stat-label{color:#205C51}
+html[data-palette="horizon"][data-theme="dark"] #stats .stat:nth-child(1){background:#493961;border-color:#CDB2FF;color:#F0E4FF}
+html[data-palette="horizon"][data-theme="dark"] #stats .stat:nth-child(1) .stat-val,html[data-palette="horizon"][data-theme="dark"] #stats .stat:nth-child(1) .stat-label{color:#F0E4FF}
+html[data-palette="horizon"][data-theme="dark"] #stats .stat:nth-child(2){background:#2A4C70;border-color:#A9D3FF;color:#E0EFFF}
+html[data-palette="horizon"][data-theme="dark"] #stats .stat:nth-child(2) .stat-val,html[data-palette="horizon"][data-theme="dark"] #stats .stat:nth-child(2) .stat-label{color:#E0EFFF}
+html[data-palette="horizon"][data-theme="dark"] #stats .stat:nth-child(3){background:#254F49;border-color:#9EE6D4;color:#DBF9EF}
+html[data-palette="horizon"][data-theme="dark"] #stats .stat:nth-child(3) .stat-val,html[data-palette="horizon"][data-theme="dark"] #stats .stat:nth-child(3) .stat-label{color:#DBF9EF}
+html[data-palette="horizon"] #statTotal .stat-total-label{color:#4C596B}
+html[data-palette="horizon"][data-theme="dark"] #statTotal .stat-total-label{color:#B8C5D5}
+
 </style>
 <script>
 // 外觀：主題（淺色／深色／跟隨系統）與工具列樣式，越早套用越不會閃
