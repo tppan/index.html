@@ -6437,13 +6437,13 @@ function openPreorderD2(id){
  var mini=fold.querySelector('.mini-progress');
  var fields=root.querySelector('.follow-fields');line(fields,'物流單號',d.trackingNo||d.trackingNumber);line(fields,'預計到貨',date(d.eta));line(fields,'到貨方式',d.delivery);line(fields,'到貨地點',d.place);
  var statusActions=el('div','status-actions'),statusButton=el('button','','更新狀態');statusButton.type='button';statusActions.append(statusButton);fields.after(statusActions);
- var actions=el('div','live-actions'),completeButton=el('button','secondary','標記完成'),deleteButton=el('button','delete','刪除這筆預購');
- completeButton.type=deleteButton.type='button';completeButton.onclick=function(){archiveItem(id);closePreorderView();};deleteButton.onclick=function(){delFromPreorderView(id);};actions.append(completeButton,deleteButton);root.querySelector('.content').append(actions);
+ var actions=el('div','live-actions'),deleteButton=el('button','delete','刪除這筆預購');
+ deleteButton.type='button';deleteButton.onclick=function(){delFromPreorderView(id);};actions.append(deleteButton);root.querySelector('.content').append(actions);
  function paintStatus(){
   if(!current())return;var live=data.find(function(x){return x.id===id;});if(!live)return;var complete=fxpoIsComplete(live.status),stage=live.status==='shipped'?1:live.status==='arrived'?2:complete?3:0;
   mini.style.setProperty('--mini-fill',(stage/3*100)+'%');mini.querySelectorAll('.mini-step').forEach(function(e,i){e.classList.toggle('done',i<stage);e.classList.toggle('current',i===stage);});fold.querySelector('summary').setAttribute('aria-label','物流與通知，目前'+names[stage]);
   fold.querySelectorAll('.progress .step').forEach(function(e,i){e.classList.toggle('active',i<=stage);});
-  statusButton.textContent=complete?'重新追蹤':'更新狀態';completeButton.hidden=complete;
+  statusButton.textContent=complete?'重新追蹤':'更新狀態';
   var pay=live.paid===true?'已付款':live.paid===false?'未付款':'未提供';if(paymentValue.textContent!==pay)paymentValue.textContent=pay;
  }
  statusButton.onclick=function(){if(!current())return;var live=data.find(function(x){return x.id===id;});if(!live)return;var y=pv.scrollTop;if(fxpoIsComplete(live.status))unarchiveItem(id);else advanceStatus(id);paintStatus();pv.scrollTop=y;};
@@ -6528,7 +6528,7 @@ function openPreorderD31(id){
  root.querySelector('#payment').textContent=d.paid===true?'已付款':d.paid===false?'未付款':'未提供';
  var order=root.querySelector('.order .details-body');line(order,'訂購店家',d.shop);line(order,'訂購日期',date(d.date));line(order,'訂單編號',d.orderNumber||d.orderNo);line(order,'幣別',curSym(d.currency));if(d.note)line(order,'備註',d.note);
  var actions=root.querySelector('.actions');function action(label,cls,fn){var b=el('button',cls,label);b.type='button';b.onclick=fn;actions.append(b);}
- action('編輯訂單','',editFromPreorderView);if(fxpoIsComplete(d.status))action('重新追蹤','primary',function(){unarchiveItem(id);closePreorderView();});else if(!cancelled){action('更新狀態','primary',function(){advanceStatus(id);poRefresh();});action('標記完成','single',function(){archiveItem(id);closePreorderView();});}action('刪除這筆預購','delete',function(){delFromPreorderView(id);});
+ action('編輯訂單','',editFromPreorderView);if(fxpoIsComplete(d.status))action('重新追蹤','primary',function(){unarchiveItem(id);closePreorderView();});else if(!cancelled){action('更新狀態','primary',function(){advanceStatus(id);poRefresh();});}action('刪除這筆預購','delete',function(){delFromPreorderView(id);});
  document.body.classList.add('cv-open');pv.classList.add('show');pv.scrollTop=0;window.scrollTo(0,0);
 }
 function poRefresh(){ if (viewPreorderId!=null) openPreorderView(viewPreorderId); }
