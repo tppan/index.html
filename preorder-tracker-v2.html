@@ -6285,6 +6285,13 @@ function poDetailMoney(value,code){
  if(value===null||value===undefined||value===''||!Number.isFinite(Number(value)))return '未提供';
  return fmtMoney(value,code);
 }
+/* Detail rows already declare their currency; $ is a local shorthand, not a conversion. */
+function poDetailLineMoney(value,code){
+ var formatted=poDetailMoney(value,code);
+ if(formatted==='未提供')return formatted;
+ var numeric=formatted.slice(curSym(code).length+1);
+ return numeric.charAt(0)==='-'?'-$'+numeric.slice(1):'$'+numeric;
+}
 function poDetailMoneyInto(node,value,code){
  var formatted=poDetailMoney(value,code);
  if(formatted==='未提供'){node.textContent=formatted;return node;}
@@ -6302,7 +6309,7 @@ function openPreorderD2(id){
  var phone=root.querySelector('.phone'),cover=root.querySelector('#coverImg'),printer=root.querySelector('#printer'),fold=root.querySelector('#followFold');
  function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=String(txt);return e;}
  function value(v){return v===undefined||v===null||v===''?'未提供':String(v);}
- function money(v){return poDetailMoney(v,d.currency);}
+ function money(v){return poDetailLineMoney(v,d.currency);}
  function date(v){return v?String(v).replace(/-/g,'/'):'未提供';}
  function line(parent,label,val){var row=el('div','line');row.append(el('span','',label),el('b','',value(val)));parent.append(row);}
  function setPalette(base,edges){if(!current())return;var p=po2119Palette(base,edges);Object.keys(p.rgb).forEach(function(k){phone.style.setProperty('--'+k,p.rgb[k].join(','));});Object.keys(p.ink).forEach(function(k){phone.style.setProperty('--'+k,'rgb('+p.ink[k].join(',')+')');});pv.style.background='rgb('+p.rgb.tail.join(',')+')';var c=rgbToHex.apply(null,p.rgb.head);setGlassTint(c);setThemeColor(c);}
@@ -6340,7 +6347,7 @@ function openPreorderD2(id){
   var row=el('div','receipt-item'),wrap=el('div','item-with-photo'),copy=el('div','item-copy',it.name||'—');row.setAttribute('role','listitem');
   if(it.img){var button=el('button','item-photo'),im=el('img');button.type='button';button.setAttribute('aria-label','放大商品圖片');im.alt='商品縮圖';button.append(im);button.disabled=true;button.classList.add('loading-photo');button.onclick=function(){openSinglePhoto(it.img);};wrap.append(button);resolveThumb(it.img,function(url){if(current()&&url){im.onload=function(){if(current()){button.classList.remove('loading-photo');button.disabled=false;}};im.src=url;}});}
   var qty=it.qty===null||it.qty===undefined||it.qty===''?1:it.qty,has=it.price!==null&&it.price!==undefined&&it.price!==''&&Number.isFinite(Number(it.price));
-  copy.append(el('small','item-unit-qty',money(it.price)+' ×'+qty));wrap.append(copy);row.append(wrap,poDetailMoneyInto(el('div','item-subtotal'),has&&Number.isFinite(Number(qty))?Number(it.price)*Number(qty):null,d.currency));list.append(row);
+  copy.append(el('small','item-unit-qty',money(it.price)+' ×'+qty));wrap.append(copy);row.append(wrap,el('div','item-subtotal',money(has&&Number.isFinite(Number(qty))?Number(it.price)*Number(qty):null)));list.append(row);
  });
  var fee=root.querySelector('.receipt-fees-group');line(fee,'商品小計',money(groups.subtotal));groups.fees.forEach(function(f){line(fee,f.name,money(f.amount));});
  poDetailMoneyInto(root.querySelector('.total strong'),d.amount,d.currency);
@@ -6402,7 +6409,7 @@ function openPreorderD31(id){
  function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=String(txt);return e;}
  function val(v){return v===undefined||v===null||v===''?'未提供':String(v);}
  function hasNum(v){return v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v));}
- function money(v){return poDetailMoney(v,d.currency);}
+ function money(v){return poDetailLineMoney(v,d.currency);}
  function date(v){return v?String(v).replace(/-/g,'/'):'未提供';}
  function line(parent,label,v,before){var row=el('div','line');row.append(el('span','',label),el('b','',val(v)));if(before)parent.insertBefore(row,before);else parent.append(row);}
  function palette(base,edge){if(!current())return;var p=po31Palette(base,base,edge);Object.keys(p).forEach(function(k){phone.style.setProperty('--'+k,'rgb('+p[k].join(',')+')');});pv.style.background='rgb('+p.tail.join(',')+')';var tint=rgbToHex.apply(null,p.paper);setGlassTint(tint);setThemeColor(tint);}
@@ -6422,8 +6429,8 @@ function openPreorderD31(id){
  var items=d.itemList&&d.itemList.length?d.itemList:(d.items?[{name:d.items,price:null,qty:1}]:[]),groups=po2119Fees(items),list=root.querySelector('#items'),totalQty=0;
  groups.product.forEach(function(it){var row=el('div','item'),main=el('div','item-main'),copy=el('div','item-copy',it.name||'—'),qty=it.qty||1;totalQty+=Number.isFinite(Number(qty))?Number(qty):0;
  if(it.img){var b=el('button','thumb'),im=el('img');b.type='button';b.setAttribute('aria-label','放大商品圖片');b.hidden=true;im.alt='商品縮圖';b.append(im);b.onclick=function(){openSinglePhoto(it.img);};main.append(b);resolveThumb(it.img,function(url){if(current()&&url){im.onload=function(){if(current())b.hidden=false;};im.src=url;}});}
- copy.append(el('small','',money(it.price)+' ×'+qty));main.append(copy);row.append(main,poDetailMoneyInto(el('div','item-amount'),hasNum(it.price)&&Number.isFinite(Number(qty))?Number(it.price)*Number(qty):null,d.currency));list.append(row);});
- root.querySelector('.section-title span').textContent=groups.product.length+' 種商品 · '+totalQty+' 件';
+ copy.append(el('small','',money(it.price)+' ×'+qty));main.append(copy);row.append(main,el('div','item-amount',money(hasNum(it.price)&&Number.isFinite(Number(qty))?Number(it.price)*Number(qty):null)));list.append(row);});
+ root.querySelector('.section-title span').textContent=curSym(d.currency)+' · '+groups.product.length+' 種商品 · '+totalQty+' 件';
  var costs=root.querySelector('.costs');line(costs,'商品小計',money(groups.subtotal));groups.fees.forEach(function(f){line(costs,f.name,money(f.amount));});
  poDetailMoneyInto(root.querySelector('.total .amount'),d.amount,d.currency);
  root.querySelector('#payment').textContent=d.paid===true?'已付款':d.paid===false?'未付款':'未提供';
