@@ -2038,10 +2038,97 @@ html:not(.cc-bw):not(.cc-tint) #concertCards .ticket.n3.lightbg:not(.rc)[style*=
 
 /* D2.11.9 isolated detail */
 #preorderView{background:#e8edf1}#preorderView #poDetailHost{display:block;min-height:100%}
+
+/* Independent interface palettes. Classic values from the preserved original app. */
+html[data-palette="classic"]{
+  --bg:         #FEF9E5;
+  --surface:    #ffffff;
+  --surface2:   #f5f0d8;
+  --border:     #e8e0c8;
+  --border2:    #d8ceb0;
+  --text:       #1c1a16;
+  --text2:      #6a6050;
+  --text3:      #a89e88;
+  --accent:     #3583CB;
+  --accent2:    #5aa0e0;
+  --accent-lt:  #BADEF9;
+  --accent-h:   #2568a8;
+  --c-pending:  #7a5500;
+  --c-pbg:      #FEE161;
+  --c-shipped:  #3583CB;
+  --c-sbg:      #BADEF9;
+  --c-arrived:  #9a2060;
+  --c-abg:      #F7CAE1;
+  --danger:     #c83030;
+  --mono:       'TASA Orbiter Variable', 'Nunito', sans-serif;
+  --sans:       'TASA Explorer Variable', 'DM Sans', -apple-system, sans-serif;
+  --r:          14px;
+  --r-sm:       10px;
+  --r-xs:       7px;
+
+ --statusbar-bg:#3583CB;--tabbar-bg:#fff;--tabbar-line:#e8e0c8;--starlight:#BADEF9;--ticket-default-bg:#3583CB;--ticket-default-text:#fff;background:var(--bg);
+}
+html[data-palette="classic"][data-theme="dark"]{
+    --bg:        #1a160e;
+    --surface:   #221e14;
+    --surface2:  #2c2618;
+    --border:    #38301e;
+    --border2:   #483e28;
+    --stub-dash: #5a4f38;
+    --text:      #f2ede0;
+    --text2:     #a09080;
+    --text3:     #5e5448;
+    --accent:    #5aa0e0;
+    --accent2:   #80baf5;
+    --accent-lt: #0e2030;
+    --accent-h:  #80baf5;
+    --c-pending: #c08800;
+    --c-pbg:     #3a2e00;
+    --c-shipped: #5aa0e0;
+    --c-sbg:     #0a2030;
+    --c-arrived: #d86090;
+    --c-abg:     #300e20;
+    --danger:    #f07070;
+  
+ --statusbar-bg:#3583CB;--tabbar-bg:#221e14;--tabbar-line:#38301e;--starlight:#BADEF9;--ticket-default-bg:#2568a8;--ticket-default-text:#fff;background:var(--bg);
+}
+html[data-palette="classic"] body{background-color:var(--bg)}
+html[data-palette="classic"] body::before{background:var(--bg)}
+html[data-palette="classic"] body::after{background:none}
+html[data-palette="classic"] .sb-fill,html[data-palette="classic"][data-theme="dark"] .sb-fill{background:var(--statusbar-bg)}
+html[data-palette="classic"] .sb-fill button svg circle[fill="#384E78"]{fill:var(--statusbar-bg)}
+html[data-palette="classic"] #homePage .fxh-concert-section,html[data-palette="classic"][data-theme="dark"] #homePage .fxh-concert-section{background:#2568a8;--fxh-secondary:#e2f0fc}
+html[data-palette="classic"] #homePage .fxh-concert-section .fxh-status{color:#FEE161}
+html[data-palette="classic"] #homePage .fxh-concert-section .fxh-status.pickup{color:#BADEF9}
+html[data-palette="classic"] #homePage .fxh-concert-section .fxh-status.picked{color:#F7CAE1}
+html[data-palette="classic"] #cards,html[data-palette="classic"][data-theme="dark"] #cards{
+ --fxpo-pend-bg:var(--c-pbg);--fxpo-pend-ink:var(--c-pending);--fxpo-pend-dot:var(--c-pending);
+ --fxpo-ship-bg:var(--c-sbg);--fxpo-ship-ink:var(--accent-h);--fxpo-ship-dot:var(--c-shipped);
+ --fxpo-arr-bg:var(--c-abg);--fxpo-arr-ink:var(--c-arrived);--fxpo-arr-dot:var(--c-arrived);
+ --fxpo-done-bg:var(--surface2);--fxpo-done-ink:var(--text2);--fxpo-done-dot:var(--text2)
+}
+html[data-palette="classic"] .badge-pending,html[data-palette="classic"] .badge-unpurchased,html[data-palette="classic"] .status-pill.sel-pending{background:var(--c-pbg);color:var(--c-pending)}
+html[data-palette="classic"] .badge-shipped,html[data-palette="classic"] .badge-pickup,html[data-palette="classic"] .status-pill.sel-shipped{background:var(--c-sbg);color:var(--accent-h)}
+html[data-palette="classic"] .badge-arrived,html[data-palette="classic"] .badge-picked,html[data-palette="classic"] .status-pill.sel-arrived{background:var(--c-abg);color:var(--c-arrived)}
+html[data-palette="classic"][data-tabbar="glass"] #tabbar,html[data-palette="classic"][data-tabbar="float"] #tabbar{--fx-nav-glass:254,249,229;--fx-nav-pill:186,222,249;--fx-nav-ink:#6a6050;--fx-nav-active:#2568a8}
+html[data-palette="classic"][data-theme="dark"][data-tabbar="glass"] #tabbar,html[data-palette="classic"][data-theme="dark"][data-tabbar="float"] #tabbar{--fx-nav-glass:44,38,24;--fx-nav-pill:53,100,143;--fx-nav-ink:#f2ede0;--fx-nav-active:#BADEF9}
+html[data-palette="classic"] .n3-stars svg{fill:var(--starlight)}
+html[data-palette="classic"] #preorderView{background:var(--bg)}
+
 </style>
 <script>
 // 外觀：主題（淺色／深色／跟隨系統）與工具列樣式，越早套用越不會閃
 // data-theme 一律是實際套用的 light／dark；「跟隨系統」由這裡判斷手機設定
+function fxDefaultThemeColor(){return document.documentElement.getAttribute('data-palette')==='classic'?'#3583CB':'#384E78';}
+function fxReadPalette(){try{return localStorage.getItem('fx_palette')==='classic'?'classic':'horizon';}catch(e){return 'horizon';}}
+function fxSetPalette(val){
+ val=val==='classic'?'classic':'horizon';
+ document.documentElement.setAttribute('data-palette',val);
+ try{localStorage.setItem('fx_palette',val);}catch(e){}
+ setThemeColor(fxDefaultThemeColor());
+ syncAppearanceUI();
+ if(typeof fxNavSelect==='function')fxNavSelect(typeof currentTab==='undefined'?'home':currentTab,false);
+}
 function fxResolveTheme(t){
   if (t === 'auto') return (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
   return t === 'dark' ? 'dark' : 'light';
@@ -2049,12 +2136,14 @@ function fxResolveTheme(t){
 (function(){ try {
   var t = localStorage.getItem('fx_theme') || 'light';
   var b = localStorage.getItem('fx_tabbar') || 'glass';
+  document.documentElement.setAttribute('data-palette',fxReadPalette());
+  var tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.setAttribute('content',fxDefaultThemeColor());
   document.documentElement.setAttribute('data-theme', fxResolveTheme(t));
   document.documentElement.setAttribute('data-tabbar', b);
   if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function(){
     if ((localStorage.getItem('fx_theme') || 'light') === 'auto') document.documentElement.setAttribute('data-theme', fxResolveTheme('auto'));
   });
-} catch(e) { document.documentElement.setAttribute('data-theme','light'); document.documentElement.setAttribute('data-tabbar','glass'); } })();
+} catch(e) { document.documentElement.setAttribute('data-theme','light'); document.documentElement.setAttribute('data-tabbar','glass');document.documentElement.setAttribute('data-palette','horizon'); } })();
 // 盡早儲存 hash，防止跳轉後遺失
 if (location.hash && location.hash.indexOf('access_token') !== -1) {
   sessionStorage.setItem('ms_pending_hash', location.hash);
@@ -2636,6 +2725,11 @@ if (location.hash && location.hash.indexOf('access_token') !== -1) {
 
     <div class="config-block">
       <h3>外觀</h3>
+      <div class="seg-label">配色</div>
+      <div class="seg-row" id="segPalette">
+        <button class="seg-btn" type="button" data-v="horizon" onclick="fxSetPalette('horizon')">深空彼端</button>
+        <button class="seg-btn" type="button" data-v="classic" onclick="fxSetPalette('classic')">原始配色</button>
+      </div>
       <div class="seg-label">主題</div>
       <div class="seg-row" id="segTheme">
         <button class="seg-btn" data-v="light" onclick="setAppearance('fx_theme','light')">淺色</button>
@@ -2674,7 +2768,8 @@ if (location.hash && location.hash.indexOf('access_token') !== -1) {
 
 <script>
 // 一次性清除舊測試資料（每部裝置只跡一次）
-(function(){try{if(!localStorage.getItem('fanaxy_reset_v1')){localStorage.removeItem('preorder_data');localStorage.removeItem('concert_data');localStorage.removeItem('concert_test_loaded_v2');localStorage.setItem('fanaxy_reset_v1','1');}}catch(e){}})();
+/* Mark legacy test reset as handled, without clearing existing data. */
+try{localStorage.setItem('fanaxy_reset_v1','1');}catch(e){}
 var data = [];
 var editId = null;
 var nextId = 1;
@@ -3926,7 +4021,7 @@ function openConcertView(id) {
     resolveUrl(c.cover, function(url){ if(url) extractColorFromRef(url, onCvExtracted); });
   } else {
     document.getElementById('concertView').style.setProperty('--cv-color', '#3583CB');
-    setGlassTint('#3583CB'); setThemeColor('#384E78');
+    setGlassTint('#3583CB'); setThemeColor(fxDefaultThemeColor());
     // 封面失敗時 placeholder 顯示
     var ph = document.getElementById('cvHeroPh');
     if (ph && c.cover) {
@@ -4082,7 +4177,7 @@ function closeConcertView() {
   if (cv) { cv.style.transition=''; cv.style.transform=''; cv.classList.remove('show'); }
   document.body.classList.remove('cv-open');
   var _tc = document.querySelector('meta[name="theme-color"]');
-  if (_tc) _tc.setAttribute('content', '#384E78');
+  if (_tc) _tc.setAttribute('content', fxDefaultThemeColor());
   resetGlassTint();
   viewConcertId = null;
   if (typeof recapOpen !== 'undefined' && recapOpen) setThemeColor(rcBg()); // 從回顧頁點進來的，回到回顧頁
@@ -6537,7 +6632,7 @@ function closePreorderView(){
   pv.classList.remove('show'); pv.style.transition=''; pv.style.transform='';
   if (pv) { if(pv._poFeedCleanup){pv._poFeedCleanup();pv._poFeedCleanup=null;} pv._poD23Token=null; pv.style.background=''; pv.classList.remove('po-d23-has-cover'); ['--po-color','--po-edge-top','--po-edge-bottom','--po-d23-base','--po-d23-deep','--po-d23-light'].forEach(function(k){pv.style.removeProperty(k);}); }
   document.body.classList.remove('cv-open');
-  setThemeColor('#384E78');
+  setThemeColor(fxDefaultThemeColor());
   resetGlassTint();
   viewPreorderId = null;
 }
@@ -7043,7 +7138,7 @@ function closeStory(){
   var rv = document.getElementById('recapView');
   if (rv && rv.classList.contains('show')) { if (recapYear !== ST.year) renderRecap(); setThemeColor(rcBg()); return; }
   document.body.classList.remove('recap-open'); recapOpen = false;
-  setThemeColor('#384E78');
+  setThemeColor(fxDefaultThemeColor());
 }
 function stGo(i){ if (i < 0) i = 0; if (i >= ST.slides.length) { closeStory(); return; } ST.i = i; stShow(); }
 function stShow(){
@@ -7106,7 +7201,7 @@ function closeRecap(){
   if (el) { el.style.transition = ''; el.style.transform = ''; el.classList.remove('show'); }
   document.body.classList.remove('recap-open');
   recapOpen = false;
-  setThemeColor('#384E78');
+  setThemeColor(fxDefaultThemeColor());
   window.scrollTo(0,0);
 }
 function switchRecapYear(y){
@@ -7428,7 +7523,7 @@ function setAppearance(key, val){
 function syncAppearanceUI(){
   var t = 'light', b = 'glass';
   try { t = localStorage.getItem('fx_theme') || 'light'; b = localStorage.getItem('fx_tabbar') || 'glass'; } catch(e) {}
-  [['segTheme',t],['segTabbar',b]].forEach(function(p){
+  [['segTheme',t],['segTabbar',b],['segPalette',document.documentElement.getAttribute('data-palette')||fxReadPalette()]].forEach(function(p){
     var el = document.getElementById(p[0]); if (!el) return;
     [].forEach.call(el.querySelectorAll('.seg-btn'), function(x){ x.classList.toggle('on', x.getAttribute('data-v') === p[1]); });
   });
