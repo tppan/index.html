@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fanaxy 預購追蹤</title><style>html,body{margin:0;height:100%;background:#202a40}body{display:flex;flex-direction:column}iframe{border:0;width:100%;flex:1;display:block;min-height:0}#fx-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;background:#394760;color:#fff;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif}#fx-bar[hidden]{display:none}#fx-status{flex:1 1 200px}#fx-actions{display:flex;gap:8px}#fx-actions button{padding:6px 12px;border-radius:8px;border:0;background:#e8edf7;color:#202a40;font:inherit;cursor:pointer}#fx-actions button:disabled{opacity:.6}</style></head><body><div id="fx-bar" role="status" aria-live="polite"><span id="fx-status">載入中…</span><span id="fx-actions"></span></div><template id="fx-ui-template"><iframe title="Fanaxy v2 離線預覽" sandbox="allow-scripts" srcdoc="&lt;!DOCTYPE html&gt;
+<!doctype html><html lang="zh-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fanaxy 預購追蹤</title><style>html,body{margin:0;height:100%;background:#202a40}body{display:flex;flex-direction:column}iframe{border:0;width:100%;flex:1;display:block;min-height:0}#fx-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;background:#394760;color:#fff;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif}#fx-bar[hidden]{display:none}#fx-status{flex:1 1 200px}#fx-actions{display:flex;gap:8px}#fx-actions button{padding:6px 12px;border-radius:8px;border:0;background:#e8edf7;color:#202a40;font:inherit;cursor:pointer}#fx-actions button:disabled{opacity:.6}#fx-gmail{position:fixed;top:12px;right:52px;z-index:10;padding:4px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.5);background:rgba(32,42,64,.55);color:#fff;font:12px/1.4 -apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif;cursor:pointer}#fx-gmail:disabled{opacity:.5}</style></head><body><div id="fx-bar" role="status" aria-live="polite"><span id="fx-status">載入中…</span><span id="fx-actions"></span></div><template id="fx-ui-template"><iframe title="Fanaxy v2 離線預覽" sandbox="allow-scripts" srcdoc="&lt;!DOCTYPE html&gt;
 &lt;html lang=&quot;zh-TW&quot;&gt;
 &lt;head&gt;&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; media-src data: blob:; worker-src 'none'&quot;&gt;&lt;script&gt;(function(){
   // The iframe must have an opaque origin; no real storage or network is exposed.
@@ -9181,8 +9181,11 @@ async function createBrowserRuntime({ identity, trust, approvedBinding, withGrap
         throw Error('SEGMENT_POINTER_INVALID');
     } need((0, Fanaxy_VersionStore_v2_3_5_preview_mjs_1.canonical)(p) === raw && exact(p, segKeys) && Number.isSafeInteger(p.n) && p.n > 0 && typeof p.folderId === 'string' && exact(p.trust, trustKeys) && p.trust.scope === t.scope && isHex(p.trust.genesisHash), 'SEGMENT_POINTER_INVALID'); return p; }
     const savePointer = p => { const raw = (0, Fanaxy_VersionStore_v2_3_5_preview_mjs_1.canonical)(p); storage.setItem(pointerKey, raw); need(storage.getItem(pointerKey) === raw, 'JOURNAL_PERSIST_FAILED'); };
+    // v2.3.70: remember a successful account/drive/folder check per access token + folder for 10 minutes.
+    const memo = new Map(), identityMemo = { ok: k => (memo.get(k) ?? 0) > Date.now(), put: k => { if (memo.size > 50)
+            memo.clear(); memo.set(k, Date.now() + 600000); } };
     let pending = null, cur = null; // cur: {trust, segment} of the session used by the last operation
-    async function open(lease, seg) { const g = await (0, graph_mjs_1.liveGraph)({ identity: I, trust: t, approvedBinding, tokenProvider: lease.tokenProvider, storage, locks, enableWrites, fetcher, segment: seg, entryCache: cache }); const tr = seg ? seg.trust : t; return { g, s: await (0, session_mjs_1.createStructuredSession)({ trust: tr, transport: g, storage, locks }), trust: tr, seg }; }
+    async function open(lease, seg) { const g = await (0, graph_mjs_1.liveGraph)({ identity: I, trust: t, approvedBinding, tokenProvider: lease.tokenProvider, storage, locks, enableWrites, fetcher, segment: seg, entryCache: cache, identityMemo }); const tr = seg ? seg.trust : t; return { g, s: await (0, session_mjs_1.createStructuredSession)({ trust: tr, transport: g, storage, locks }), trust: tr, seg }; }
     // Follow seals forward: verify the sealed state, derive the next genesis, create it once if missing
     // (create-only), verify any existing continuation against the derived trust, attach, move pointer.
     // Newest starting point: trust derived from its own genesis file, then fully verified on attach/read.
@@ -9241,16 +9244,22 @@ async function createBrowserRuntime({ identity, trust, approvedBinding, withGrap
         return v;
     }
     // A pointer to a segment that was cleaned up (device unused for a long time) re-discovers the newest.
-    const operate = fn => withGraphLease(async (lease) => { const p = pointer(); const o = await open(lease, p); cur = o; try {
-        return await fn(o, lease);
-    }
-    catch (e) {
-        if (!p || !['GRAPH_HTTP_404', 'SEGMENT_FOLDER_MISMATCH'].includes(e?.message))
-            throw e;
-        const y = await discover(lease);
-        need(y, 'SEGMENT_MISSING');
-        return fn(y, lease);
-    } });
+    const operate = fn => withGraphLease(async (lease) => {
+        const p = pointer();
+        const o = await open(lease, p);
+        cur = o;
+        try {
+            return await fn(o, lease);
+        }
+        catch (e) {
+            memo.clear(); // any failure: re-check account and folders next time
+            if (!p || !['GRAPH_HTTP_404', 'SEGMENT_FOLDER_MISMATCH'].includes(e?.message))
+                throw e;
+            const y = await discover(lease);
+            need(y, 'SEGMENT_MISSING');
+            return fn(y, lease);
+        }
+    });
     async function projected(r, variant) { return ['READY', 'VERIFIED'].includes(r.status) && r.state ? { ...r, ...await (0, history_mjs_1.project)(r.state, variant ?? 'original') } : r; }
     const readNow = (o, lease) => o.s.read().then(r => advance(lease, o, r));
     const read = variant => operate(async (o, lease) => projected(await readNow(o, lease), variant));
@@ -12504,7 +12513,7 @@ finally {
     rd.releaseLock();
 } }
 const json = async (r) => JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(await bounded(r, 4 * 1024 * 1024)));
-async function liveGraph({ identity, trust, approvedBinding, tokenProvider, storage, locks, enableWrites = false, fetcher = fetch, segment = null, entryCache = null }) {
+async function liveGraph({ identity, trust, approvedBinding, tokenProvider, storage, locks, enableWrites = false, fetcher = fetch, segment = null, entryCache = null, identityMemo = null }) {
     const I = structuredClone(identity);
     let t = structuredClone(trust);
     need(I && ['accountId', 'driveId', 'rootId', 'folderId', 'mediaFolderId'].every(k => id(I[k])) && new Set([I.rootId, I.folderId, I.mediaFolderId]).size === 3, 'IDENTITY_REQUIRED');
@@ -12522,13 +12531,13 @@ async function liveGraph({ identity, trust, approvedBinding, tokenProvider, stor
     const item = i => '/me/drive/items/' + encodeURIComponent(i), folder = item(DF), main = item(I.folderId), media = item(I.mediaFolderId);
     async function req(p, method = 'GET', body) { await pinned(); const r = await fetcher(BASE + p, { ...opts, method, signal: AbortSignal.timeout(30000), headers: { Authorization: 'Bearer ' + token, ...(body ? { 'Content-Type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) }); await pinned(); return r; }
     async function get(p) { const r = await req(p); need(r.ok, 'GRAPH_HTTP_' + r.status); return json(r); }
-    async function check() { const a = await get('/me?$select=id'), d = await get('/me/drive?$select=id,driveType'), r = await get('/me/drive/root?$select=id,folder'); need(a.id === I.accountId && d.id === I.driveId && d.driveType === 'personal' && r.id === I.rootId && r.folder && !r.deleted && !r.remoteItem, 'ACCOUNT_MISMATCH'); for (const [p, i, n] of [[main, I.folderId, I.folderName], [media, I.mediaFolderId, I.mediaFolderName]]) {
-        const f = await get(p);
+    async function check() { const mk = token + '|' + DF; if (identityMemo?.ok(mk))
+        return; const [a, d, r, fm, fx, fs] = await Promise.all([get('/me?$select=id'), get('/me/drive?$select=id,driveType'), get('/me/drive/root?$select=id,folder'), get(main), get(media), S ? get(folder) : null]); need(a.id === I.accountId && d.id === I.driveId && d.driveType === 'personal' && r.id === I.rootId && r.folder && !r.deleted && !r.remoteItem, 'ACCOUNT_MISMATCH'); for (const [f, i, n] of [[fm, I.folderId, I.folderName], [fx, I.mediaFolderId, I.mediaFolderName]]) {
         need(f.id === i && f.name === n && f.folder && !f.remoteItem && !f.deleted && f.parentReference?.id === I.rootId && f.parentReference?.driveId === I.driveId, 'FOLDER_MISMATCH');
     } if (S) {
-        const f = await get(folder);
+        const f = fs;
         need(f.id === S.folderId && f.name === segName(S.n) && f.folder && !f.remoteItem && !f.deleted && f.parentReference?.id === I.folderId && f.parentReference?.driveId === I.driveId, 'SEGMENT_FOLDER_MISMATCH');
-    } }
+    } identityMemo?.put(mk); }
     function segFolder(m, n) { need(m && m.name === segName(n) && id(m.id) && m.folder && !m.file && !m.remoteItem && !m.deleted && m.parentReference?.id === I.folderId && m.parentReference?.driveId === I.driveId, 'SEGMENT_FOLDER_MISMATCH'); return { n, folderId: m.id }; }
     async function segmentFolder(n, create = false) { need(Number.isSafeInteger(n) && n > 0 && n < 1000000, 'SEGMENT_INVALID'); await check(); let r = await req(main + ':/' + segName(n)); if (r.status === 404) {
         if (!create)
@@ -13159,7 +13168,7 @@ function createAuthSession({ msal, approvedAccount, approvedDrive, fetcher = fet
             check();
             return v;
         }
-        const a = await get('/me?$select=id'), d = await get('/me/drive?$select=id,driveType'), r = await get('/me/drive/root?$select=id,folder');
+        const [a, d, r] = await Promise.all([get('/me?$select=id'), get('/me/drive?$select=id,driveType'), get('/me/drive/root?$select=id,folder')]);
         if (a?.id !== drive.accountId || d?.id !== drive.driveId || d?.driveType !== 'personal' || r?.id !== drive.rootId || !r?.folder)
             fail('DRIVE_IDENTITY_MISMATCH');
     }
@@ -13477,7 +13486,7 @@ function createPhotoService({ approvedDrive, mediaFolder = null, tokenSource, fe
             return t;
         checking ??= (async () => {
             const get = async (p) => { const r = await fetcher(BASE + p, { ...opts, headers: { Authorization: 'Bearer ' + t }, signal: AbortSignal.timeout(30000) }); need(r.ok, 'GRAPH_HTTP_' + r.status); return r.json(); };
-            const a = await get('/me?$select=id'), d = await get('/me/drive?$select=id,driveType'), r = await get('/me/drive/root?$select=id,folder');
+            const [a, d, r] = await Promise.all([get('/me?$select=id'), get('/me/drive?$select=id,driveType'), get('/me/drive/root?$select=id,folder')]);
             need(a.id === I.accountId && d.id === I.driveId && d.driveType === 'personal' && r.id === I.rootId && r.folder && !r.remoteItem && !r.deleted, 'DRIVE_MISMATCH');
             if (mediaFolder) {
                 const f = await get('/me/drive/items/' + encodeURIComponent(mediaFolder.id));
@@ -13638,7 +13647,7 @@ const TEXT={
  SETUP:'OneDrive 上還沒有新版資料。按「建立資料」，選擇私人起始資料檔（只需要做一次）。',
  READY:'',REAUTH:'Microsoft 登入已過期，請按「重新登入」。',
  BLOCKED:'資料檢查沒有通過，為了安全先停止。請截圖這一行給 Claude：',
- GOOGLE_CONNECT_NEEDED:'要同步 Gmail 新訂單，請按「連 Google」。',
+ GOOGLE_CONNECT_NEEDED:'超過 1 天沒有同步 Gmail 新訂單，請按「連 Google」。',
  SYNCING:'正在檢查 Gmail 新訂單…',UP_TO_DATE:'Gmail 新訂單：已是最新。',
  LATER:'你有尚未確認的修改，Gmail 新訂單稍後再同步。',
  GOOGLE_NOT_CONNECTED:'沒有連上 Google，Gmail 新訂單這次不同步。',
@@ -13681,15 +13690,22 @@ async function attach(){if(!confirm('要讓這台裝置連接 OneDrive 上的 Fa
 function setup(){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{try{const f=i.files[0];if(!f)return;const bytes=new Uint8Array(await f.arrayBuffer());if(!confirm('要在 OneDrive 建立 Fanaxy 新版資料嗎？\n\n檔案：'+f.name+'\n這一步只做一次，會在 Fanaxy 資料夾寫入第一筆紀錄。舊的 Excel 不會被修改。'))return;show(TEXT.OPENING);const r=await state.runtime.initialize({reviewBytes:bytes,expectedSha256:C.reviewSha256,confirmed:true});if(r.status!=='READY')return show(TEXT.BLOCKED,[],r.status);await open();}catch(e){show(TEXT.BLOCKED,[['重新整理',()=>location.reload()]],code(e)==='GENESIS_APPROVAL_REQUIRED'?'選的不是核准的私人起始資料檔':code(e));}finally{res();}};i.click();});}
 // ---- Google (optional) ----
 function loadGis(){if(T?.google)return Promise.resolve(T.google);return new Promise(res=>{if(window.google?.accounts?.oauth2)return res(window.google);const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>res(window.google);s.onerror=()=>res(null);document.head.append(s);});}
+// v2.3.70: the Google permission lives only while the page is open, so every open needs one click.
+// Within 1 day of the last successful sync only a small button is shown; after that a reminder line.
+const SYNC_KEY='fanaxy.gmail.lastSync.v2370',DAY=86400000;
+function syncedRecently(){try{const v=Number(localStorage.getItem(SYNC_KEY));return Number.isFinite(v)&&v>0&&Date.now()-v<DAY;}catch{return false;}}
+function markSynced(){try{localStorage.setItem(SYNC_KEY,String(Date.now()));}catch{}}
+function gmailButton(on){let b=document.getElementById('fx-gmail');if(!on){if(b)b.remove();return;}if(!b){b=document.createElement('button');b.id='fx-gmail';b.type='button';b.textContent='連 Google';b.title='同步 Gmail 新訂單';b.onclick=()=>{b.disabled=true;gmailButton(false);show(TEXT.SYNCING);state.openSync.connectAndSync().then(sourceStatus,()=>sourceStatus({status:'GOOGLE_NOT_CONNECTED'}));};document.body.append(b);}}
 function sourceStatus(r){
+ gmailButton(false);if(['IMPORTED','UP_TO_DATE'].includes(r.status))markSynced();
  if(r.status==='IMPORTED'){mount();show('已加入 '+r.newNotices+' 筆 Gmail 新通知（到「來源待確認」查看）。');setTimeout(()=>show(''),8000);return;}
- if(r.status==='GOOGLE_CONNECT_NEEDED'||r.status==='GOOGLE_NOT_CONNECTED')return show(TEXT[r.status],[['連 Google',()=>state.openSync.connectAndSync().then(sourceStatus)]]);
+ if(r.status==='GOOGLE_CONNECT_NEEDED'||r.status==='GOOGLE_NOT_CONNECTED'){if(syncedRecently()){show('');return gmailButton(true);}return show(TEXT.GOOGLE_CONNECT_NEEDED,[['連 Google',()=>state.openSync.connectAndSync().then(sourceStatus)]]);}
  if(r.status==='UP_TO_DATE'){show(TEXT.UP_TO_DATE);setTimeout(()=>{if($('fx-status').textContent===TEXT.UP_TO_DATE)show('');},4000);return;}
  if(r.status==='SOURCE_BLOCKED')return show(TEXT.SOURCE_BLOCKED,[],r.reason);
  if(r.status==='LATER')return show(TEXT.LATER);
  show('');}
 async function syncOnOpen(){if(!C.google||placeholder(C.google.clientId))return;const g=await loadGis();if(!g)return;try{state.google=state.google??E.createGoogleTokenSource({google:g,clientId:C.google.clientId});state.openSync=E.createOpenSync({runtime:patient(state.runtime),google:state.google,enabled:true,source:{approvedEmailSha256:C.google.emailSha256,approvedBook:C.google.book,approvedTitle:C.google.title,approvedArchiveSheetId:C.google.archiveSheetId,...(T?.sheetsFetcher?{fetcher:T.sheetsFetcher}:{})}});}catch{return;}
- show(TEXT.SYNCING);sourceStatus(await state.openSync.onOpen());}
+ if(!syncedRecently())show(TEXT.SYNCING);sourceStatus(await state.openSync.onOpen());}
 // ---- Start ----
 (async()=>{
  if(T?.ready)await T.ready; // local tests: fixture is built inside this page first
