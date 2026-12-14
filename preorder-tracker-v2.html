@@ -13390,8 +13390,8 @@ function createGoogleTokenSource({ google, clientId, clock = Date.now }) {
     return Object.freeze({ current, connect, forget });
 }
 const blockedReason = e => { const m = String(e?.message || ''); return /^[A-Z0-9_]{2,80}$/.test(m) ? m : 'UNKNOWN'; };
-function createOpenSync({ runtime, source, google, relay = null, enabled = false, onStatus }) {
-    need(typeof runtime?.syncOnce === 'function' && typeof google?.current === 'function' && typeof google?.connect === 'function' && (relay === null || typeof relay?.read === 'function'), 'OPEN_SYNC_SETUP');
+function createOpenSync({ runtime, source, google, relay = null, relayBase = null, enabled = false, onStatus }) {
+    need(typeof runtime?.syncOnce === 'function' && typeof google?.current === 'function' && typeof google?.connect === 'function' && (relay === null || typeof relay?.read === 'function') && (relayBase === null || typeof relayBase === 'function'), 'OPEN_SYNC_SETUP');
     const s = Object.freeze({ approvedEmail: source?.approvedEmail, approvedEmailSha256: source?.approvedEmailSha256, approvedBook: source?.approvedBook, approvedTitle: source?.approvedTitle, approvedArchiveSheetId: source?.approvedArchiveSheetId, ...(source?.fetcher ? { fetcher: source.fetcher } : {}) });
     // A public page may carry only the SHA-256 of the lower-cased approved email (v2.3.67).
     need((typeof s.approvedEmail === 'string' && s.approvedEmail.includes('@')) !== (typeof s.approvedEmailSha256 === 'string' && /^[a-f0-9]{64}$/.test(s.approvedEmailSha256)) && typeof s.approvedBook === 'string' && /^[A-Za-z0-9_-]{20,200}$/.test(s.approvedBook) && typeof s.approvedTitle === 'string' && s.approvedTitle.length > 0 && Number.isSafeInteger(s.approvedArchiveSheetId) && s.approvedArchiveSheetId >= 0, 'SOURCE_APPROVAL_REQUIRED');
@@ -13437,6 +13437,14 @@ function createOpenSync({ runtime, source, google, relay = null, enabled = false
     // Google path and is reported as relayProblem; nothing is imported from a failed relay read.
     async function viaRelay() {
         let fresh = 0, info = null, r;
+        // v2.3.72: check the relay against the last verified archive first, outside the data lock;
+        // only when it has new notices is the locked transaction run (which re-reads and re-checks).
+        const base = relayBase?.();
+        if (Array.isArray(base)) {
+            const pre = await relay.read(base);
+            if (pre.collected.events.length === 0)
+                return { status: 'UP_TO_DATE', newNotices: 0, via: 'relay', stale: pre.stale === true, ...(pre.statusCode ? { relayCode: pre.statusCode } : {}) };
+        }
         r = await runtime.syncOnce(async (v) => { need(v?.status === 'READY' && Array.isArray(v.state?.gmail?.data?.archive), 'APP_SOURCE_NOT_READY'); info = await relay.read(v.state.gmail.data.archive); fresh = info.collected.events.length; return info.collected; }, 'delta');
         const extra = { via: 'relay', stale: info?.stale === true, ...(info?.statusCode ? { relayCode: info.statusCode } : {}) };
         if (r?.status === 'VERIFIED')
@@ -13868,11 +13876,14 @@ function logout(){const a=state.msal.getAllAccounts()[0];return state.msal.logou
 // ---- Data ----
 function openRuntime(){const o={identity:C.identity,trust:C.trust,approvedBinding:C.approvedBinding,withGraphLease:fn=>state.auth.withLease(fn),enableWrites:true};return T?.runtimeExtras?E.createBrowserRuntime({...o,...T.runtimeExtras}):E.openBrowserRuntime(o);}
 // Every verified read/save refreshes the set of photos the frame may ask for.
-const seen=r=>{if(r?.state&&['READY','VERIFIED'].includes(r.status))state.photos?.setVerifiedState(r.state);return r;};
+const seen=r=>{if(r?.state&&['READY','VERIFIED'].includes(r.status)){state.photos?.setVerifiedState(r.state);const a=r.state.gmail?.data?.archive;if(Array.isArray(a))state.lastArchive=a;}return r;};
+// v2.3.72: the open-time Gmail check waits until the screen's own first read is done, so it never
+// holds the data lock while the screen is loading.
+let uiReadDone;const uiRead=new Promise(z=>{uiReadDone=z;});
 // v2.3.69: the runtime answers BUSY (without doing anything) while another call of this page holds the
 // data lock, e.g. the UI's first read during the open-time Gmail check. Wait and retry instead of failing.
 function patient(rt){const wrap=fn=>async(...a)=>{const end=Date.now()+120000;for(let d=200;;d=Math.min(d*1.5,2000)){const r=await fn(...a);if(r?.status!=='BUSY'||Date.now()>end)return r;await new Promise(z=>setTimeout(z,d));}};return Object.freeze(Object.fromEntries(Object.entries(rt).map(([k,f])=>[k,typeof f==='function'&&k!=='segment'?wrap(f):f])));}
-function tracked(rt){const p=patient(rt);return Object.freeze({...p,read:v=>p.read(v).then(seen),confirm:(x,c)=>p.confirm(x,c).then(seen)});}
+function tracked(rt){const p=patient(rt);return Object.freeze({...p,read:v=>p.read(v).then(seen).finally(()=>uiReadDone()),confirm:(x,c)=>p.confirm(x,c).then(seen)});}
 async function msToken(){const a=state.msal.getAllAccounts().filter(same);if(a.length!==1)throw Error('APPROVED_ACCOUNT_UNAVAILABLE');const r=await state.msal.acquireTokenSilent({account:a[0],scopes:SCOPES});if(!same(r?.account))throw Error('ACCOUNT_MISMATCH');return r.accessToken;}
 function startPhotos(){state.photos=E.createPhotoService({approvedDrive:C.approvedDrive,mediaFolder:{id:C.identity.mediaFolderId,name:C.identity.mediaFolderName},...(T?.graphFetcher?{fetcher:T.graphFetcher}:{}),tokenSource:msToken});
  addEventListener('message',e=>{const f=document.querySelector('iframe'),m=e.data;if(!f||e.source!==f.contentWindow||!m||m.type!=='FX_PHOTO'||!Number.isSafeInteger(m.id))return;const reply=(o,t)=>f.contentWindow?.postMessage({type:'FX_PHOTO_RESULT',id:m.id,...o},'*',t);
@@ -13885,7 +13896,7 @@ async function open(){
  try{r=await state.runtime.read(VARIANT);}catch(e){const c=code(e);if(c==='ATTACH_REQUIRED')return show(TEXT.ATTACH,[['連接資料',attach]]);if(c==='REAUTH_REQUIRED'||c==='INSUFFICIENT_TOKEN_VALIDITY')return show(TEXT.REAUTH,[['重新登入',()=>state.auth.reconnect()]]);return show(TEXT.BLOCKED,[['重新整理',()=>location.reload()]],c);}
  if(r.status==='BUSY')return show('另一個 Fanaxy 分頁正在儲存，請稍候再按重新整理。',[['重新整理',()=>location.reload()]]);
  if(!['READY','PENDING','ATTACHMENTS_PENDING'].includes(r.status))return show(TEXT.BLOCKED,[['重新整理',()=>location.reload()]],r.status);
- seen(r);mount();show(TEXT.READY);if(r.status==='READY')await syncOnOpen();}
+ seen(r);mount();show(TEXT.READY);if(r.status==='READY'){await Promise.race([uiRead,new Promise(z=>setTimeout(z,30000))]);await syncOnOpen();}}
 async function attach(){if(!confirm('要讓這台裝置連接 OneDrive 上的 Fanaxy 新版資料嗎？\n\n只會讀取並驗證資料，不會修改。'))return;show(TEXT.OPENING);try{await state.runtime.attach(true);}catch(e){const c=code(e);if(['CHAIN_CAPACITY','ANCHOR_MISMATCH','ENTRY_INVALID'].includes(c))return show(TEXT.SETUP,[['建立資料',setup]]);return show(TEXT.BLOCKED,[['重新整理',()=>location.reload()]],c);}return open();}
 function setup(){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{try{const f=i.files[0];if(!f)return;const bytes=new Uint8Array(await f.arrayBuffer());if(!confirm('要在 OneDrive 建立 Fanaxy 新版資料嗎？\n\n檔案：'+f.name+'\n這一步只做一次，會在 Fanaxy 資料夾寫入第一筆紀錄。舊的 Excel 不會被修改。'))return;show(TEXT.OPENING);const r=await state.runtime.initialize({reviewBytes:bytes,expectedSha256:C.reviewSha256,confirmed:true});if(r.status!=='READY')return show(TEXT.BLOCKED,[],r.status);await open();}catch(e){show(TEXT.BLOCKED,[['重新整理',()=>location.reload()]],code(e)==='GENESIS_APPROVAL_REQUIRED'?'選的不是核准的私人起始資料檔':code(e));}finally{res();}};i.click();});}
 // ---- Google (optional) ----
@@ -13918,7 +13929,7 @@ function lazyGoogle(){let real=state.google;const ready=real?Promise.resolve(rea
  return {ready,src:Object.freeze({current:m=>real?real.current(m):null,connect:()=>real?real.connect():Promise.reject(Error('GIS_UNAVAILABLE')),forget:()=>real?.forget()})};}
 async function syncOnOpen(){if(!C.google||placeholder(C.google.clientId))return;const relay=relayOn(),lg=lazyGoogle();if(!relay&&!await lg.ready)return;
  try{state.openSync=E.createOpenSync({runtime:patient(state.runtime),google:lg.src,enabled:true,
-  relay:relay?E.createRelaySource({approvedDrive:C.approvedDrive,relay:{folderId:C.relay.folderId,book:C.google.book,...(C.relay.appId?{appId:C.relay.appId}:{})},tokenSource:msToken,...(T?.graphFetcher?{fetcher:T.graphFetcher}:{})}):null,source:{approvedEmailSha256:C.google.emailSha256,approvedBook:C.google.book,approvedTitle:C.google.title,approvedArchiveSheetId:C.google.archiveSheetId,...(T?.sheetsFetcher?{fetcher:T.sheetsFetcher}:{})}});}catch{return;}
+  relayBase:()=>state.lastArchive??null,relay:relay?E.createRelaySource({approvedDrive:C.approvedDrive,relay:{folderId:C.relay.folderId,book:C.google.book,...(C.relay.appId?{appId:C.relay.appId}:{})},tokenSource:msToken,...(T?.graphFetcher?{fetcher:T.graphFetcher}:{})}):null,source:{approvedEmailSha256:C.google.emailSha256,approvedBook:C.google.book,approvedTitle:C.google.title,approvedArchiveSheetId:C.google.archiveSheetId,...(T?.sheetsFetcher?{fetcher:T.sheetsFetcher}:{})}});}catch{return;}
  if(!relay&&!syncedRecently())show(TEXT.SYNCING);sourceStatus(await state.openSync.onOpen());}
 // ---- Start ----
 (async()=>{
