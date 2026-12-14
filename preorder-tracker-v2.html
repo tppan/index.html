@@ -13872,11 +13872,23 @@ async function startMsal(){
  if(location.hash&&/(?:code|error|state)=/.test(location.hash))history.replaceState(null,'',location.pathname);return M;}
 const same=a=>!!a&&['homeAccountId','localAccountId','tenantId','environment'].every(k=>a[k]===C.approvedAccount[k]);
 function login(){show(TEXT.SIGNING_IN);return state.msal.loginRedirect({scopes:SCOPES,prompt:'select_account'});}
-function logout(){const a=state.msal.getAllAccounts()[0];return state.msal.logoutRedirect({account:a,postLogoutRedirectUri:location.origin+location.pathname});}
+async function logout(){await snapClear();const a=state.msal.getAllAccounts()[0];return state.msal.logoutRedirect({account:a,postLogoutRedirectUri:location.origin+location.pathname});}
 // ---- Data ----
 function openRuntime(){const o={identity:C.identity,trust:C.trust,approvedBinding:C.approvedBinding,withGraphLease:fn=>state.auth.withLease(fn),enableWrites:true};return T?.runtimeExtras?E.createBrowserRuntime({...o,...T.runtimeExtras}):E.openBrowserRuntime(o);}
 // Every verified read/save refreshes the set of photos the frame may ask for.
-const seen=r=>{if(r?.state&&['READY','VERIFIED'].includes(r.status)){state.photos?.setVerifiedState(r.state);const a=r.state.gmail?.data?.archive;if(Array.isArray(a))state.lastArchive=a;}return r;};
+const seen=r=>{if(r?.state&&['READY','VERIFIED'].includes(r.status)){state.photos?.setVerifiedState(r.state);const a=r.state.gmail?.data?.archive;if(Array.isArray(a))state.lastArchive=a;if(r.status==='READY'&&r.projection&&r!==state.warm)snapPut(r);}return r;};
+// v2.3.73 fast open: the last fully verified read of this device (for this account, data binding and
+// screen) is kept in IndexedDB and shown at once; the full OneDrive check runs behind it. Until that
+// check passes nothing can be saved (calls wait); if it fails the screen is removed; if OneDrive has
+// newer data the screen is rebuilt with it.
+const SNAP_DB='fanaxy-snapshot-v2373',snapKey=()=>C.approvedBinding+'|'+C.approvedAccount.homeAccountId+'|'+VARIANT;
+function idb(){return new Promise((ok,no)=>{const q=indexedDB.open(SNAP_DB,1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});}
+async function snapGet(){try{const db=await idb();return await new Promise(ok=>{const q=db.transaction('s').objectStore('s').get(snapKey());q.onsuccess=()=>ok(q.result??null);q.onerror=()=>ok(null);});}catch{return null;}}
+async function snapPut(r){try{const v={at:Date.now(),result:structuredClone(r)},db=await idb();await new Promise(ok=>{const x=db.transaction('s','readwrite');x.objectStore('s').put(v,snapKey());x.oncomplete=x.onerror=x.onabort=()=>ok();});}catch{}}
+async function snapClear(){try{const db=await idb();await new Promise(ok=>{const x=db.transaction('s','readwrite');x.objectStore('s').clear();x.oncomplete=x.onerror=x.onabort=()=>ok();});}catch{}}
+let verified=false,verifiedDone;const verifiedP=new Promise(z=>{verifiedDone=z;});
+function gated(rt){return Object.freeze(Object.fromEntries(Object.entries(rt).map(([k,f])=>[k,typeof f!=='function'||k==='segment'?f:k==='read'?async(...a)=>{if(!verified&&state.warm&&a[0]===VARIANT)return state.warm;await verifiedP;return f(...a);}:async(...a)=>{await verifiedP;return f(...a);}])));}
+function unmount(){document.querySelector('iframe')?.remove();state.mounted=false;state.warm=null;}
 // v2.3.72: the open-time Gmail check waits until the screen's own first read is done, so it never
 // holds the data lock while the screen is loading.
 let uiReadDone;const uiRead=new Promise(z=>{uiReadDone=z;});
@@ -13890,13 +13902,15 @@ function startPhotos(){state.photos=E.createPhotoService({approvedDrive:C.approv
   state.photos.get(String(m.ref),m.size==='full'?'full':'thumb').then(p=>{const b=p.bytes.buffer.slice(p.bytes.byteOffset,p.bytes.byteOffset+p.bytes.byteLength);reply({ok:true,buffer:b,mimeType:p.mimeType},[b]);},()=>reply({ok:false}));});
  addEventListener('message',e=>{const f=document.querySelector('iframe'),m=e.data;if(!f||e.source!==f.contentWindow||!m||m.type!=='FX_UPLOAD'||!Number.isSafeInteger(m.id)||!(m.buffer instanceof ArrayBuffer))return;const reply=o=>f.contentWindow?.postMessage({type:'FX_UPLOAD_RESULT',id:m.id,...o},'*');
   state.photos.upload(new Uint8Array(m.buffer),String(m.mimeType)).then(ref=>reply({ok:true,ref}),e2=>reply({ok:false,reason:code(e2)}));});}
-function mount(){const tpl=$('fx-ui-template'),old=document.querySelector('iframe');if(old)old.remove();state.rpc=E.connectExistingUI(tracked(state.runtime),VARIANT);window.fxSyntheticMutation=q=>state.rpc(q);const f=tpl.content.firstElementChild.cloneNode(true);document.body.append(f);state.mounted=true;}
+function mount(){const tpl=$('fx-ui-template'),old=document.querySelector('iframe');if(old)old.remove();state.rpc=E.connectExistingUI(tracked(gated(state.runtime)),VARIANT);window.fxSyntheticMutation=q=>state.rpc(q);const f=tpl.content.firstElementChild.cloneNode(true);document.body.append(f);state.mounted=true;}
 async function open(){
- show(TEXT.OPENING);let r;
- try{r=await state.runtime.read(VARIANT);}catch(e){const c=code(e);if(c==='ATTACH_REQUIRED')return show(TEXT.ATTACH,[['連接資料',attach]]);if(c==='REAUTH_REQUIRED'||c==='INSUFFICIENT_TOKEN_VALIDITY')return show(TEXT.REAUTH,[['重新登入',()=>state.auth.reconnect()]]);return show(TEXT.BLOCKED,[['重新整理',()=>location.reload()]],c);}
- if(r.status==='BUSY')return show('另一個 Fanaxy 分頁正在儲存，請稍候再按重新整理。',[['重新整理',()=>location.reload()]]);
- if(!['READY','PENDING','ATTACHMENTS_PENDING'].includes(r.status))return show(TEXT.BLOCKED,[['重新整理',()=>location.reload()]],r.status);
- seen(r);mount();show(TEXT.READY);if(r.status==='READY'){await Promise.race([uiRead,new Promise(z=>setTimeout(z,30000))]);await syncOnOpen();}}
+ const warm=verified?null:await snapGet();
+ if(warm?.result?.status==='READY'&&warm.result.head&&warm.result.state&&warm.result.projection){state.warm=warm.result;mount();show('');}else show(TEXT.OPENING);let r;
+ try{r=await state.runtime.read(VARIANT);}catch(e){unmount();const c=code(e);if(c==='ATTACH_REQUIRED')return show(TEXT.ATTACH,[['連接資料',attach]]);if(c==='REAUTH_REQUIRED'||c==='INSUFFICIENT_TOKEN_VALIDITY')return show(TEXT.REAUTH,[['重新登入',()=>state.auth.reconnect()]]);return show(TEXT.BLOCKED,[['重新整理',()=>location.reload()]],c);}
+ if(r.status==='BUSY'){unmount();return show('另一個 Fanaxy 分頁正在儲存，請稍候再按重新整理。',[['重新整理',()=>location.reload()]]);}
+ if(!['READY','PENDING','ATTACHMENTS_PENDING'].includes(r.status)){unmount();return show(TEXT.BLOCKED,[['重新整理',()=>location.reload()]],r.status);}
+ const same0=!!state.warm&&state.mounted&&state.warm.status===r.status&&JSON.stringify(state.warm.head)===JSON.stringify(r.head);
+ state.warm=null;verified=true;verifiedDone();if(T)T.verifiedAt=performance.now();seen(r);if(!same0)mount();show(TEXT.READY);if(r.status==='READY'){await Promise.race([uiRead,new Promise(z=>setTimeout(z,30000))]);await syncOnOpen();}}
 async function attach(){if(!confirm('要讓這台裝置連接 OneDrive 上的 Fanaxy 新版資料嗎？\n\n只會讀取並驗證資料，不會修改。'))return;show(TEXT.OPENING);try{await state.runtime.attach(true);}catch(e){const c=code(e);if(['CHAIN_CAPACITY','ANCHOR_MISMATCH','ENTRY_INVALID'].includes(c))return show(TEXT.SETUP,[['建立資料',setup]]);return show(TEXT.BLOCKED,[['重新整理',()=>location.reload()]],c);}return open();}
 function setup(){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{try{const f=i.files[0];if(!f)return;const bytes=new Uint8Array(await f.arrayBuffer());if(!confirm('要在 OneDrive 建立 Fanaxy 新版資料嗎？\n\n檔案：'+f.name+'\n這一步只做一次，會在 Fanaxy 資料夾寫入第一筆紀錄。舊的 Excel 不會被修改。'))return;show(TEXT.OPENING);const r=await state.runtime.initialize({reviewBytes:bytes,expectedSha256:C.reviewSha256,confirmed:true});if(r.status!=='READY')return show(TEXT.BLOCKED,[],r.status);await open();}catch(e){show(TEXT.BLOCKED,[['重新整理',()=>location.reload()]],code(e)==='GENESIS_APPROVAL_REQUIRED'?'選的不是核准的私人起始資料檔':code(e));}finally{res();}};i.click();});}
 // ---- Google (optional) ----
