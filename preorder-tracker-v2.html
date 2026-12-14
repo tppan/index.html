@@ -8991,9 +8991,9 @@ window.addEventListener('message',e=>{
   }else return;
  }catch{ok=false;}
  if(!ok&&label)label.textContent='離線驗收｜頁面狀態保存不可用';
- f.contentWindow.postMessage({type:m.type==='FX_ROUTE_LOAD'?'FX_ROUTE_INIT':'FX_ROUTE_ACK',variant:fxVariant,raw,ok,saved:m.type==='FX_ROUTE_SAVE'?m.raw:null},'*');
+ f.contentWindow?.postMessage({type:m.type==='FX_ROUTE_LOAD'?'FX_ROUTE_INIT':'FX_ROUTE_ACK',variant:fxVariant,raw,ok,saved:m.type==='FX_ROUTE_SAVE'?m.raw:null},'*');
 });
-window.addEventListener('message',async e=>{const f=document.querySelector('iframe'),m=e.data;if(!f||e.source!==f.contentWindow||e.origin!=='null'||m?.variant!==fxVariant||m.type!=='FX_MUTATION'||typeof m.requestId!=='number')return;let result={status:'BLOCKED',reason:'TEST_RUNNER_REQUIRED'};try{if(typeof window.fxSyntheticMutation==='function'&&['read','prepare','confirm','cancel','inspectRecovery','confirmRecovery','recoverAttachments'].includes(m.request?.action))result=await window.fxSyntheticMutation(m.request);}catch{result={status:'BLOCKED',reason:'TEST_RUNNER_ERROR'};}f.contentWindow.postMessage({type:'FX_MUTATION_RESULT',variant:fxVariant,requestId:m.requestId,result},'*');});
+window.addEventListener('message',async e=>{const f=document.querySelector('iframe'),m=e.data;if(!f||e.source!==f.contentWindow||e.origin!=='null'||m?.variant!==fxVariant||m.type!=='FX_MUTATION'||typeof m.requestId!=='number')return;let result={status:'BLOCKED',reason:'TEST_RUNNER_REQUIRED'};try{if(typeof window.fxSyntheticMutation==='function'&&['read','prepare','confirm','cancel','inspectRecovery','confirmRecovery','recoverAttachments'].includes(m.request?.action))result=await window.fxSyntheticMutation(m.request);}catch{result={status:'BLOCKED',reason:'TEST_RUNNER_ERROR'};}f.contentWindow?.postMessage({type:'FX_MUTATION_RESULT',variant:fxVariant,requestId:m.requestId,result},'*');});
 </script><script>/*! @azure/msal-browser v4.30.0 2026-03-18 */
 "use strict";!function(e,t){"object"==typeof exports&&"undefined"!=typeof module?t(exports):"function"==typeof define&&define.amd?define(["exports"],t):t((e="undefined"!=typeof globalThis?globalThis:e||self).msal={})}(this,(function(e){
 /*! @azure/msal-common v15.17.0 2026-03-18 */
@@ -9068,7 +9068,7 @@ function(e){return e.hasOwnProperty("authorization_endpoint")&&e.hasOwnProperty(
 "index.mjs":function(module,exports,require){
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.photoRefs = exports.createPhotoService = exports.hydrate = exports.detach = exports.imageValue = exports.randomUUID = exports.hex = exports.shaBytes = exports.createSourcePlanner = exports.digest = exports.canonical = exports.createGoogleTokenSource = exports.createOpenSync = exports.importArchivedDelta = exports.readArchivedDelta = exports.createAuthSession = exports.taipeiDay = exports.project = exports.prepareAppend = exports.prepareCombined = exports.readHistory = exports.connectExistingUI = exports.openBrowserRuntime = exports.createBrowserRuntime = void 0;
+exports.RELAY_STALE_MS = exports.relayDelta = exports.createRelaySource = exports.photoRefs = exports.createPhotoService = exports.hydrate = exports.detach = exports.imageValue = exports.randomUUID = exports.hex = exports.shaBytes = exports.createSourcePlanner = exports.digest = exports.canonical = exports.createGoogleTokenSource = exports.createOpenSync = exports.importArchivedDelta = exports.readArchivedDelta = exports.createAuthSession = exports.taipeiDay = exports.project = exports.prepareAppend = exports.prepareCombined = exports.readHistory = exports.connectExistingUI = exports.openBrowserRuntime = exports.createBrowserRuntime = void 0;
 var runtime_mjs_1 = require("./runtime.mjs");
 Object.defineProperty(exports, "createBrowserRuntime", { enumerable: true, get: function () { return runtime_mjs_1.createBrowserRuntime; } });
 Object.defineProperty(exports, "openBrowserRuntime", { enumerable: true, get: function () { return runtime_mjs_1.openBrowserRuntime; } });
@@ -9105,6 +9105,10 @@ Object.defineProperty(exports, "hydrate", { enumerable: true, get: function () {
 var photo_service_mjs_1 = require("./app-host/photo-service.mjs");
 Object.defineProperty(exports, "createPhotoService", { enumerable: true, get: function () { return photo_service_mjs_1.createPhotoService; } });
 Object.defineProperty(exports, "photoRefs", { enumerable: true, get: function () { return photo_service_mjs_1.photoRefs; } });
+var relay_source_mjs_1 = require("./app-host/relay-source.mjs");
+Object.defineProperty(exports, "createRelaySource", { enumerable: true, get: function () { return relay_source_mjs_1.createRelaySource; } });
+Object.defineProperty(exports, "relayDelta", { enumerable: true, get: function () { return relay_source_mjs_1.relayDelta; } });
+Object.defineProperty(exports, "RELAY_STALE_MS", { enumerable: true, get: function () { return relay_source_mjs_1.RELAY_STALE_MS; } });
 
 },
 "runtime.mjs":function(module,exports,require){
@@ -13386,8 +13390,8 @@ function createGoogleTokenSource({ google, clientId, clock = Date.now }) {
     return Object.freeze({ current, connect, forget });
 }
 const blockedReason = e => { const m = String(e?.message || ''); return /^[A-Z0-9_]{2,80}$/.test(m) ? m : 'UNKNOWN'; };
-function createOpenSync({ runtime, source, google, enabled = false, onStatus }) {
-    need(typeof runtime?.syncOnce === 'function' && typeof google?.current === 'function' && typeof google?.connect === 'function', 'OPEN_SYNC_SETUP');
+function createOpenSync({ runtime, source, google, relay = null, enabled = false, onStatus }) {
+    need(typeof runtime?.syncOnce === 'function' && typeof google?.current === 'function' && typeof google?.connect === 'function' && (relay === null || typeof relay?.read === 'function'), 'OPEN_SYNC_SETUP');
     const s = Object.freeze({ approvedEmail: source?.approvedEmail, approvedEmailSha256: source?.approvedEmailSha256, approvedBook: source?.approvedBook, approvedTitle: source?.approvedTitle, approvedArchiveSheetId: source?.approvedArchiveSheetId, ...(source?.fetcher ? { fetcher: source.fetcher } : {}) });
     // A public page may carry only the SHA-256 of the lower-cased approved email (v2.3.67).
     need((typeof s.approvedEmail === 'string' && s.approvedEmail.includes('@')) !== (typeof s.approvedEmailSha256 === 'string' && /^[a-f0-9]{64}$/.test(s.approvedEmailSha256)) && typeof s.approvedBook === 'string' && /^[A-Za-z0-9_-]{20,200}$/.test(s.approvedBook) && typeof s.approvedTitle === 'string' && s.approvedTitle.length > 0 && Number.isSafeInteger(s.approvedArchiveSheetId) && s.approvedArchiveSheetId >= 0, 'SOURCE_APPROVAL_REQUIRED');
@@ -13429,11 +13433,46 @@ function createOpenSync({ runtime, source, google, enabled = false, onStatus }) 
     catch (e) {
         p = Promise.resolve({ status: 'SOURCE_BLOCKED', reason: blockedReason(e) });
     } return Promise.resolve(p).then(emit, e => emit({ status: 'SOURCE_BLOCKED', reason: blockedReason(e) })).finally(() => { busy = false; }); }
+    // v2.3.71: OneDrive relay first (no Google sign-in). Any relay failure falls back to the
+    // Google path and is reported as relayProblem; nothing is imported from a failed relay read.
+    async function viaRelay() {
+        let fresh = 0, info = null, r;
+        r = await runtime.syncOnce(async (v) => { need(v?.status === 'READY' && Array.isArray(v.state?.gmail?.data?.archive), 'APP_SOURCE_NOT_READY'); info = await relay.read(v.state.gmail.data.archive); fresh = info.collected.events.length; return info.collected; }, 'delta');
+        const extra = { via: 'relay', stale: info?.stale === true, ...(info?.statusCode ? { relayCode: info.statusCode } : {}) };
+        if (r?.status === 'VERIFIED')
+            return { status: 'IMPORTED', newNotices: fresh, head: r.head, ...extra };
+        if (r?.status === 'NO_CHANGE')
+            return { status: 'UP_TO_DATE', newNotices: fresh, head: r.head, ...extra };
+        if (r?.status === 'BUSY')
+            return { status: 'BUSY' };
+        if (r?.status === 'PENDING')
+            return { status: 'PENDING_REVIEW' };
+        return { status: 'NOT_IMPORTED', reason: typeof r?.status === 'string' ? r.status : 'UNKNOWN' };
+    }
     // Once per page load, after the APP's own first read. Never opens a popup.
-    function onOpen() { if (opened)
-        return Promise.resolve(last ?? { status: 'ALREADY_RAN' }); opened = true; return guarded(async () => { if (!enabled)
-        return { status: 'DISABLED' }; const t = google.current(); if (!t)
-        return { status: 'GOOGLE_CONNECT_NEEDED' }; return run(t); }); }
+    function onOpen() {
+        if (opened)
+            return Promise.resolve(last ?? { status: 'ALREADY_RAN' });
+        opened = true;
+        return guarded(async () => {
+            if (!enabled)
+                return { status: 'DISABLED' };
+            let relayProblem;
+            if (relay) {
+                try {
+                    return await viaRelay();
+                }
+                catch (e) {
+                    relayProblem = blockedReason(e);
+                    if (relayProblem === 'SYNC_BLOCKED')
+                        return { status: 'LATER', reason: relayProblem };
+                }
+            }
+            const t = google.current();
+            const g = t ? await run(t) : { status: 'GOOGLE_CONNECT_NEEDED' };
+            return relayProblem ? { ...g, relayProblem } : g;
+        });
+    }
     // Only from an explicit user click: connect (popup) is started synchronously.
     function connectAndSync() { return guarded(() => { if (!enabled)
         return { status: 'DISABLED' }; const c = google.connect(); return c.then(() => { const t = google.current(); return t ? run(t) : { status: 'GOOGLE_NOT_CONNECTED', reason: 'TOKEN_TOO_SHORT' }; }, e => ({ status: 'GOOGLE_NOT_CONNECTED', reason: blockedReason(e) })); }); }
@@ -13610,8 +13649,165 @@ function createPhotoService({ approvedDrive, mediaFolder = null, tokenSource, fe
     });
 }
 
+},
+"app-host/relay-source.mjs":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.RELAY_STALE_MS = void 0;
+exports.relayDelta = relayDelta;
+exports.createRelaySource = createRelaySource;
+// v2.3.71 Gmail relay reader (hand-authored). The Apps Script relay copies the already verified
+// source archive (same rows and manifest as the private workbook) into its own OneDrive app
+// folder. The APP reads only that pinned folder, read-only, with its own Microsoft token, so no
+// Google sign-in is needed on open. Archive rules are the same as the v2.3.58 Sheets reader:
+// exact manifest (sequence, rows, SHA-256), old events byte-identical, no duplicates, max 500 new.
+const Fanaxy_GraphDirectTransport_v2_3_8_mjs_1 = require("../onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs");
+const need = (v, e) => { if (!v)
+    throw Error(e); }, BASE = 'https://graph.microsoft.com/v1.0';
+const opts = { method: 'GET', redirect: 'error', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer' };
+const ARCHIVE = /^archive-(\d{8})\.json$/, STATUS = 'relay-status.json', MAX = 16 * 1024 * 1024, MAX_STATUS = 64 * 1024;
+exports.RELAY_STALE_MS = 6 * 3600000;
+const hex = x => typeof x === 'string' && /^[a-f0-9]{64}$/.test(x), id = x => typeof x === 'string' && /^[A-Za-z0-9_-]{1,512}$/.test(x);
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const keys = (x, k) => x && typeof x === 'object' && !Array.isArray(x) && Object.keys(x).sort().join(',') === k.slice().sort().join(',');
+const sha = async (x) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(x))))).map(v => v.toString(16).padStart(2, '0')).join('');
+const header = ['種類', '識別碼', '系統資料（勿編輯）'];
+// Same unpack rules as sheets-source.mjs (kept separate so the verified v2.3.58 file is unchanged).
+function unpack(rows) {
+    need(Array.isArray(rows) && same(rows[0], header) && rows.length >= 2, 'RELAY_ARCHIVE_HEADER');
+    const events = new Map(), seen = new Set();
+    let ignore = false;
+    for (const row of rows.slice(1)) {
+        need(Array.isArray(row) && row.length === 3 && row.every(x => typeof x === 'string' && x.length <= 45000), 'RELAY_ARCHIVE_ROW');
+        const [kind, k, raw] = row;
+        need(id(k) || kind === 'CATEGORY', 'RELAY_ARCHIVE_KEY');
+        const index = kind + ':' + k;
+        need(!seen.has(index), 'RELAY_ARCHIVE_DUPLICATE');
+        seen.add(index);
+        const v = JSON.parse(raw);
+        if (kind === 'EVENT') {
+            need(v && v.messageId === k && typeof v.at === 'string' && typeof v.merchant === 'string' && Array.isArray(v.types) && v.types.length > 0, 'RELAY_EVENT');
+            events.set(k, { raw, value: v });
+        }
+        else if (kind === 'META') {
+            need(k === 'appliedIgnore' && Array.isArray(v) && v.length === 0 && !ignore, 'RELAY_IGNORE_CHANGED');
+            ignore = true;
+        }
+        else if (kind === 'CATEGORY')
+            need(k.length > 0 && typeof v === 'string', 'RELAY_CATEGORY');
+        else
+            throw Error('RELAY_ARCHIVE_KIND');
+    }
+    need(ignore, 'RELAY_IGNORE_MISSING');
+    return events;
 }
-};const links={"index.mjs":{"./runtime.mjs":"runtime.mjs","./rpc.mjs":"rpc.mjs","./app-incremental/history.mjs":"app-incremental/history.mjs","./app-auth-session/Fanaxy_AuthSession_v2.3.21_preview.mjs":"app-auth-session/Fanaxy_AuthSession_v2.3.21_preview.mjs","./app-gas-incremental/sheets-source.mjs":"app-gas-incremental/sheets-source.mjs","./app-host/open-sync.mjs":"app-host/open-sync.mjs","./onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","./source-browser.mjs":"source-browser.mjs","./compat.mjs":"compat.mjs","./app-ui-auth/image-policy.mjs":"app-ui-auth/image-policy.mjs","./app-attachment-preview/codec.mjs":"app-attachment-preview/codec.mjs","./app-host/photo-service.mjs":"app-host/photo-service.mjs"},"runtime.mjs":{"./onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","./app-incremental/history.mjs":"app-incremental/history.mjs","./app-live-runtime/session.mjs":"app-live-runtime/session.mjs","./app-live-runtime/graph.mjs":"app-live-runtime/graph.mjs","./app-provider/legacy-photos.mjs":"app-provider/legacy-photos.mjs","./compat.mjs":"compat.mjs"},"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":{"../compat.mjs":"compat.mjs"},"compat.mjs":{"./pako.mjs":"pako.mjs"},"pako.mjs":{},"app-incremental/history.mjs":{"../compat.mjs":"compat.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","../app-migration-connected/mutation.mjs":"app-migration-connected/mutation.mjs","../app-migration-connected/concert-store.mjs":"app-migration-connected/concert-store.mjs","../app-migration-connected/legacy-order.mjs":"app-migration-connected/legacy-order.mjs","../app-migration-connected/legacy-media.mjs":"app-migration-connected/legacy-media.mjs","../app-ui-auth/expense.mjs":"app-ui-auth/expense.mjs","../app-ui-auth/concert-links.mjs":"app-ui-auth/concert-links.mjs","../app-merged-read/Fanaxy_MergedRead_v2.3.17_preview.mjs":"app-merged-read/Fanaxy_MergedRead_v2.3.17_preview.mjs","../source-browser.mjs":"source-browser.mjs","../app-migration-connected/migration.mjs":"app-migration-connected/migration.mjs","../merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs":"merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs"},"app-migration-connected/mutation.mjs":{"../app-ui-auth/concert-links.mjs":"app-ui-auth/concert-links.mjs","../app-ui-auth/allocation.mjs":"app-ui-auth/allocation.mjs","../app-ui-auth/image-policy.mjs":"app-ui-auth/image-policy.mjs","./legacy-media.mjs":"app-migration-connected/legacy-media.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","../app-merged-read/Fanaxy_MergedRead_v2.3.17_preview.mjs":"app-merged-read/Fanaxy_MergedRead_v2.3.17_preview.mjs","../merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs":"merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs","../app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs":"app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs"},"app-ui-auth/concert-links.mjs":{"../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","./allocation.mjs":"app-ui-auth/allocation.mjs","../category-allocation/Fanaxy_CategoryAllocation_v2.3.6_preview.mjs":"category-allocation/Fanaxy_CategoryAllocation_v2.3.6_preview.mjs","../concert-link/Fanaxy_ConcertExpense_v2.3.4_preview.mjs":"concert-link/Fanaxy_ConcertExpense_v2.3.4_preview.mjs"},"app-ui-auth/allocation.mjs":{"../expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs":"expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs"},"expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs":{},"category-allocation/Fanaxy_CategoryAllocation_v2.3.6_preview.mjs":{"../expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs":"expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs","../concert-link/Fanaxy_ConcertExpense_v2.3.4_preview.mjs":"concert-link/Fanaxy_ConcertExpense_v2.3.4_preview.mjs"},"concert-link/Fanaxy_ConcertExpense_v2.3.4_preview.mjs":{"../compat.mjs":"compat.mjs"},"app-ui-auth/image-policy.mjs":{"../compat.mjs":"compat.mjs"},"app-migration-connected/legacy-media.mjs":{"../app-ui-auth/image-policy.mjs":"app-ui-auth/image-policy.mjs"},"app-merged-read/Fanaxy_MergedRead_v2.3.17_preview.mjs":{"../merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs":"merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","../app-ui-contract/Fanaxy_PreorderReadAdapter_v2.3.16_preview.mjs":"app-ui-contract/Fanaxy_PreorderReadAdapter_v2.3.16_preview.mjs"},"merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs":{"../compat.mjs":"compat.mjs","../app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs":"app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs","../registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs":"registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs","../expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs":"expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs"},"app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs":{},"registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs":{"../expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs":"expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs"},"app-ui-contract/Fanaxy_PreorderReadAdapter_v2.3.16_preview.mjs":{"../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs"},"app-migration-connected/concert-store.mjs":{"./legacy-media.mjs":"app-migration-connected/legacy-media.mjs","../app-ui-auth/image-policy.mjs":"app-ui-auth/image-policy.mjs","../compat.mjs":"compat.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs"},"app-migration-connected/legacy-order.mjs":{"../merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs":"merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","./legacy-media.mjs":"app-migration-connected/legacy-media.mjs"},"app-ui-auth/expense.mjs":{"./concert-links.mjs":"app-ui-auth/concert-links.mjs","./allocation.mjs":"app-ui-auth/allocation.mjs","../expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs":"expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs","../category-allocation/Fanaxy_CategoryAllocation_v2.3.6_preview.mjs":"category-allocation/Fanaxy_CategoryAllocation_v2.3.6_preview.mjs","../concert-link/Fanaxy_ConcertExpense_v2.3.4_preview.mjs":"concert-link/Fanaxy_ConcertExpense_v2.3.4_preview.mjs","../merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs":"merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs"},"source-browser.mjs":{"./planner-core.mjs":"planner-core.mjs","./app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs":"app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs","./onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs"},"planner-core.mjs":{"./compat.mjs":"compat.mjs"},"app-migration-connected/migration.mjs":{"../app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs":"app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs","../registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs":"registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs","../merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs":"merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs","../app-merged-read/Fanaxy_MergedRead_v2.3.17_preview.mjs":"app-merged-read/Fanaxy_MergedRead_v2.3.17_preview.mjs","../source-browser.mjs":"source-browser.mjs","../app-integrated-persistent/concert-store.mjs":"app-integrated-persistent/concert-store.mjs","./legacy-media.mjs":"app-migration-connected/legacy-media.mjs","../app-ui-auth/expense.mjs":"app-ui-auth/expense.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs"},"app-integrated-persistent/concert-store.mjs":{"../app-ui-auth/image-policy.mjs":"app-ui-auth/image-policy.mjs","../compat.mjs":"compat.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs"},"app-live-runtime/session.mjs":{"../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","../app-incremental/history.mjs":"app-incremental/history.mjs"},"app-live-runtime/graph.mjs":{"../compat.mjs":"compat.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","../onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs":"onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs","../app-attachment-preview/codec.mjs":"app-attachment-preview/codec.mjs","../app-incremental/history.mjs":"app-incremental/history.mjs"},"onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs":{"../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs"},"app-attachment-preview/codec.mjs":{"../compat.mjs":"compat.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","../app-ui-auth/image-policy.mjs":"app-ui-auth/image-policy.mjs"},"app-provider/legacy-photos.mjs":{"../onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs":"onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs","../app-migration-connected/legacy-media.mjs":"app-migration-connected/legacy-media.mjs"},"rpc.mjs":{"./onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","./app-ui-auth/quick.mjs":"app-ui-auth/quick.mjs","./app-incremental/history.mjs":"app-incremental/history.mjs","./source-browser.mjs":"source-browser.mjs","./app-ui-auth/image-policy.mjs":"app-ui-auth/image-policy.mjs","./app-ui-auth/concert-links.mjs":"app-ui-auth/concert-links.mjs"},"app-ui-auth/quick.mjs":{},"app-auth-session/Fanaxy_AuthSession_v2.3.21_preview.mjs":{},"app-gas-incremental/sheets-source.mjs":{},"app-host/open-sync.mjs":{"../app-gas-incremental/sheets-source.mjs":"app-gas-incremental/sheets-source.mjs"},"app-host/photo-service.mjs":{"../onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs":"onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs"}};const cache=new Map();function load(n){if(cache.has(n))return cache.get(n).exports;if(!Object.hasOwn(factories,n))throw Error("UNKNOWN_MODULE");const m={exports:{}};cache.set(n,m);factories[n](m,m.exports,d=>{if(!Object.hasOwn(links[n],d))throw Error("UNKNOWN_IMPORT");return load(links[n][d])});return m.exports;}globalThis.FanaxyBrowserEngine=Object.freeze(load("index.mjs"));})();
+function relayDelta(archivedRows, rows) {
+    const prior = unpack(archivedRows), incoming = unpack(rows);
+    for (const [k, e] of prior)
+        need(incoming.get(k)?.raw === e.raw, 'RELAY_ARCHIVED_EVENT_CHANGED_OR_MISSING');
+    const events = [...incoming].filter(([k]) => !prior.has(k)).map(([, e]) => e.value);
+    need(events.length <= 500, 'RELAY_DELTA_CAPACITY');
+    return events;
+}
+function createRelaySource({ approvedDrive, relay, tokenSource, fetcher = fetch, clock = Date.now }) {
+    const I = Object.freeze({ ...approvedDrive }), R = Object.freeze({ ...relay });
+    need(['accountId', 'driveId', 'rootId'].every(k => typeof I[k] === 'string' && I[k].length) && typeof tokenSource === 'function', 'DRIVE_APPROVAL_REQUIRED');
+    need(typeof R.folderId === 'string' && /^[A-Za-z0-9!._-]{1,200}$/.test(R.folderId) && typeof R.book === 'string' && /^[A-Za-z0-9_-]{20,200}$/.test(R.book) && (R.appId === undefined || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(R.appId)), 'RELAY_APPROVAL_REQUIRED');
+    let verified = null;
+    async function get(t, p) { const r = await fetcher(BASE + p, { ...opts, headers: { Authorization: 'Bearer ' + t }, signal: AbortSignal.timeout(30000) }); if (r.status === 404)
+        throw Error('RELAY_NOT_FOUND'); need(r.ok, 'GRAPH_HTTP_' + r.status); return r.json(); }
+    async function token() {
+        const t = await tokenSource();
+        need(typeof t === 'string' && t.length && !/[\r\n]/.test(t), 'AUTH_REQUIRED');
+        if (t === verified)
+            return t;
+        const [a, d, r] = await Promise.all([get(t, '/me?$select=id'), get(t, '/me/drive?$select=id,driveType'), get(t, '/me/drive/root?$select=id,folder')]);
+        need(a.id === I.accountId && d.id === I.driveId && d.driveType === 'personal' && r.id === I.rootId && r.folder, 'DRIVE_MISMATCH');
+        verified = t;
+        return t;
+    }
+    // Only files directly in the pinned folder, on the approved drive; when OneDrive reports which
+    // app created a file, it must be the relay app.
+    const mine = x => x && x.file && !x.folder && !x.deleted && !x.remoteItem && x.parentReference?.id === R.folderId && x.parentReference?.driveId === I.driveId && (!R.appId || !x.createdBy?.application || x.createdBy.application.id === R.appId);
+    async function download(t, item, max) {
+        const m = await get(t, '/me/drive/items/' + encodeURIComponent(item.id));
+        need(m.id === item.id && m.name === item.name && mine(m), 'RELAY_FOREIGN_FILE');
+        need(Number.isSafeInteger(m.size) && m.size > 0 && m.size <= max, 'RELAY_FILE_SIZE');
+        const r = await fetcher((0, Fanaxy_GraphDirectTransport_v2_3_8_mjs_1.downloadURL)(m['@microsoft.graph.downloadUrl']), { ...opts, signal: AbortSignal.timeout(60000) });
+        need(r.ok && r.body?.getReader, 'RELAY_DOWNLOAD');
+        const reader = r.body.getReader(), parts = [];
+        let n = 0;
+        try {
+            for (;;) {
+                const { value, done } = await reader.read();
+                if (done)
+                    break;
+                n += value.length;
+                need(n <= max, 'RELAY_FILE_SIZE');
+                parts.push(value);
+            }
+        }
+        finally {
+            try {
+                await reader.cancel();
+            }
+            catch { }
+            reader.releaseLock();
+        }
+        need(n === m.size, 'RELAY_FILE_SIZE');
+        const out = new Uint8Array(n);
+        let o = 0;
+        for (const p of parts) {
+            out.set(p, o);
+            o += p.length;
+        }
+        return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(out));
+    }
+    function status(s) { if (!keys(s, ['schema', 'at', 'sequence', 'ok', 'code']) || s.schema !== 'fanaxy-gmail-relay-status/1' || typeof s.at !== 'string' || !Number.isFinite(Date.parse(s.at)) || !Number.isSafeInteger(s.sequence) || typeof s.ok !== 'boolean' || !(s.code === null || typeof s.code === 'string' && /^[A-Z0-9_]{1,80}$/.test(s.code)))
+        return null; return s; }
+    async function read(archivedRows) {
+        const t = await token();
+        const f = await get(t, '/me/drive/items/' + encodeURIComponent(R.folderId) + '?$select=id,name,folder,parentReference,deleted,remoteItem');
+        need(f.id === R.folderId && f.folder && !f.deleted && !f.remoteItem && f.parentReference?.driveId === I.driveId, 'RELAY_FOLDER_MISMATCH');
+        const items = [];
+        let next = '/me/drive/items/' + encodeURIComponent(R.folderId) + '/children?$select=id,name,size,file,folder,createdBy,parentReference,deleted&$top=200';
+        for (let page = 0; next; page++) {
+            need(page < 5, 'RELAY_LISTING_LIMIT');
+            const v = await get(t, next);
+            need(Array.isArray(v.value), 'RELAY_LISTING');
+            items.push(...v.value);
+            const n = v['@odata.nextLink'];
+            if (!n) {
+                next = null;
+                break;
+            }
+            need(typeof n === 'string' && n.startsWith(BASE + '/'), 'RELAY_LISTING');
+            next = n.slice(BASE.length);
+        }
+        const archives = items.filter(x => ARCHIVE.test(x?.name)).map(x => ({ x, seq: Number(ARCHIVE.exec(x.name)[1]) })).sort((a, b) => b.seq - a.seq);
+        need(archives.length, 'RELAY_EMPTY');
+        const latest = archives[0];
+        need(mine(latest.x), 'RELAY_FOREIGN_FILE');
+        const st = items.find(x => x?.name === STATUS);
+        let s = null;
+        if (st) {
+            need(mine(st), 'RELAY_FOREIGN_FILE');
+            s = status(await download(t, st, MAX_STATUS));
+        }
+        const a = await download(t, latest.x, MAX);
+        need(keys(a, ['schema', 'book', 'manifest', 'rows']) && a.schema === 'fanaxy-gmail-relay/1' && a.book === R.book, 'RELAY_ARCHIVE_SCHEMA');
+        const m = a.manifest;
+        need(keys(m, ['schema', 'book', 'sequence', 'archiveHash', 'archiveRows']) && m.schema === 'fanaxy-gmail-source-manifest/1' && m.book === R.book && m.sequence === latest.seq && hex(m.archiveHash) && Number.isSafeInteger(m.archiveRows) && m.archiveRows >= 2 && m.archiveRows <= 10000, 'RELAY_MANIFEST');
+        need(Array.isArray(a.rows) && a.rows.length === m.archiveRows && await sha(a.rows) === m.archiveHash, 'RELAY_ARCHIVE_UNCOMMITTED');
+        const events = relayDelta(archivedRows, a.rows), now = clock(), at = s ? Date.parse(s.at) : 0;
+        const stale = !s || !s.ok || now - at > exports.RELAY_STALE_MS || at - now > 300000;
+        return { collected: { events, scanned: events.length }, sequence: m.sequence, stale, statusCode: s ? (s.ok ? null : s.code) : 'RELAY_STATUS_MISSING' };
+    }
+    return Object.freeze({ read });
+}
+
+}
+};const links={"index.mjs":{"./runtime.mjs":"runtime.mjs","./rpc.mjs":"rpc.mjs","./app-incremental/history.mjs":"app-incremental/history.mjs","./app-auth-session/Fanaxy_AuthSession_v2.3.21_preview.mjs":"app-auth-session/Fanaxy_AuthSession_v2.3.21_preview.mjs","./app-gas-incremental/sheets-source.mjs":"app-gas-incremental/sheets-source.mjs","./app-host/open-sync.mjs":"app-host/open-sync.mjs","./onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","./source-browser.mjs":"source-browser.mjs","./compat.mjs":"compat.mjs","./app-ui-auth/image-policy.mjs":"app-ui-auth/image-policy.mjs","./app-attachment-preview/codec.mjs":"app-attachment-preview/codec.mjs","./app-host/photo-service.mjs":"app-host/photo-service.mjs","./app-host/relay-source.mjs":"app-host/relay-source.mjs"},"runtime.mjs":{"./onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","./app-incremental/history.mjs":"app-incremental/history.mjs","./app-live-runtime/session.mjs":"app-live-runtime/session.mjs","./app-live-runtime/graph.mjs":"app-live-runtime/graph.mjs","./app-provider/legacy-photos.mjs":"app-provider/legacy-photos.mjs","./compat.mjs":"compat.mjs"},"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":{"../compat.mjs":"compat.mjs"},"compat.mjs":{"./pako.mjs":"pako.mjs"},"pako.mjs":{},"app-incremental/history.mjs":{"../compat.mjs":"compat.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","../app-migration-connected/mutation.mjs":"app-migration-connected/mutation.mjs","../app-migration-connected/concert-store.mjs":"app-migration-connected/concert-store.mjs","../app-migration-connected/legacy-order.mjs":"app-migration-connected/legacy-order.mjs","../app-migration-connected/legacy-media.mjs":"app-migration-connected/legacy-media.mjs","../app-ui-auth/expense.mjs":"app-ui-auth/expense.mjs","../app-ui-auth/concert-links.mjs":"app-ui-auth/concert-links.mjs","../app-merged-read/Fanaxy_MergedRead_v2.3.17_preview.mjs":"app-merged-read/Fanaxy_MergedRead_v2.3.17_preview.mjs","../source-browser.mjs":"source-browser.mjs","../app-migration-connected/migration.mjs":"app-migration-connected/migration.mjs","../merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs":"merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs"},"app-migration-connected/mutation.mjs":{"../app-ui-auth/concert-links.mjs":"app-ui-auth/concert-links.mjs","../app-ui-auth/allocation.mjs":"app-ui-auth/allocation.mjs","../app-ui-auth/image-policy.mjs":"app-ui-auth/image-policy.mjs","./legacy-media.mjs":"app-migration-connected/legacy-media.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","../app-merged-read/Fanaxy_MergedRead_v2.3.17_preview.mjs":"app-merged-read/Fanaxy_MergedRead_v2.3.17_preview.mjs","../merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs":"merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs","../app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs":"app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs"},"app-ui-auth/concert-links.mjs":{"../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","./allocation.mjs":"app-ui-auth/allocation.mjs","../category-allocation/Fanaxy_CategoryAllocation_v2.3.6_preview.mjs":"category-allocation/Fanaxy_CategoryAllocation_v2.3.6_preview.mjs","../concert-link/Fanaxy_ConcertExpense_v2.3.4_preview.mjs":"concert-link/Fanaxy_ConcertExpense_v2.3.4_preview.mjs"},"app-ui-auth/allocation.mjs":{"../expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs":"expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs"},"expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs":{},"category-allocation/Fanaxy_CategoryAllocation_v2.3.6_preview.mjs":{"../expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs":"expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs","../concert-link/Fanaxy_ConcertExpense_v2.3.4_preview.mjs":"concert-link/Fanaxy_ConcertExpense_v2.3.4_preview.mjs"},"concert-link/Fanaxy_ConcertExpense_v2.3.4_preview.mjs":{"../compat.mjs":"compat.mjs"},"app-ui-auth/image-policy.mjs":{"../compat.mjs":"compat.mjs"},"app-migration-connected/legacy-media.mjs":{"../app-ui-auth/image-policy.mjs":"app-ui-auth/image-policy.mjs"},"app-merged-read/Fanaxy_MergedRead_v2.3.17_preview.mjs":{"../merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs":"merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","../app-ui-contract/Fanaxy_PreorderReadAdapter_v2.3.16_preview.mjs":"app-ui-contract/Fanaxy_PreorderReadAdapter_v2.3.16_preview.mjs"},"merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs":{"../compat.mjs":"compat.mjs","../app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs":"app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs","../registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs":"registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs","../expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs":"expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs"},"app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs":{},"registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs":{"../expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs":"expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs"},"app-ui-contract/Fanaxy_PreorderReadAdapter_v2.3.16_preview.mjs":{"../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs"},"app-migration-connected/concert-store.mjs":{"./legacy-media.mjs":"app-migration-connected/legacy-media.mjs","../app-ui-auth/image-policy.mjs":"app-ui-auth/image-policy.mjs","../compat.mjs":"compat.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs"},"app-migration-connected/legacy-order.mjs":{"../merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs":"merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","./legacy-media.mjs":"app-migration-connected/legacy-media.mjs"},"app-ui-auth/expense.mjs":{"./concert-links.mjs":"app-ui-auth/concert-links.mjs","./allocation.mjs":"app-ui-auth/allocation.mjs","../expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs":"expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs","../category-allocation/Fanaxy_CategoryAllocation_v2.3.6_preview.mjs":"category-allocation/Fanaxy_CategoryAllocation_v2.3.6_preview.mjs","../concert-link/Fanaxy_ConcertExpense_v2.3.4_preview.mjs":"concert-link/Fanaxy_ConcertExpense_v2.3.4_preview.mjs","../merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs":"merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs"},"source-browser.mjs":{"./planner-core.mjs":"planner-core.mjs","./app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs":"app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs","./onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs"},"planner-core.mjs":{"./compat.mjs":"compat.mjs"},"app-migration-connected/migration.mjs":{"../app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs":"app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs","../registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs":"registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs","../merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs":"merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs","../app-merged-read/Fanaxy_MergedRead_v2.3.17_preview.mjs":"app-merged-read/Fanaxy_MergedRead_v2.3.17_preview.mjs","../source-browser.mjs":"source-browser.mjs","../app-integrated-persistent/concert-store.mjs":"app-integrated-persistent/concert-store.mjs","./legacy-media.mjs":"app-migration-connected/legacy-media.mjs","../app-ui-auth/expense.mjs":"app-ui-auth/expense.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs"},"app-integrated-persistent/concert-store.mjs":{"../app-ui-auth/image-policy.mjs":"app-ui-auth/image-policy.mjs","../compat.mjs":"compat.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs"},"app-live-runtime/session.mjs":{"../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","../app-incremental/history.mjs":"app-incremental/history.mjs"},"app-live-runtime/graph.mjs":{"../compat.mjs":"compat.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","../onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs":"onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs","../app-attachment-preview/codec.mjs":"app-attachment-preview/codec.mjs","../app-incremental/history.mjs":"app-incremental/history.mjs"},"onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs":{"../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs"},"app-attachment-preview/codec.mjs":{"../compat.mjs":"compat.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","../app-ui-auth/image-policy.mjs":"app-ui-auth/image-policy.mjs"},"app-provider/legacy-photos.mjs":{"../onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs":"onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs","../app-migration-connected/legacy-media.mjs":"app-migration-connected/legacy-media.mjs"},"rpc.mjs":{"./onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","./app-ui-auth/quick.mjs":"app-ui-auth/quick.mjs","./app-incremental/history.mjs":"app-incremental/history.mjs","./source-browser.mjs":"source-browser.mjs","./app-ui-auth/image-policy.mjs":"app-ui-auth/image-policy.mjs","./app-ui-auth/concert-links.mjs":"app-ui-auth/concert-links.mjs"},"app-ui-auth/quick.mjs":{},"app-auth-session/Fanaxy_AuthSession_v2.3.21_preview.mjs":{},"app-gas-incremental/sheets-source.mjs":{},"app-host/open-sync.mjs":{"../app-gas-incremental/sheets-source.mjs":"app-gas-incremental/sheets-source.mjs"},"app-host/photo-service.mjs":{"../onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs":"onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs"},"app-host/relay-source.mjs":{"../onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs":"onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs"}};const cache=new Map();function load(n){if(cache.has(n))return cache.get(n).exports;if(!Object.hasOwn(factories,n))throw Error("UNKNOWN_MODULE");const m={exports:{}};cache.set(n,m);factories[n](m,m.exports,d=>{if(!Object.hasOwn(links[n],d))throw Error("UNKNOWN_IMPORT");return load(links[n][d])});return m.exports;}globalThis.FanaxyBrowserEngine=Object.freeze(load("index.mjs"));})();
 
 </script><script>// Fanaxy release configuration. All values are identifiers, not secrets. FILL_ values are
 // set only at launch step 1 from the user's own read-only setup report; the page refuses to
@@ -13651,7 +13847,9 @@ const TEXT={
  SYNCING:'正在檢查 Gmail 新訂單…',UP_TO_DATE:'Gmail 新訂單：已是最新。',
  LATER:'你有尚未確認的修改，Gmail 新訂單稍後再同步。',
  GOOGLE_NOT_CONNECTED:'沒有連上 Google，Gmail 新訂單這次不同步。',
- SOURCE_BLOCKED:'Gmail 新訂單檢查沒有通過，這次不加入。代碼：'
+ SOURCE_BLOCKED:'Gmail 新訂單檢查沒有通過，這次不加入。代碼：',
+ RELAY_STALE:'背景同步超過 6 小時沒有回報，Gmail 新訂單可能不是最新。可以按「連 Google」手動同步。',
+ RELAY_PROBLEM:'背景同步的資料這次沒有通過檢查，沒有加入。可以按「連 Google」手動同步。代碼：'
 };
 const state={msal:null,account:null,auth:null,runtime:null,rpc:null,google:null,openSync:null,mounted:false,photos:null};
 function show(text,buttons=[],detail=''){const s=$('fx-status');s.textContent=text+(detail?' '+detail:'');const b=$('fx-actions');b.replaceChildren(...buttons.map(([label,fn])=>{const x=document.createElement('button');x.type='button';x.textContent=label;x.onclick=()=>{x.disabled=true;Promise.resolve().then(fn).finally(()=>{x.disabled=false;});};return x;}));$('fx-bar').hidden=!text&&!buttons.length;}
@@ -13674,10 +13872,11 @@ const seen=r=>{if(r?.state&&['READY','VERIFIED'].includes(r.status))state.photos
 // data lock, e.g. the UI's first read during the open-time Gmail check. Wait and retry instead of failing.
 function patient(rt){const wrap=fn=>async(...a)=>{const end=Date.now()+120000;for(let d=200;;d=Math.min(d*1.5,2000)){const r=await fn(...a);if(r?.status!=='BUSY'||Date.now()>end)return r;await new Promise(z=>setTimeout(z,d));}};return Object.freeze(Object.fromEntries(Object.entries(rt).map(([k,f])=>[k,typeof f==='function'&&k!=='segment'?wrap(f):f])));}
 function tracked(rt){const p=patient(rt);return Object.freeze({...p,read:v=>p.read(v).then(seen),confirm:(x,c)=>p.confirm(x,c).then(seen)});}
-function startPhotos(){state.photos=E.createPhotoService({approvedDrive:C.approvedDrive,mediaFolder:{id:C.identity.mediaFolderId,name:C.identity.mediaFolderName},...(T?.graphFetcher?{fetcher:T.graphFetcher}:{}),tokenSource:async()=>{const a=state.msal.getAllAccounts().filter(same);if(a.length!==1)throw Error('APPROVED_ACCOUNT_UNAVAILABLE');const r=await state.msal.acquireTokenSilent({account:a[0],scopes:SCOPES});if(!same(r?.account))throw Error('ACCOUNT_MISMATCH');return r.accessToken;}});
- addEventListener('message',e=>{const f=document.querySelector('iframe'),m=e.data;if(!f||e.source!==f.contentWindow||!m||m.type!=='FX_PHOTO'||!Number.isSafeInteger(m.id))return;const reply=(o,t)=>f.contentWindow.postMessage({type:'FX_PHOTO_RESULT',id:m.id,...o},'*',t);
+async function msToken(){const a=state.msal.getAllAccounts().filter(same);if(a.length!==1)throw Error('APPROVED_ACCOUNT_UNAVAILABLE');const r=await state.msal.acquireTokenSilent({account:a[0],scopes:SCOPES});if(!same(r?.account))throw Error('ACCOUNT_MISMATCH');return r.accessToken;}
+function startPhotos(){state.photos=E.createPhotoService({approvedDrive:C.approvedDrive,mediaFolder:{id:C.identity.mediaFolderId,name:C.identity.mediaFolderName},...(T?.graphFetcher?{fetcher:T.graphFetcher}:{}),tokenSource:msToken});
+ addEventListener('message',e=>{const f=document.querySelector('iframe'),m=e.data;if(!f||e.source!==f.contentWindow||!m||m.type!=='FX_PHOTO'||!Number.isSafeInteger(m.id))return;const reply=(o,t)=>f.contentWindow?.postMessage({type:'FX_PHOTO_RESULT',id:m.id,...o},'*',t);
   state.photos.get(String(m.ref),m.size==='full'?'full':'thumb').then(p=>{const b=p.bytes.buffer.slice(p.bytes.byteOffset,p.bytes.byteOffset+p.bytes.byteLength);reply({ok:true,buffer:b,mimeType:p.mimeType},[b]);},()=>reply({ok:false}));});
- addEventListener('message',e=>{const f=document.querySelector('iframe'),m=e.data;if(!f||e.source!==f.contentWindow||!m||m.type!=='FX_UPLOAD'||!Number.isSafeInteger(m.id)||!(m.buffer instanceof ArrayBuffer))return;const reply=o=>f.contentWindow.postMessage({type:'FX_UPLOAD_RESULT',id:m.id,...o},'*');
+ addEventListener('message',e=>{const f=document.querySelector('iframe'),m=e.data;if(!f||e.source!==f.contentWindow||!m||m.type!=='FX_UPLOAD'||!Number.isSafeInteger(m.id)||!(m.buffer instanceof ArrayBuffer))return;const reply=o=>f.contentWindow?.postMessage({type:'FX_UPLOAD_RESULT',id:m.id,...o},'*');
   state.photos.upload(new Uint8Array(m.buffer),String(m.mimeType)).then(ref=>reply({ok:true,ref}),e2=>reply({ok:false,reason:code(e2)}));});}
 function mount(){const tpl=$('fx-ui-template'),old=document.querySelector('iframe');if(old)old.remove();state.rpc=E.connectExistingUI(tracked(state.runtime),VARIANT);window.fxSyntheticMutation=q=>state.rpc(q);const f=tpl.content.firstElementChild.cloneNode(true);document.body.append(f);state.mounted=true;}
 async function open(){
@@ -13696,16 +13895,30 @@ const SYNC_KEY='fanaxy.gmail.lastSync.v2370',DAY=86400000;
 function syncedRecently(){try{const v=Number(localStorage.getItem(SYNC_KEY));return Number.isFinite(v)&&v>0&&Date.now()-v<DAY;}catch{return false;}}
 function markSynced(){try{localStorage.setItem(SYNC_KEY,String(Date.now()));}catch{}}
 function gmailButton(on){let b=document.getElementById('fx-gmail');if(!on){if(b)b.remove();return;}if(!b){b=document.createElement('button');b.id='fx-gmail';b.type='button';b.textContent='連 Google';b.title='同步 Gmail 新訂單';b.onclick=()=>{b.disabled=true;gmailButton(false);show(TEXT.SYNCING);state.openSync.connectAndSync().then(sourceStatus,()=>sourceStatus({status:'GOOGLE_NOT_CONNECTED'}));};document.body.append(b);}}
+const connectButton=()=>['連 Google',()=>state.openSync.connectAndSync().then(sourceStatus)];
+// v2.3.71: with the OneDrive relay working, nothing is shown and no Google button appears. Only a
+// stale relay (no report for 6 hours) or a relay read that failed its checks shows a line + button.
+function relayNote(r){if(r.via==='relay'&&r.stale)show(TEXT.RELAY_STALE,[connectButton()]);else show('');}
 function sourceStatus(r){
+ if(T)T.lastSource=r;
  gmailButton(false);if(['IMPORTED','UP_TO_DATE'].includes(r.status))markSynced();
- if(r.status==='IMPORTED'){mount();show('已加入 '+r.newNotices+' 筆 Gmail 新通知（到「來源待確認」查看）。');setTimeout(()=>show(''),8000);return;}
- if(r.status==='GOOGLE_CONNECT_NEEDED'||r.status==='GOOGLE_NOT_CONNECTED'){if(syncedRecently()){show('');return gmailButton(true);}return show(TEXT.GOOGLE_CONNECT_NEEDED,[['連 Google',()=>state.openSync.connectAndSync().then(sourceStatus)]]);}
+ if(r.status==='IMPORTED'){mount();show('已加入 '+r.newNotices+' 筆 Gmail 新通知（到「來源待確認」查看）。');setTimeout(()=>relayNote(r),8000);return;}
+ if(r.relayProblem&&(r.status==='GOOGLE_CONNECT_NEEDED'||r.status==='GOOGLE_NOT_CONNECTED'))return show(TEXT.RELAY_PROBLEM,[connectButton()],r.relayProblem);
+ if(r.status==='GOOGLE_CONNECT_NEEDED'||r.status==='GOOGLE_NOT_CONNECTED'){if(syncedRecently()){show('');return gmailButton(true);}return show(TEXT.GOOGLE_CONNECT_NEEDED,[connectButton()]);}
+ if(r.status==='UP_TO_DATE'&&r.via==='relay')return relayNote(r);
  if(r.status==='UP_TO_DATE'){show(TEXT.UP_TO_DATE);setTimeout(()=>{if($('fx-status').textContent===TEXT.UP_TO_DATE)show('');},4000);return;}
  if(r.status==='SOURCE_BLOCKED')return show(TEXT.SOURCE_BLOCKED,[],r.reason);
  if(r.status==='LATER')return show(TEXT.LATER);
  show('');}
-async function syncOnOpen(){if(!C.google||placeholder(C.google.clientId))return;const g=await loadGis();if(!g)return;try{state.google=state.google??E.createGoogleTokenSource({google:g,clientId:C.google.clientId});state.openSync=E.createOpenSync({runtime:patient(state.runtime),google:state.google,enabled:true,source:{approvedEmailSha256:C.google.emailSha256,approvedBook:C.google.book,approvedTitle:C.google.title,approvedArchiveSheetId:C.google.archiveSheetId,...(T?.sheetsFetcher?{fetcher:T.sheetsFetcher}:{})}});}catch{return;}
- if(!syncedRecently())show(TEXT.SYNCING);sourceStatus(await state.openSync.onOpen());}
+// The relay is on only once its folder (and app id, if given) are filled in from the relay setup.
+const relayOn=()=>!!C.relay&&!placeholder(C.relay.folderId)&&(C.relay.appId===undefined||!placeholder(C.relay.appId));
+// With the relay on, the Google script loads in the background (only needed for the fallback button).
+function lazyGoogle(){let real=state.google;const ready=real?Promise.resolve(real):loadGis().then(g=>{if(g){try{real=state.google=E.createGoogleTokenSource({google:g,clientId:C.google.clientId});}catch{}}return real;});
+ return {ready,src:Object.freeze({current:m=>real?real.current(m):null,connect:()=>real?real.connect():Promise.reject(Error('GIS_UNAVAILABLE')),forget:()=>real?.forget()})};}
+async function syncOnOpen(){if(!C.google||placeholder(C.google.clientId))return;const relay=relayOn(),lg=lazyGoogle();if(!relay&&!await lg.ready)return;
+ try{state.openSync=E.createOpenSync({runtime:patient(state.runtime),google:lg.src,enabled:true,
+  relay:relay?E.createRelaySource({approvedDrive:C.approvedDrive,relay:{folderId:C.relay.folderId,book:C.google.book,...(C.relay.appId?{appId:C.relay.appId}:{})},tokenSource:msToken,...(T?.graphFetcher?{fetcher:T.graphFetcher}:{})}):null,source:{approvedEmailSha256:C.google.emailSha256,approvedBook:C.google.book,approvedTitle:C.google.title,approvedArchiveSheetId:C.google.archiveSheetId,...(T?.sheetsFetcher?{fetcher:T.sheetsFetcher}:{})}});}catch{return;}
+ if(!relay&&!syncedRecently())show(TEXT.SYNCING);sourceStatus(await state.openSync.onOpen());}
 // ---- Start ----
 (async()=>{
  if(T?.ready)await T.ready; // local tests: fixture is built inside this page first
