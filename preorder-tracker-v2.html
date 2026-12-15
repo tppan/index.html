@@ -8968,8 +8968,9 @@ const fxPreviewPayload={&quot;variant&quot;:&quot;v2&quot;,&quot;records&quot;:[
   if(!r.ok||typeof r.ref!=='string'||r.ref.indexOf('onedrive:')!==0){URL.revokeObjectURL(local);throw Error(r.reason||'UPLOAD_FAILED');}
   have['thumb|'+r.ref]=local;have['full|'+r.ref]=local;return r.ref;};
  // Colour extraction reads pixels; give it the local copy instead of the reference.
+ // v2.3.79: the thumbnail is enough for the colour (and is kept on the device); a failed thumbnail still falls back to the original.
  if(typeof window.extractColor==='function'){var ex=window.extractColor;window.extractColor=function(src){var a=Array.prototype.slice.call(arguments);
-  if(typeof src==='string'&amp;&amp;src.indexOf('onedrive:')===0){var k='full|'+src;if(have[k]){a[0]=have[k];return ex.apply(this,a);}var cb=a[a.length-1];return photo(src,'full',function(u){a[0]=u||'';if(u)ex.apply(null,a);else if(typeof cb==='function')cb(null);});}
+  if(typeof src==='string'&amp;&amp;src.indexOf('onedrive:')===0){var k=have['thumb|'+src]||have['full|'+src];if(k){a[0]=k;return ex.apply(this,a);}var cb=a[a.length-1];return photo(src,'thumb',function(u){a[0]=u||'';if(u)ex.apply(null,a);else if(typeof cb==='function')cb(null);});}
   return ex.apply(this,a);};} window.resolveUrl=bridge('full');window.resolveThumb=bridge('thumb');
  window.fxPhotoBridge={stats:function(){return {shown:Object.keys(have).length,waiting:Object.keys(wait).length};}};
 })();
@@ -9144,10 +9145,30 @@ const need = (v, e) => { if (!v)
 exports.ROTATE_AT = 40;
 const segKeys = ['n', 'folderId', 'trust'], trustKeys = ['scope', 'genesisHash', 'approvedGenesisStateHash', 'approvedGenesisSnapshot'];
 const exact = (x, k) => x && typeof x === 'object' && !Array.isArray(x) && Object.keys(x).sort().join(',') === k.slice().sort().join(',');
-function entryCache(storage, binding) {
+function entryCache(storage, binding, store = null) {
     // Immutable OneDrive entries (create-only files), keyed by folder + name + eTag + size. Content is
     // still verified by the full hash chain on every read; the cache only avoids downloads.
     const pre = 'fanaxy.entry.v2368.' + binding.slice(0, 16) + '.', idx = pre + 'index', MAX = 3 * 1024 * 1024;
+    // v2.3.79: the release host may supply an asynchronous store (IndexedDB) with a larger quota; the
+    // localStorage copy below stays as the fallback (tests, hosts without a store).
+    if (store && typeof store.get === 'function' && typeof store.put === 'function')
+        return { key: (folder, m) => pre + folder + '|' + m.name + '|' + m.eTag + '|' + m.size,
+            get: async (k) => { try {
+                const v = await store.get(k);
+                if (typeof v === 'string')
+                    return v;
+            }
+            catch { } try {
+                return storage.getItem(k);
+            }
+            catch {
+                return null;
+            } },
+            put(k, raw) { try {
+                if (typeof raw === 'string' && raw.length <= 2 * 1024 * 1024)
+                    return Promise.resolve(store.put(k, raw)).catch(() => { });
+            }
+            catch { } } };
     const list = () => { try {
         const v = JSON.parse(storage.getItem(idx) ?? '[]');
         return Array.isArray(v) ? v : [];
@@ -9178,12 +9199,12 @@ function entryCache(storage, binding) {
         }
         catch { } } };
 }
-async function createBrowserRuntime({ identity, trust, approvedBinding, withGraphLease, storage, locks, enableWrites = false, fetcher = fetch, clock = () => new Date(), rotateAt = exports.ROTATE_AT }) {
+async function createBrowserRuntime({ identity, trust, approvedBinding, withGraphLease, storage, locks, enableWrites = false, fetcher = fetch, clock = () => new Date(), rotateAt = exports.ROTATE_AT, entryStore = null }) {
     const I = structuredClone(identity), t = structuredClone(trust);
     need(isHex(approvedBinding) && approvedBinding === await (0, Fanaxy_VersionStore_v2_3_5_preview_mjs_1.digest)({ schema: 'fanaxy-live-binding/1', identity: I, trust: t }) && isHex(t.genesisHash) && typeof withGraphLease === 'function' && storage && typeof locks?.request === 'function', 'BROWSER_BINDING_REQUIRED');
     need(Number.isSafeInteger(rotateAt) && rotateAt >= 2 && rotateAt < 1000, 'ROTATE_INVALID');
     const genesis = { seq: 0, hash: t.genesisHash }, key = 'fanaxy.browser.live.v2359.' + approvedBinding, serial = fn => locks.request(key, { mode: 'exclusive', ifAvailable: true }, lock => lock ? fn() : { status: 'BUSY' });
-    const pointerKey = 'fanaxy.segment.v2368.' + approvedBinding, cache = entryCache(storage, approvedBinding);
+    const pointerKey = 'fanaxy.segment.v2368.' + approvedBinding, cache = entryCache(storage, approvedBinding, entryStore);
     function pointer() { const raw = storage.getItem(pointerKey); if (raw === null)
         return null; let p; try {
         p = JSON.parse(raw);
@@ -12812,13 +12833,24 @@ async function liveGraph({ identity, trust, approvedBinding, tokenProvider, stor
     async function bytes(m, parent, max) { const before = meta(await get(item(m.id)), parent, m.name, max); need(same(before, m), 'READ_CHANGED'); const url = (0, Fanaxy_GraphDirectTransport_v2_3_8_mjs_1.downloadURL)(before['@microsoft.graph.downloadUrl']); await pinned(); const r = await fetcher(url, { ...opts, method: 'GET', signal: AbortSignal.timeout(30000) }); need(r.ok, 'DOWNLOAD_HTTP_' + r.status); const b = await bounded(r, max, before.size); const after = meta(await get(item(m.id)), parent, m.name, max); need(same(before, after), 'READ_CHANGED'); return b; }
     async function getBlob(ref) { const n = (0, codec_mjs_1.nameOf)(ref), r = await req(media + ':/' + n); if (r.status === 404)
         return null; need(r.ok, 'BLOB_HTTP_' + r.status); const m = meta(await json(r), I.mediaFolderId, n, 75000), b = await bytes(m, I.mediaFolderId, 75000); (0, codec_mjs_1.verifyBlob)(ref, b); return b; }
-    async function collect(anchor, allowEmpty = false) { await check(); const before = await inventory(), entries = [], cache = new Map(); for (const m of before) {
-        const ck = entryCache ? entryCache.key(DF, m) : null, hit = ck ? entryCache.get(ck) : null;
+    async function collect(anchor, allowEmpty = false) { await check(); const before = await inventory(), entries = [], cache = new Map(); const keys = before.map(m => entryCache ? entryCache.key(DF, m) : null), hits = await Promise.all(keys.map(async (k) => { if (!k)
+        return null; try {
+        return await entryCache.get(k);
+    }
+    catch {
+        return null;
+    } })), raws = new Array(before.length); let next = 0; const worker = async () => { while (next < before.length) {
+        const i = next++;
+        if (typeof hits[i] === 'string')
+            continue;
+        raws[i] = new TextDecoder('utf-8', { fatal: true }).decode(await bytes(before[i], DF, MAX));
+    } }; await Promise.all(Array.from({ length: Math.min(4, before.length) }, worker)); for (let i = 0; i < before.length; i++) {
+        const m = before[i], ck = keys[i], hit = hits[i];
         if (typeof hit === 'string') {
             entries.push({ name: m.name, raw: hit });
             continue;
         }
-        const raw = new TextDecoder('utf-8', { fatal: true }).decode(await bytes(m, DF, MAX));
+        const raw = raws[i];
         entries.push({ name: m.name, cacheKey: ck, raw: await (0, codec_mjs_1.hydrate)(raw, async (ref) => { if (!cache.has(ref.sha256)) {
                 const b = await getBlob(ref);
                 need(b, 'BLOB_MISSING');
@@ -12830,8 +12862,12 @@ async function liveGraph({ identity, trust, approvedBinding, tokenProvider, stor
     } await check(); const after = await inventory(); need(before.length === after.length && before.every((v, i) => same(v, after[i])), 'INVENTORY_CHANGED'); await pinned(); if (!entries.length && allowEmpty)
         return { entries, head: null }; const plain = entries.map(e => ({ name: e.name, raw: e.raw })); const h = await (0, history_mjs_1.readHistory)({ ...t, trusted: anchor, entries: plain }); if (entryCache)
         for (const e of entries)
-            if (e.cacheKey)
-                entryCache.put(e.cacheKey, e.raw); return { ...h, entries: plain }; }
+            if (e.cacheKey) {
+                try {
+                    Promise.resolve(entryCache.put(e.cacheKey, e.raw)).catch(() => { });
+                }
+                catch { }
+            } return { ...h, entries: plain }; }
     // Microsoft documents conflictBehavior=fail for upload sessions. Single final PUT;
     // no Authorization on the preauthenticated URL, no retries on ambiguous outcomes.
     async function upload(p, parent, n, b, max) { need(enableWrites === true, 'WRITES_DISABLED'); await check(); const r = await req(p + ':/' + n + ':/createUploadSession', 'POST', { item: { '@microsoft.graph.conflictBehavior': 'fail', name: n } }); if ([409, 412].includes(r.status))
@@ -14105,13 +14141,16 @@ window.FANAXY_RELEASE_CONFIG={
  google:{clientId:'572542517903-838346ubpiappoibgm0o5632mr74qplq.apps.googleusercontent.com',emailSha256:'52f55def066a34e70692fd1aff6db13f92a6ded949661c53602761290d716ccf',book:'1wg8vLcBEscfiEC6Cz7CElodBLsHEpFD78Cdzec0czC0',title:'Fanaxy｜受控資料移轉 v2.2.5 測試副本',archiveSheetId:1290947824}
 };
 
-</script><script>// Fanaxy v2.3.77 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
+</script><script>// Fanaxy v2.3.79 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
 // Microsoft: MSAL 4.x redirect login, token cache in localStorage, engine auth session
 // (approved account + drive only). Data: shared browser runtime (OneDrive version chain).
 // Google: optional click-to-connect, open-time source import (read-only, no Gmail scope).
 // No business data or tokens are written to the page; the UI frame has no network access.
 // v2.3.77 faster open: (A) optional timing panel (?timing=1), (B) only records added since the last
 // check are replayed (full replay at least daily), (C) photo thumbnails kept on the device.
+// v2.3.79: OneDrive record files kept in IndexedDB (the localStorage copy was missed on the phone, so
+// every open downloaded them again), downloaded up to 4 at a time; cover colour read from the thumbnail;
+// the timing panel also lists record cache use and the slowest requests.
 (function(){
 'use strict';
 const E=window.FanaxyBrowserEngine,VARIANT='v2';let C=null;
@@ -14121,10 +14160,12 @@ const $=id=>document.getElementById(id);
 // ---- v2.3.77 (A) timing ----
 // ?timing=1 turns the panel on for this device, ?timing=0 off (kept in localStorage because the
 // Microsoft sign-in redirect drops the address query). Times are ms since the page started loading.
-const TIMING_KEY='fanaxy.timing.v2377',tm={on:false,marks:[],net:{graph:0,other:0}};
+const TIMING_KEY='fanaxy.timing.v2377',tm={on:false,marks:[],net:{graph:0,other:0},req:[],entries:{cached:0,downloaded:0}};
 try{const q=new URLSearchParams(location.search).get('timing');if(q==='1')localStorage.setItem(TIMING_KEY,'1');if(q==='0')localStorage.removeItem(TIMING_KEY);tm.on=localStorage.getItem(TIMING_KEY)==='1';}catch{}
 function mark(name,extra=''){try{tm.marks.push([name,Math.round(performance.now()),String(extra)]);if(T)T.marks=tm.marks;if(tm.on)drawTiming();}catch{}}
-function countFetch(u,o){let h='';try{h=new URL(String(u instanceof Request?u.url:u)).host;}catch{}if(h==='graph.microsoft.com')tm.net.graph++;else tm.net.other++;return fetch(u,o);}
+// v2.3.79: each request is listed by kind only (no ids or addresses) with when it started and how long it took.
+function reqKind(x){if(x.host!=='graph.microsoft.com')return '下載檔案';const p=x.pathname.replace(/^\/v1\.0/,'');if(p==='/me')return '帳號';if(p==='/me/drive')return '雲端硬碟';if(p==='/me/drive/root')return '根目錄';if(p.endsWith('/children'))return '列清單';if(p.includes(':/'))return '找檔案';return x.search.includes('thumbnails')?'照片資訊':'項目資訊';}
+function countFetch(u,o){let x=null;try{x=new URL(String(u instanceof Request?u.url:u));}catch{}if(x?.host==='graph.microsoft.com')tm.net.graph++;else tm.net.other++;const k=x?reqKind(x):'?',s=performance.now(),p=fetch(u,o),done=ok=>{try{tm.req.push([k+(ok?'':' 失敗'),Math.round(s),Math.round(performance.now()-s)]);if(tm.on)drawTiming();}catch{}};p.then(()=>done(true),()=>done(false));return p;}
 const netFetcher=()=>T?.graphFetcher?{fetcher:T.graphFetcher}:tm.on?{fetcher:countFetch}:{};
 function drawTiming(){let b=$('fx-timing');if(!document.body)return;if(!b){b=document.createElement('div');b.id='fx-timing';b.style.cssText='position:fixed;left:6px;bottom:6px;z-index:2147483647;max-width:94vw;max-height:60vh;overflow:auto;background:rgba(0,0,0,.82);color:#fff;font:11px/1.4 ui-monospace,Menlo,monospace;padding:6px 8px;border-radius:6px;white-space:pre';const t=document.createElement('div');t.id='fx-timing-text';const row=document.createElement('div');row.style.cssText='margin-top:4px;display:flex;gap:6px';
   const btn=(label,fn)=>{const x=document.createElement('button');x.type='button';x.textContent=label;x.style.cssText='font:11px sans-serif';x.onclick=fn;row.append(x);};
@@ -14132,6 +14173,8 @@ function drawTiming(){let b=$('fx-timing');if(!document.body)return;if(!b){b=doc
   b.append(t,row);document.body.append(b);}
  const lines=tm.marks.map(([n,ms,x])=>String(ms).padStart(6)+' ms  '+n+(x?'  '+x:''));const ph=state.photos?.stats?.();
  lines.push('網路：Graph '+tm.net.graph+' 次，其他下載 '+tm.net.other+' 次'+(ph?'；照片：手機取用 '+ph.cached+'，確認沒變 '+ph.revalidated+'，下載 '+ph.downloaded:''));
+ lines.push('OneDrive 紀錄檔：手機取用 '+tm.entries.cached+'，下載 '+tm.entries.downloaded);
+ const slow=[...tm.req].sort((a,b)=>b[2]-a[2]).slice(0,6);if(slow.length)lines.push('最慢的請求：'+slow.map(([k,st,d])=>k+' '+d+' ms（第 '+st+' ms 起）').join('，'));
  $('fx-timing-text').textContent=lines.join('\n');}
 const TEXT={
  CONFIG_MISSING:'這個版本還沒完成上線設定，暫時不能使用。',
@@ -14163,9 +14206,9 @@ async function startMsal(){
  if(location.hash&&/(?:code|error|state)=/.test(location.hash))history.replaceState(null,'',location.pathname);return M;}
 const same=a=>!!a&&['homeAccountId','localAccountId','tenantId','environment'].every(k=>a[k]===C.approvedAccount[k]);
 function login(){show(TEXT.SIGNING_IN);return state.msal.loginRedirect({scopes:SCOPES,prompt:'select_account'});}
-async function logout(){await snapClear();await photoClear();const a=state.msal.getAllAccounts()[0];return state.msal.logoutRedirect({account:a,postLogoutRedirectUri:location.origin+location.pathname});}
+async function logout(){await snapClear();await photoClear();await entryClear();const a=state.msal.getAllAccounts()[0];return state.msal.logoutRedirect({account:a,postLogoutRedirectUri:location.origin+location.pathname});}
 // ---- Data ----
-function openRuntime(){const o={identity:C.identity,trust:C.trust,approvedBinding:C.approvedBinding,withGraphLease:fn=>state.auth.withLease(fn),enableWrites:true};return T?.runtimeExtras?E.createBrowserRuntime({...o,...T.runtimeExtras}):E.openBrowserRuntime({...o,...netFetcher()});}
+function openRuntime(){const o={identity:C.identity,trust:C.trust,approvedBinding:C.approvedBinding,withGraphLease:fn=>state.auth.withLease(fn),enableWrites:true,entryStore};return T?.runtimeExtras?E.createBrowserRuntime({...o,...T.runtimeExtras}):E.openBrowserRuntime({...o,...netFetcher()});}
 // Every verified read/save refreshes the set of photos the frame may ask for.
 const seen=r=>{if(r?.state&&['READY','VERIFIED'].includes(r.status)){state.photos?.setVerifiedState(r.state);const a=r.state.gmail?.data?.archive;if(Array.isArray(a))state.lastArchive=a;if(r.status==='READY'&&r.projection&&r!==state.warm)snapPut(r);if(r!==state.warm)ckptSave();}return r;};
 // v2.3.73 fast open: the last fully verified read of this device (for this account, data binding and
@@ -14203,6 +14246,18 @@ async function photoTrim(){try{const db=await pdb(),all=await new Promise(ok=>{c
  let total=all.reduce((a,x)=>a+x[2],0);if(total<=PHOTO_MAX)return;all.sort((a,b)=>a[1]-b[1]);const drop=[];for(const x of all){if(total<=PHOTO_MAX*0.8)break;drop.push(x[0]);total-=x[2];}
  await new Promise(ok=>{const x=db.transaction('p','readwrite'),st=x.objectStore('p');for(const k of drop)st.delete(k);x.oncomplete=x.onerror=x.onabort=()=>ok();});}catch{}}
 async function photoClear(){try{const db=await pdb();await new Promise(ok=>{const x=db.transaction('p','readwrite');x.objectStore('p').clear();x.oncomplete=x.onerror=x.onabort=()=>ok();});}catch{}}
+// ---- v2.3.79 OneDrive record files kept on this device ----
+// Record files are create-only on OneDrive; the engine keys them by folder + name + eTag + size and still
+// verifies every one in the full hash chain. IndexedDB instead of localStorage (shared 5 MB quota, 1 MB
+// per record), at most 30 MB (oldest dropped first), cleared on sign-out.
+const ENTRY_DB='fanaxy-entries-v2379',ENTRY_MAX=30*1024*1024;let entryPuts=0;
+function edb(){return new Promise((ok,no)=>{const q=indexedDB.open(ENTRY_DB,1);q.onupgradeneeded=()=>q.result.createObjectStore('e');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});}
+const entryStore={async get(k){let v=null;try{const db=await edb();v=await new Promise(ok=>{const q=db.transaction('e').objectStore('e').get(k);q.onsuccess=()=>ok(q.result??null);q.onerror=()=>ok(null);});}catch{}const raw=typeof v?.raw==='string'?v.raw:null;if(raw)tm.entries.cached++;else tm.entries.downloaded++;return raw;},
+ async put(k,raw){try{const db=await edb();await new Promise(ok=>{const x=db.transaction('e','readwrite');x.objectStore('e').put({raw,at:Date.now(),n:raw.length},k);x.oncomplete=x.onerror=x.onabort=()=>ok();});if(++entryPuts%10===1)entryTrim();}catch{}}};
+async function entryTrim(){try{const db=await edb(),all=await new Promise(ok=>{const out=[],q=db.transaction('e').objectStore('e').openCursor();q.onsuccess=()=>{const c=q.result;if(!c)return ok(out);out.push([c.key,c.value?.at??0,c.value?.n??0]);c.continue();};q.onerror=()=>ok(out);});
+ let total=all.reduce((a,x)=>a+x[2],0);if(total<=ENTRY_MAX)return;all.sort((a,b)=>a[1]-b[1]);const drop=[];for(const x of all){if(total<=ENTRY_MAX*0.8)break;drop.push(x[0]);total-=x[2];}
+ await new Promise(ok=>{const x=db.transaction('e','readwrite');for(const k of drop)x.objectStore('e').delete(k);x.oncomplete=x.onerror=x.onabort=()=>ok();});}catch{}}
+async function entryClear(){try{const db=await edb();await new Promise(ok=>{const x=db.transaction('e','readwrite');x.objectStore('e').clear();x.oncomplete=x.onerror=x.onabort=()=>ok();});}catch{}}
 let verified=false,verifiedDone;const verifiedP=new Promise(z=>{verifiedDone=z;});
 function gated(rt){return Object.freeze(Object.fromEntries(Object.entries(rt).map(([k,f])=>[k,typeof f!=='function'||k==='segment'?f:k==='read'?async(...a)=>{if(!verified&&state.warm&&a[0]===VARIANT)return state.warm;await verifiedP;return f(...a);}:async(...a)=>{await verifiedP;return f(...a);}])));}
 // A short note that clears itself unless something else was shown meanwhile.
