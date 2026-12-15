@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fanaxy 預購追蹤</title><style>html,body{margin:0;height:100%;background:#202a40}body{display:flex;flex-direction:column}iframe{border:0;width:100%;flex:1;display:block;min-height:0}#fx-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;background:#394760;color:#fff;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif}#fx-bar[hidden]{display:none}#fx-status{flex:1 1 200px}#fx-actions{display:flex;gap:8px}#fx-actions button{padding:6px 12px;border-radius:8px;border:0;background:#e8edf7;color:#202a40;font:inherit;cursor:pointer}#fx-actions button:disabled{opacity:.6}#fx-gmail{position:fixed;top:12px;right:52px;z-index:10;padding:4px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.5);background:rgba(32,42,64,.55);color:#fff;font:12px/1.4 -apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif;cursor:pointer}#fx-gmail:disabled{opacity:.5}#fx-link{position:fixed;top:44px;right:52px;z-index:10;padding:4px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.5);background:rgba(32,42,64,.75);color:#fff;font:12px/1.4 -apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif;cursor:pointer}#fx-link:disabled{opacity:.5}#fx-link-dialog{max-width:min(560px,92vw);border:0;border-radius:12px;padding:16px 18px;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif}#fx-link-dialog h2{font-size:17px;margin:0 0 8px}#fx-link-dialog ul{list-style:none;padding:0;margin:8px 0;max-height:50vh;overflow:auto}#fx-link-dialog li{padding:6px 0;border-bottom:1px solid #eee}#fx-link-dialog .fx-link-actions{display:flex;gap:8px;justify-content:flex-end}#fx-link-dialog button{padding:6px 14px;border-radius:8px;border:1px solid #394760;background:#fff;font:inherit}#fx-link-dialog button:last-child{background:#394760;color:#fff}#fx-link-dialog button:disabled{opacity:.5}</style></head><body><div id="fx-bar" role="status" aria-live="polite"><span id="fx-status">載入中…</span><span id="fx-actions"></span></div><template id="fx-ui-template"><iframe title="Fanaxy v2 離線預覽" sandbox="allow-scripts" srcdoc="&lt;!DOCTYPE html&gt;
+<!doctype html><html lang="zh-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fanaxy 預購追蹤</title><style>html,body{margin:0;height:100%;background:#202a40}body{display:flex;flex-direction:column}iframe{border:0;width:100%;flex:1;display:block;min-height:0}#fx-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;background:#394760;color:#fff;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif}#fx-bar[hidden]{display:none}#fx-status{flex:1 1 200px}#fx-actions{display:flex;gap:8px}#fx-actions button{padding:6px 12px;border-radius:8px;border:0;background:#e8edf7;color:#202a40;font:inherit;cursor:pointer}#fx-actions button:disabled{opacity:.6}#fx-gmail{position:fixed;top:12px;right:52px;z-index:10;padding:4px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.5);background:rgba(32,42,64,.55);color:#fff;font:12px/1.4 -apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif;cursor:pointer}#fx-gmail:disabled{opacity:.5}#fx-link{position:fixed;top:44px;right:52px;z-index:10;padding:4px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.5);background:rgba(32,42,64,.75);color:#fff;font:12px/1.4 -apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif;cursor:pointer}#fx-link:disabled{opacity:.5}#fx-link-dialog{max-width:min(560px,92vw);border:0;border-radius:12px;padding:16px 18px;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif}#fx-link-dialog h2{font-size:17px;margin:0 0 8px}#fx-link-dialog ul{list-style:none;padding:0;margin:8px 0;max-height:50vh;overflow:auto}#fx-link-dialog li{padding:6px 0;border-bottom:1px solid #eee}#fx-link-dialog .fx-link-actions{display:flex;gap:8px;justify-content:flex-end}#fx-link-dialog button{padding:6px 14px;border-radius:8px;border:1px solid #394760;background:#fff;font:inherit}#fx-link-dialog button:last-child{background:#394760;color:#fff}#fx-link-dialog button:disabled{opacity:.5}#fx-create{position:fixed;top:72px;right:52px;z-index:10;padding:4px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.5);background:rgba(32,42,64,.75);color:#fff;font:12px/1.4 -apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif;cursor:pointer}#fx-create:disabled{opacity:.5}#fx-create-dialog{max-width:min(640px,94vw);border:0;border-radius:12px;padding:16px 18px;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif}#fx-create-dialog h2{font-size:17px;margin:0 0 8px}#fx-create-dialog ul{padding-left:18px;margin:8px 0;max-height:40vh;overflow:auto}#fx-create-dialog li{padding:4px 0}#fx-create-dialog .fx-create-sum{background:#f4f6fa;border-radius:8px;padding:6px 10px;margin:8px 0}#fx-create-dialog .fx-link-actions{display:flex;gap:8px;justify-content:flex-end}#fx-create-dialog button{padding:6px 14px;border-radius:8px;border:1px solid #394760;background:#fff;font:inherit}#fx-create-dialog button:last-child{background:#394760;color:#fff}#fx-create-dialog button:disabled{opacity:.5}</style></head><body><div id="fx-bar" role="status" aria-live="polite"><span id="fx-status">載入中…</span><span id="fx-actions"></span></div><template id="fx-ui-template"><iframe title="Fanaxy v2 離線預覽" sandbox="allow-scripts" srcdoc="&lt;!DOCTYPE html&gt;
 &lt;html lang=&quot;zh-TW&quot;&gt;
 &lt;head&gt;&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; media-src data: blob:; worker-src 'none'&quot;&gt;&lt;script&gt;(function(){
   // The iframe must have an opaque origin; no real storage or network is exposed.
@@ -9068,7 +9068,7 @@ function(e){return e.hasOwnProperty("authorization_endpoint")&&e.hasOwnProperty(
 "index.mjs":function(module,exports,require){
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.pendingSourceReviews = exports.RELAY_STALE_MS = exports.relayDelta = exports.createRelaySource = exports.photoRefs = exports.createPhotoService = exports.hydrate = exports.detach = exports.imageValue = exports.randomUUID = exports.hex = exports.shaBytes = exports.createSourcePlanner = exports.digest = exports.canonical = exports.createGoogleTokenSource = exports.createOpenSync = exports.importArchivedDelta = exports.readArchivedDelta = exports.createAuthSession = exports.taipeiDay = exports.project = exports.prepareAppend = exports.prepareCombined = exports.readHistory = exports.connectExistingUI = exports.openBrowserRuntime = exports.createBrowserRuntime = void 0;
+exports.pendingSourceCreates = exports.pendingSourceReviews = exports.RELAY_STALE_MS = exports.relayDelta = exports.createRelaySource = exports.photoRefs = exports.createPhotoService = exports.hydrate = exports.detach = exports.imageValue = exports.randomUUID = exports.hex = exports.shaBytes = exports.createSourcePlanner = exports.digest = exports.canonical = exports.createGoogleTokenSource = exports.createOpenSync = exports.importArchivedDelta = exports.readArchivedDelta = exports.createAuthSession = exports.taipeiDay = exports.project = exports.prepareAppend = exports.prepareCombined = exports.readHistory = exports.connectExistingUI = exports.openBrowserRuntime = exports.createBrowserRuntime = void 0;
 var runtime_mjs_1 = require("./runtime.mjs");
 Object.defineProperty(exports, "createBrowserRuntime", { enumerable: true, get: function () { return runtime_mjs_1.createBrowserRuntime; } });
 Object.defineProperty(exports, "openBrowserRuntime", { enumerable: true, get: function () { return runtime_mjs_1.openBrowserRuntime; } });
@@ -9111,6 +9111,8 @@ Object.defineProperty(exports, "relayDelta", { enumerable: true, get: function (
 Object.defineProperty(exports, "RELAY_STALE_MS", { enumerable: true, get: function () { return relay_source_mjs_1.RELAY_STALE_MS; } });
 var source_link_mjs_1 = require("./app-migration-connected/source-link.mjs");
 Object.defineProperty(exports, "pendingSourceReviews", { enumerable: true, get: function () { return source_link_mjs_1.pendingSourceReviews; } });
+var source_create_mjs_1 = require("./app-migration-connected/source-create.mjs");
+Object.defineProperty(exports, "pendingSourceCreates", { enumerable: true, get: function () { return source_create_mjs_1.pendingSourceCreates; } });
 
 },
 "runtime.mjs":function(module,exports,require){
@@ -10218,6 +10220,7 @@ const source_browser_mjs_1 = require("../source-browser.mjs");
 const migration_mjs_1 = require("../app-migration-connected/migration.mjs");
 const Fanaxy_SafeMerge_v2_3_2_preview_mjs_1 = require("../merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs");
 const source_link_mjs_1 = require("../app-migration-connected/source-link.mjs");
+const source_create_mjs_1 = require("../app-migration-connected/source-create.mjs"); /*v2376*/
 const cp = x => JSON.parse((0, Fanaxy_VersionStore_v2_3_5_preview_mjs_1.canonical)(x)), eq = (a, b) => (0, Fanaxy_VersionStore_v2_3_5_preview_mjs_1.canonical)(a) === (0, Fanaxy_VersionStore_v2_3_5_preview_mjs_1.canonical)(b), need = (v, e) => { if (!v)
     throw Error(e); };
 const hex = x => typeof x === 'string' && /^[a-f0-9]{64}$/.test(x), exact = (x, keys) => x && typeof x === 'object' && !Array.isArray(x) && Object.keys(x).sort().join(',') === keys.slice().sort().join(',');
@@ -10335,6 +10338,10 @@ async function prepareCombined(state, command) {
             const a = (await project(s)).expenses, b = (await project(n)).expenses;
             need(eq({ ...a, pendingSources: 0 }, { ...b, pendingSources: 0 }) && b.pendingSources === a.pendingSources - c.links.length, 'SOURCE_LINK_EXPENSE_CHANGED');
         }
+    }
+    else if (c.kind === 'source-create') {
+        need(exact(c, ['kind', 'creates']), 'SOURCE_CREATE_COMMAND'); // v2.3.76: new APP orders from reviewed historical sources.
+        n.orders = (await (0, source_create_mjs_1.createFromSources)(s.orders, c.creates, s.concertView.concerts)).orders;
     }
     else
         throw Error('COMBINED_COMMAND');
@@ -10492,6 +10499,8 @@ async function trustFromGenesis(raw, scope) { need(typeof raw === 'string' && by
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.verifyDiscounts = verifyDiscounts;
+exports.verifyOrderState = verifyOrderState;
+exports.checkPossible = checkPossible;
 exports.prepareMutation = prepareMutation;
 exports.confirmMutation = confirmMutation;
 const concert_links_mjs_1 = require("../app-ui-auth/concert-links.mjs");
@@ -10503,6 +10512,7 @@ const Fanaxy_VersionStore_v2_3_5_preview_mjs_1 = require("../onedrive-safe/Fanax
 const Fanaxy_MergedRead_v2_3_17_preview_mjs_1 = require("../app-merged-read/Fanaxy_MergedRead_v2.3.17_preview.mjs");
 const Fanaxy_SafeMerge_v2_3_2_preview_mjs_1 = require("../merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs");
 const Fanaxy_AppBridge_v2_2_9_preview_mjs_1 = require("../app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs");
+const Fanaxy_OrderRegistry_v2_3_1_preview_mjs_1 = require("../registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs"); /*v2376*/
 const cp = x => JSON.parse((0, Fanaxy_VersionStore_v2_3_5_preview_mjs_1.canonical)(x)), eq = (a, b) => (0, Fanaxy_VersionStore_v2_3_5_preview_mjs_1.canonical)(a) === (0, Fanaxy_VersionStore_v2_3_5_preview_mjs_1.canonical)(b);
 const need = (v, c) => { if (!v)
     throw Error(c); };
@@ -10546,6 +10556,7 @@ function patch(r, p, map) { need(plain(p), 'PATCH_INVALID'); for (const [k, v] o
 } return r; }
 function groups(rows, id) { return rows.slice(1).map((r, i) => ({ r, index: i + 1 })).filter(x => Number(x.r[0]) === id); }
 function safeIntList(xs) { return Array.isArray(xs) && xs.every(pos) && new Set(xs).size === xs.length && xs.every((x, i) => !i || xs[i - 1] < x); }
+async function verifyOrderState(s) { return verify(s, await (0, Fanaxy_VersionStore_v2_3_5_preview_mjs_1.digest)(s), Fanaxy_SafeMerge_v2_3_2_preview_mjs_1.default.fingerprints(s.input)); }
 async function verify(s, hash, approvedSnapshot) {
     need(exact(s, ['schema', 'scope', 'revision', 'highWater', 'editableIds', 'retiredIds', 'discounts', 'allocations', 'concertLinks', 'input']) && s.schema === 'fanaxy-preorder-reclass-preview/1' && hex(s.scope) && pos(s.revision) && Number.isSafeInteger(s.highWater) && s.highWater >= 0, 'STATE_INVALID');
     need(hex(hash) && await (0, Fanaxy_VersionStore_v2_3_5_preview_mjs_1.digest)(s) === hash, 'STATE_NOT_APPROVED');
@@ -10566,7 +10577,7 @@ else if (c.action === 'edit')
     need(exact(c, ['action', 'id', 'baseHash', 'fields', 'itemChanges']) && pos(c.id) && hex(c.baseHash) && plain(c.fields), 'COMMAND_INVALID');
 else
     need(exact(c, ['action', 'id', 'baseHash']) && pos(c.id) && hex(c.baseHash), 'COMMAND_INVALID'); }
-function checkPossible(input, id) { const p = Fanaxy_AppBridge_v2_2_9_preview_mjs_1.default.plan({ ...input, links: [] }); need(!p.results.some(x => x.possibleAppIds.includes(id) || x.strongAppIds.includes(id)), 'POSSIBLE_SOURCE_DUPLICATE_REVIEW'); }
+function checkPossible(input, id) { const own = new Set(Fanaxy_OrderRegistry_v2_3_1_preview_mjs_1.default.validate(input.registry).records.filter(r => r.action === 'created_app' && r.appId === id).map(r => r.key)); const p = Fanaxy_AppBridge_v2_2_9_preview_mjs_1.default.plan({ ...input, links: [] }); need(!p.results.some(x => !own.has(x.sourceKey) && (x.possibleAppIds.includes(id) || x.strongAppIds.includes(id))), 'POSSIBLE_SOURCE_DUPLICATE_REVIEW'); }
 function newItem(base, p) { need(plain(p) && Object.hasOwn(p, 'name'), 'ITEM_NAME_REQUIRED'); const r = base.slice(); for (let j = 4; j <= 8; j++)
     r[j] = null; return patch(r, p, item); }
 async function prepareMutation({ state, approvedStateHash, approvedSnapshot, command }) {
@@ -10678,7 +10689,7 @@ async function prepareMutation({ state, approvedStateHash, approvedSnapshot, com
     n.revision++;
     const nextFp = Fanaxy_SafeMerge_v2_3_2_preview_mjs_1.default.fingerprints(n.input), nextHash = await (0, Fanaxy_VersionStore_v2_3_5_preview_mjs_1.digest)(n);
     const after = await verify(n, nextHash, nextFp);
-    need(eq(before.overlay.links, after.overlay.links) && eq(before.overlay.drafts, after.overlay.drafts) && eq(before.overlay.reviews, after.overlay.reviews) && eq(before.summary.plannedExpense, after.summary.plannedExpense), 'SOURCE_OVERLAY_CHANGED');
+    need(eq(before.overlay.created ?? [], after.overlay.created ?? []) && eq(before.overlay.links, after.overlay.links) && eq(before.overlay.drafts, after.overlay.drafts) && eq(before.overlay.reviews, after.overlay.reviews) && eq(before.summary.plannedExpense, after.summary.plannedExpense), 'SOURCE_OVERLAY_CHANGED');
     need(eq(s.input.orders, n.input.orders) && eq(s.input.items, n.input.items) && eq(s.input.registry, n.input.registry), 'SOURCE_CHANGED');
     const other = x => x.input.appRows.filter((r, i) => i === 0 || Number(r[0]) !== id);
     need(eq(other(s), other(n)), 'UNRELATED_ROW_CHANGED');
@@ -11232,7 +11243,9 @@ async function createMergedRead({ variant, input, approvedSnapshot, previousOver
     const byId = new Map(legacy.records.map(x => [x.record.id, x]));
     const linked = new Map(p.overlay.links.map(x => [x.appId, x]));
     need(p.overlay.links.every(x => byId.has(x.appId) && x.legacyWrites === 0), 'LINK_TARGET_INVALID');
-    need(p.overlay.reviews.every(x => byId.has(x.appId) && !linked.has(x.appId)), 'REVIEW_TARGET_INVALID');
+    need(p.overlay.reviews.every(x => byId.has(x.appId) && !linked.has(x.appId)), 'REVIEW_TARGET_INVALID'); /*v2376*/
+    const madeIds = new Set((p.overlay.created ?? []).map(x => x.appId));
+    need([...madeIds].every(id => byId.has(id) && !linked.has(id)) && p.overlay.reviews.every(x => !madeIds.has(x.appId)), 'CREATED_TARGET_INVALID');
     // Never inject draft data into old renderer's numeric-id array; separate namespaces.
     const existing = legacy.records.map(x => ({ kind: 'legacy', key: 'legacy:' + x.record.id, ...x, sourceLink: linked.get(x.record.id) ?? null }));
     const drafts = p.overlay.drafts.map(x => ({ kind: 'draft', key: 'source:' + x.key, sourceKey: x.key, disposition: 'CREATE_PENDING', draft: x, eligibleForLegacy: false, editable: false, finalExpense: null }));
@@ -11274,7 +11287,7 @@ const cjsDefault = (() => {
         const check = registry.inspect(reg, { source: src, app });
         assert(check.unregisteredSourceKeys.length === 0, 'UNREGISTERED_SOURCE');
         const source = new Map(src.map(s => [s.key, s])), legacy = new Map(app.map(a => [a.id, a]));
-        const links = [], drafts = [], reviews = [];
+        const links = [], drafts = [], reviews = [], created = []; /*v2376*/
         for (const r of reg.records) {
             const c = check.results.find(x => x.key === r.key), s = source.get(r.key);
             assert(s, 'SOURCE_MISSING');
@@ -11282,6 +11295,11 @@ const cjsDefault = (() => {
             assert(c.reasons.every(x => allowed.includes(x)), 'RECORD_CHANGED');
             if (r.action === 'review_pending') {
                 reviews.push({ key: r.key, appId: r.appId, appTitle: r.appTitle, reason: 'USER_REVIEW_REQUIRED' });
+                continue;
+            }
+            if (r.action === 'created_app') {
+                assert(legacy.has(r.appId), 'CREATED_TARGET_MISSING');
+                created.push({ key: r.key, appId: r.appId, sourceDigest: digest(s), sourceTotal: s.amount, action: 'CREATED_FROM_SOURCE', legacyWrites: 0 });
                 continue;
             }
             if (r.action === 'link_existing') {
@@ -11299,7 +11317,7 @@ const cjsDefault = (() => {
                 holds.push('LEGACY_UNKNOWN_VALUES_UNSUPPORTED');
             drafts.push({ key: r.key, appId: null, merchant: s.merchant, orderNumber: s.orderNumber, purchaseDate: s.dateRaw, currency: s.currency, total: s.amount, payment: s.paid, paymentStatus: s.paymentStatus, deliveryStatus: s.deliveryStatus, status: s.status, delivery: s.delivery, items: clone(s.items.map(({ raw, ...x }) => x)), allocation: r.allocation, membership: r.membership, sourceDigest: digest(s), holds, personalExpensePreview: allocation.personalExpense, proxyAmount: allocation.proxyKnown, finalExpense: null });
         }
-        const overlay = { schema: 'fanaxy-merge-overlay/1', fingerprints: fp, registryRevision: reg.revision, links, drafts, reviews };
+        const overlay = { schema: 'fanaxy-merge-overlay/1', fingerprints: fp, registryRevision: reg.revision, links, drafts, reviews, ...(created.length ? { created } : {}) };
         if (previous !== null)
             assert(canonical(previous) === canonical(overlay), 'OVERLAY_CONFLICT');
         const plannedExpense = expense.summarize(drafts.map(d => ({ key: d.key, currency: d.currency, total: d.total, state: 'active', parts: d.allocation })));
@@ -11464,7 +11482,7 @@ const cjsDefault = (() => {
         function membership(v) { assert(plain(v) && nonempty(v.name) && nonempty(v.artist) && dateOnly(v.start) && dateOnly(v.end) && v.start <= v.end && v.timeZone === 'Asia/Seoul', 'MEMBERSHIP_PERIOD'); return { name: v.name, artist: v.artist, start: v.start, end: v.end, timeZone: v.timeZone, boundaryTime: null }; }
         function record(r) {
             assert(plain(r) && nonempty(r.key) && nonempty(r.merchant), 'RECORD_KEY');
-            assert(['link_existing', 'create_pending', 'review_pending'].includes(r.action), 'ACTION');
+            assert(['link_existing', 'create_pending', 'review_pending', 'created_app'].includes(r.action), 'ACTION'); /*v2376*/
             assert(typeof r.currency === 'string' && /^[A-Z]{3}$/.test(r.currency), 'CURRENCY');
             assert(r.total === null || (Number.isSafeInteger(r.total) && r.total >= 0), 'TOTAL');
             assert(r.purchaseDate === null || nonempty(r.purchaseDate), 'PURCHASE_DATE');
@@ -11474,13 +11492,13 @@ const cjsDefault = (() => {
                 assert(r.allocation == null && r.membership == null, 'LINK_NO_NEW_EXPENSE');
                 return { ...base, appId: r.appId, appTitle: r.appTitle, allocation: null, membership: null };
             }
-            assert(r.appId == null && r.appTitle == null, 'NEW_NO_APP_ID');
+            assert(r.action === 'created_app' ? positive(r.appId) && r.appTitle == null : r.appId == null && r.appTitle == null, 'NEW_NO_APP_ID');
             assert(expense, 'EXPENSE_DEPENDENCY');
             const a = expense.validate({ key: r.key, currency: r.currency, total: r.total, state: 'active', parts: r.allocation });
             assert(a.complete, 'ALLOCATION_INCOMPLETE');
             const member = a.parts.some(p => p.category === '會員會籍');
             assert(member === Boolean(r.membership), 'MEMBERSHIP_REQUIRED');
-            return { ...base, appId: null, appTitle: null, allocation: a.parts, membership: member ? membership(r.membership) : null };
+            return { ...base, appId: r.action === 'created_app' ? r.appId : null, appTitle: null, allocation: a.parts, membership: member ? membership(r.membership) : null };
         }
         function validate(reg) { assert(plain(reg) && reg.schema === SCHEMA && positive(reg.revision) && Array.isArray(reg.records), 'REGISTRY'); const keys = new Set(), ids = new Set(); const records = reg.records.map(r => { const v = record(r); assert(!keys.has(v.key), 'DUPLICATE_SOURCE'); keys.add(v.key); if (v.appId !== null) {
             assert(!ids.has(v.appId), 'DUPLICATE_APP_ID');
@@ -11511,7 +11529,7 @@ const cjsDefault = (() => {
                     reasons.push('SOURCE_CANCELLED');
             } if (r.appId !== null) {
                 const a = apps.get(r.appId);
-                if (!a || a.rows?.[0]?.[1] !== r.appTitle)
+                if (!a || (r.action !== 'created_app' && a.rows?.[0]?.[1] !== r.appTitle))
                     reasons.push('APP_TARGET_CHANGED');
             } if (r.action === 'review_pending')
                 reasons.push('USER_REVIEW_REQUIRED'); if (r.action === 'create_pending')
@@ -11744,7 +11762,7 @@ async function legacyOrderEdit(state, command) {
     if (eq(n, state))
         return state;
     const prev = Fanaxy_SafeMerge_v2_3_2_preview_mjs_1.default.preview(state.input, Fanaxy_SafeMerge_v2_3_2_preview_mjs_1.default.fingerprints(state.input)).overlay, next = Fanaxy_SafeMerge_v2_3_2_preview_mjs_1.default.preview(n.input, Fanaxy_SafeMerge_v2_3_2_preview_mjs_1.default.fingerprints(n.input)).overlay;
-    need(eq(prev.drafts, next.drafts) && eq(prev.reviews, next.reviews) && eq(withoutTargetDigest(prev.links), withoutTargetDigest(next.links)), 'SOURCE_APPROVAL_CHANGED');
+    need(eq(prev.created ?? [], next.created ?? []) && eq(prev.drafts, next.drafts) && eq(prev.reviews, next.reviews) /*v2376*/ && eq(withoutTargetDigest(prev.links), withoutTargetDigest(next.links)), 'SOURCE_APPROVAL_CHANGED');
     need(eq(prev.links.filter(x => x.appId !== c.id), next.links.filter(x => x.appId !== c.id)), 'OTHER_LINK_CHANGED');
     need(eq(n.input.appRows.filter((r, i) => !i || r[0] !== c.id), state.input.appRows.filter((r, i) => !i || r[0] !== c.id)), 'OTHER_ROW_CHANGED');
     (0, legacy_media_mjs_1.verifyLegacyOrderMedia)(n);
@@ -12435,6 +12453,110 @@ function linkReviewedSources(orders, links) {
     });
     need(Number.isSafeInteger(orders.revision) && orders.revision < Number.MAX_SAFE_INTEGER, 'REVISION_EXHAUSTED');
     return { ...orders, revision: orders.revision + 1, input: { ...input, registry: Fanaxy_OrderRegistry_v2_3_1_preview_mjs_1.default.replace(r, r.revision, next) } };
+}
+
+},
+"app-migration-connected/source-create.mjs":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.MAX_SOURCE_CREATES = void 0;
+exports.pendingSourceCreates = pendingSourceCreates;
+exports.validateSourceCreates = validateSourceCreates;
+exports.createFromSources = createFromSources;
+// v2.3.76 one-time historical source create. Pure: no network, storage or token.
+// Each listed 'create_pending' source becomes a new editable APP order with the user's own field values
+// (from the user's private write list, chosen at run time; nothing private is stored in this program).
+// Amount, currency and payment must match the source; the order's spending split must equal the reviewed
+// split in the registry; optional concert links use the existing link rules (e.g. already counted).
+const Fanaxy_OrderRegistry_v2_3_1_preview_mjs_1 = require("../registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs");
+const Fanaxy_AppBridge_v2_2_9_preview_mjs_1 = require("../app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs");
+const Fanaxy_VersionStore_v2_3_5_preview_mjs_1 = require("../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs");
+const allocation_mjs_1 = require("../app-ui-auth/allocation.mjs");
+const concert_links_mjs_1 = require("../app-ui-auth/concert-links.mjs");
+const mutation_mjs_1 = require("./mutation.mjs");
+const need = (v, e) => { if (!v)
+    throw Error(e); };
+const cp = x => JSON.parse((0, Fanaxy_VersionStore_v2_3_5_preview_mjs_1.canonical)(x));
+const plain = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+const exact = (x, keys) => plain(x) && Object.keys(x).sort().join(',') === keys.slice().sort().join(',');
+const money = x => Number.isSafeInteger(x) && x >= 0;
+const text = (x, max = 1000) => typeof x === 'string' && x.length <= max && !/[<>]/.test(x);
+const day = x => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x) && !isNaN(Date.parse(x + 'T00:00:00Z')) && new Date(x + 'T00:00:00Z').toISOString().slice(0, 10) === x;
+exports.MAX_SOURCE_CREATES = 20;
+const FIELDS = ['store', 'shop', 'date', 'currency', 'eta', 'delivery', 'status', 'paid', 'place', 'note'];
+const split = parts => parts.map(p => [p.owner, p.category ?? null, p.amount]).sort((a, b) => (0, Fanaxy_VersionStore_v2_3_5_preview_mjs_1.canonical)(a) < (0, Fanaxy_VersionStore_v2_3_5_preview_mjs_1.canonical)(b) ? -1 : 1);
+function pendingSourceCreates(orders) {
+    const r = Fanaxy_OrderRegistry_v2_3_1_preview_mjs_1.default.validate(orders.input.registry), src = new Map(Fanaxy_AppBridge_v2_2_9_preview_mjs_1.default.source(orders.input.orders, orders.input.items).map(s => [s.key, s]));
+    return r.records.filter(x => x.action === 'create_pending').map(x => ({ key: x.key, merchant: x.merchant, purchaseDate: x.purchaseDate, currency: x.currency, total: x.total, allocation: x.allocation, membership: x.membership, paid: src.get(x.key)?.paid ?? null, items: (src.get(x.key)?.items ?? []).map(i => ({ name: i.name, qty: i.qty, price: i.price })) }));
+}
+function validateCreate(c) {
+    need(exact(c, ['key', 'fields', 'items', 'discount', 'allocation', 'concertLinks']) && text(c.key, 200) && c.key.length > 0, 'SOURCE_CREATE_COMMAND');
+    const f = c.fields;
+    need(exact(f, FIELDS) && text(f.store) && f.store.trim() && text(f.shop) && day(f.date) && /^[A-Z]{3}$/.test(f.currency) && (f.eta === '' || day(f.eta)) && text(f.delivery) && ['pending', 'shipped', 'arrived', 'done', 'archived'].includes(f.status) && typeof f.paid === 'boolean' && text(f.place) && text(f.note, 2000), 'SOURCE_CREATE_FIELDS');
+    need(Array.isArray(c.items) && c.items.length > 0 && c.items.length <= 20 && c.items.every(i => exact(i, ['name', 'price', 'qty']) && text(i.name) && i.name.trim() && money(i.price) && Number.isSafeInteger(i.qty) && i.qty > 0 && money(i.price * i.qty)), 'SOURCE_CREATE_ITEMS');
+    need(money(c.discount), 'SOURCE_CREATE_DISCOUNT');
+    need(c.concertLinks === null || Array.isArray(c.concertLinks) && c.concertLinks.length > 0 && c.concertLinks.length <= 20, 'SOURCE_CREATE_LINKS');
+}
+function validateSourceCreates(creates) { need(Array.isArray(creates) && creates.length > 0 && creates.length <= exports.MAX_SOURCE_CREATES, 'SOURCE_CREATE_COMMAND'); const keys = new Set(); for (const c of creates) {
+    validateCreate(c);
+    need(!keys.has(c.key), 'SOURCE_CREATE_COMMAND');
+    keys.add(c.key);
+} }
+async function createFromSources(orders, creates, concerts) {
+    validateSourceCreates(creates);
+    let n = cp(orders);
+    const before = Fanaxy_OrderRegistry_v2_3_1_preview_mjs_1.default.validate(orders.input.registry);
+    const check = Fanaxy_OrderRegistry_v2_3_1_preview_mjs_1.default.inspect(before, { source: Fanaxy_AppBridge_v2_2_9_preview_mjs_1.default.source(orders.input.orders, orders.input.items), app: Fanaxy_AppBridge_v2_2_9_preview_mjs_1.default.app(orders.input.appRows) });
+    const made = new Map();
+    for (const c of creates) {
+        const rec = before.records.find(x => x.key === c.key);
+        need(rec, 'SOURCE_CREATE_UNKNOWN_KEY');
+        need(rec.action === 'create_pending', 'SOURCE_CREATE_NOT_PENDING');
+        // The source must be exactly as reviewed (facts, not cancelled).
+        need((0, Fanaxy_VersionStore_v2_3_5_preview_mjs_1.canonical)(check.results.find(y => y.key === c.key).reasons) === (0, Fanaxy_VersionStore_v2_3_5_preview_mjs_1.canonical)(['DUPLICATE_AND_DESTINATION_REVIEW_REQUIRED']), 'SOURCE_CREATE_RECORD_CHANGED');
+        const gross = c.items.reduce((a, i) => a + i.price * i.qty, 0);
+        need(money(gross) && c.discount <= gross && gross - c.discount === rec.total && c.fields.currency === rec.currency, 'SOURCE_CREATE_AMOUNT_MISMATCH');
+        const src = Fanaxy_AppBridge_v2_2_9_preview_mjs_1.default.source(orders.input.orders, orders.input.items).find(s => s.key === c.key);
+        need(src && (src.paid === null || src.paid === c.fields.paid), 'SOURCE_CREATE_PAYMENT_MISMATCH');
+        need(n.highWater < Number.MAX_SAFE_INTEGER, 'ID_EXHAUSTED');
+        const id = n.highWater + 1;
+        const base = Array(20).fill(null);
+        base[0] = id;
+        base[1] = c.fields.store;
+        base[2] = c.fields.shop;
+        base[3] = c.fields.date;
+        base[9] = rec.total;
+        base[10] = c.fields.currency;
+        base[11] = c.fields.eta;
+        base[12] = c.fields.delivery;
+        base[13] = c.fields.status;
+        base[14] = c.fields.paid ? '已付款' : '未付款';
+        base[15] = '';
+        base[16] = '';
+        base[17] = '';
+        base[18] = c.fields.place;
+        base[19] = c.fields.note;
+        n.input.appRows.push(...c.items.map(i => { const r = base.slice(); r[4] = i.name; r[5] = ''; r[6] = i.price; r[7] = i.qty; r[8] = i.price * i.qty; return r; }));
+        n.highWater = id;
+        n.editableIds = [...n.editableIds, id].sort((a, b) => a - b);
+        if (c.discount > 0)
+            n.discounts[id] = c.discount;
+        // Spending split must equal the reviewed one (owner, category, amount).
+        const a = (0, allocation_mjs_1.recordAllocation)(id, n.input.appRows.find(r => r[0] === id), c.allocation);
+        need(a && (0, Fanaxy_VersionStore_v2_3_5_preview_mjs_1.canonical)(split(a.parts)) === (0, Fanaxy_VersionStore_v2_3_5_preview_mjs_1.canonical)(split(rec.allocation)), 'SOURCE_CREATE_ALLOCATION_MISMATCH');
+        n.allocations[id] = c.allocation;
+        if (c.concertLinks)
+            n.concertLinks[id] = (0, concert_links_mjs_1.prepareLinks)(n, id, c.concertLinks, concerts);
+        made.set(c.key, id);
+    }
+    const next = before.records.map(x => made.has(x.key) ? { ...x, action: 'created_app', appId: made.get(x.key), appTitle: null } : x);
+    n.input.registry = Fanaxy_OrderRegistry_v2_3_1_preview_mjs_1.default.replace(before, before.revision, next);
+    need(n.revision < Number.MAX_SAFE_INTEGER, 'REVISION_EXHAUSTED');
+    n.revision++;
+    for (const id of made.values())
+        (0, mutation_mjs_1.checkPossible)(n.input, id);
+    await (0, mutation_mjs_1.verifyOrderState)(n);
+    return { orders: n, created: Object.fromEntries(made) };
 }
 
 },
@@ -13875,7 +13997,7 @@ function createRelaySource({ approvedDrive, relay, tokenSource, fetcher = fetch,
 }
 
 }
-};const links={"index.mjs":{"./runtime.mjs":"runtime.mjs","./rpc.mjs":"rpc.mjs","./app-incremental/history.mjs":"app-incremental/history.mjs","./app-auth-session/Fanaxy_AuthSession_v2.3.21_preview.mjs":"app-auth-session/Fanaxy_AuthSession_v2.3.21_preview.mjs","./app-gas-incremental/sheets-source.mjs":"app-gas-incremental/sheets-source.mjs","./app-host/open-sync.mjs":"app-host/open-sync.mjs","./onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","./source-browser.mjs":"source-browser.mjs","./compat.mjs":"compat.mjs","./app-ui-auth/image-policy.mjs":"app-ui-auth/image-policy.mjs","./app-attachment-preview/codec.mjs":"app-attachment-preview/codec.mjs","./app-host/photo-service.mjs":"app-host/photo-service.mjs","./app-host/relay-source.mjs":"app-host/relay-source.mjs","./app-migration-connected/source-link.mjs":"app-migration-connected/source-link.mjs"},"runtime.mjs":{"./onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","./app-incremental/history.mjs":"app-incremental/history.mjs","./app-live-runtime/session.mjs":"app-live-runtime/session.mjs","./app-live-runtime/graph.mjs":"app-live-runtime/graph.mjs","./app-provider/legacy-photos.mjs":"app-provider/legacy-photos.mjs","./compat.mjs":"compat.mjs"},"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":{"../compat.mjs":"compat.mjs"},"compat.mjs":{"./pako.mjs":"pako.mjs"},"pako.mjs":{},"app-incremental/history.mjs":{"../compat.mjs":"compat.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","../app-migration-connected/mutation.mjs":"app-migration-connected/mutation.mjs","../app-migration-connected/concert-store.mjs":"app-migration-connected/concert-store.mjs","../app-migration-connected/legacy-order.mjs":"app-migration-connected/legacy-order.mjs","../app-migration-connected/legacy-media.mjs":"app-migration-connected/legacy-media.mjs","../app-ui-auth/expense.mjs":"app-ui-auth/expense.mjs","../app-ui-auth/concert-links.mjs":"app-ui-auth/concert-links.mjs","../app-merged-read/Fanaxy_MergedRead_v2.3.17_preview.mjs":"app-merged-read/Fanaxy_MergedRead_v2.3.17_preview.mjs","../source-browser.mjs":"source-browser.mjs","../app-migration-connected/migration.mjs":"app-migration-connected/migration.mjs","../merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs":"merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs","../app-migration-connected/source-link.mjs":"app-migration-connected/source-link.mjs"},"app-migration-connected/mutation.mjs":{"../app-ui-auth/concert-links.mjs":"app-ui-auth/concert-links.mjs","../app-ui-auth/allocation.mjs":"app-ui-auth/allocation.mjs","../app-ui-auth/image-policy.mjs":"app-ui-auth/image-policy.mjs","./legacy-media.mjs":"app-migration-connected/legacy-media.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","../app-merged-read/Fanaxy_MergedRead_v2.3.17_preview.mjs":"app-merged-read/Fanaxy_MergedRead_v2.3.17_preview.mjs","../merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs":"merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs","../app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs":"app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs"},"app-ui-auth/concert-links.mjs":{"../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","./allocation.mjs":"app-ui-auth/allocation.mjs","../category-allocation/Fanaxy_CategoryAllocation_v2.3.6_preview.mjs":"category-allocation/Fanaxy_CategoryAllocation_v2.3.6_preview.mjs","../concert-link/Fanaxy_ConcertExpense_v2.3.4_preview.mjs":"concert-link/Fanaxy_ConcertExpense_v2.3.4_preview.mjs"},"app-ui-auth/allocation.mjs":{"../expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs":"expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs"},"expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs":{},"category-allocation/Fanaxy_CategoryAllocation_v2.3.6_preview.mjs":{"../expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs":"expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs","../concert-link/Fanaxy_ConcertExpense_v2.3.4_preview.mjs":"concert-link/Fanaxy_ConcertExpense_v2.3.4_preview.mjs"},"concert-link/Fanaxy_ConcertExpense_v2.3.4_preview.mjs":{"../compat.mjs":"compat.mjs"},"app-ui-auth/image-policy.mjs":{"../compat.mjs":"compat.mjs"},"app-migration-connected/legacy-media.mjs":{"../app-ui-auth/image-policy.mjs":"app-ui-auth/image-policy.mjs"},"app-merged-read/Fanaxy_MergedRead_v2.3.17_preview.mjs":{"../merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs":"merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","../app-ui-contract/Fanaxy_PreorderReadAdapter_v2.3.16_preview.mjs":"app-ui-contract/Fanaxy_PreorderReadAdapter_v2.3.16_preview.mjs"},"merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs":{"../compat.mjs":"compat.mjs","../app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs":"app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs","../registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs":"registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs","../expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs":"expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs"},"app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs":{},"registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs":{"../expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs":"expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs"},"app-ui-contract/Fanaxy_PreorderReadAdapter_v2.3.16_preview.mjs":{"../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs"},"app-migration-connected/concert-store.mjs":{"./legacy-media.mjs":"app-migration-connected/legacy-media.mjs","../app-ui-auth/image-policy.mjs":"app-ui-auth/image-policy.mjs","../compat.mjs":"compat.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs"},"app-migration-connected/legacy-order.mjs":{"../merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs":"merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","./legacy-media.mjs":"app-migration-connected/legacy-media.mjs"},"app-ui-auth/expense.mjs":{"./concert-links.mjs":"app-ui-auth/concert-links.mjs","./allocation.mjs":"app-ui-auth/allocation.mjs","../expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs":"expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs","../category-allocation/Fanaxy_CategoryAllocation_v2.3.6_preview.mjs":"category-allocation/Fanaxy_CategoryAllocation_v2.3.6_preview.mjs","../concert-link/Fanaxy_ConcertExpense_v2.3.4_preview.mjs":"concert-link/Fanaxy_ConcertExpense_v2.3.4_preview.mjs","../merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs":"merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs"},"source-browser.mjs":{"./planner-core.mjs":"planner-core.mjs","./app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs":"app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs","./onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs"},"planner-core.mjs":{"./compat.mjs":"compat.mjs"},"app-migration-connected/migration.mjs":{"../app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs":"app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs","../registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs":"registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs","../merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs":"merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs","../app-merged-read/Fanaxy_MergedRead_v2.3.17_preview.mjs":"app-merged-read/Fanaxy_MergedRead_v2.3.17_preview.mjs","../source-browser.mjs":"source-browser.mjs","../app-integrated-persistent/concert-store.mjs":"app-integrated-persistent/concert-store.mjs","./legacy-media.mjs":"app-migration-connected/legacy-media.mjs","../app-ui-auth/expense.mjs":"app-ui-auth/expense.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs"},"app-integrated-persistent/concert-store.mjs":{"../app-ui-auth/image-policy.mjs":"app-ui-auth/image-policy.mjs","../compat.mjs":"compat.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs"},"app-migration-connected/source-link.mjs":{"../registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs":"registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs","../app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs":"app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs"},"app-live-runtime/session.mjs":{"../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","../app-incremental/history.mjs":"app-incremental/history.mjs"},"app-live-runtime/graph.mjs":{"../compat.mjs":"compat.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","../onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs":"onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs","../app-attachment-preview/codec.mjs":"app-attachment-preview/codec.mjs","../app-incremental/history.mjs":"app-incremental/history.mjs"},"onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs":{"../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs"},"app-attachment-preview/codec.mjs":{"../compat.mjs":"compat.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","../app-ui-auth/image-policy.mjs":"app-ui-auth/image-policy.mjs"},"app-provider/legacy-photos.mjs":{"../onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs":"onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs","../app-migration-connected/legacy-media.mjs":"app-migration-connected/legacy-media.mjs"},"rpc.mjs":{"./onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","./app-ui-auth/quick.mjs":"app-ui-auth/quick.mjs","./app-incremental/history.mjs":"app-incremental/history.mjs","./source-browser.mjs":"source-browser.mjs","./app-ui-auth/image-policy.mjs":"app-ui-auth/image-policy.mjs","./app-ui-auth/concert-links.mjs":"app-ui-auth/concert-links.mjs"},"app-ui-auth/quick.mjs":{},"app-auth-session/Fanaxy_AuthSession_v2.3.21_preview.mjs":{},"app-gas-incremental/sheets-source.mjs":{},"app-host/open-sync.mjs":{"../app-gas-incremental/sheets-source.mjs":"app-gas-incremental/sheets-source.mjs"},"app-host/photo-service.mjs":{"../onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs":"onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs"},"app-host/relay-source.mjs":{"../onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs":"onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs"}};const cache=new Map();function load(n){if(cache.has(n))return cache.get(n).exports;if(!Object.hasOwn(factories,n))throw Error("UNKNOWN_MODULE");const m={exports:{}};cache.set(n,m);factories[n](m,m.exports,d=>{if(!Object.hasOwn(links[n],d))throw Error("UNKNOWN_IMPORT");return load(links[n][d])});return m.exports;}globalThis.FanaxyBrowserEngine=Object.freeze(load("index.mjs"));})();
+};const links={"index.mjs":{"./runtime.mjs":"runtime.mjs","./rpc.mjs":"rpc.mjs","./app-incremental/history.mjs":"app-incremental/history.mjs","./app-auth-session/Fanaxy_AuthSession_v2.3.21_preview.mjs":"app-auth-session/Fanaxy_AuthSession_v2.3.21_preview.mjs","./app-gas-incremental/sheets-source.mjs":"app-gas-incremental/sheets-source.mjs","./app-host/open-sync.mjs":"app-host/open-sync.mjs","./onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","./source-browser.mjs":"source-browser.mjs","./compat.mjs":"compat.mjs","./app-ui-auth/image-policy.mjs":"app-ui-auth/image-policy.mjs","./app-attachment-preview/codec.mjs":"app-attachment-preview/codec.mjs","./app-host/photo-service.mjs":"app-host/photo-service.mjs","./app-host/relay-source.mjs":"app-host/relay-source.mjs","./app-migration-connected/source-link.mjs":"app-migration-connected/source-link.mjs","./app-migration-connected/source-create.mjs":"app-migration-connected/source-create.mjs"},"runtime.mjs":{"./onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","./app-incremental/history.mjs":"app-incremental/history.mjs","./app-live-runtime/session.mjs":"app-live-runtime/session.mjs","./app-live-runtime/graph.mjs":"app-live-runtime/graph.mjs","./app-provider/legacy-photos.mjs":"app-provider/legacy-photos.mjs","./compat.mjs":"compat.mjs"},"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":{"../compat.mjs":"compat.mjs"},"compat.mjs":{"./pako.mjs":"pako.mjs"},"pako.mjs":{},"app-incremental/history.mjs":{"../compat.mjs":"compat.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","../app-migration-connected/mutation.mjs":"app-migration-connected/mutation.mjs","../app-migration-connected/concert-store.mjs":"app-migration-connected/concert-store.mjs","../app-migration-connected/legacy-order.mjs":"app-migration-connected/legacy-order.mjs","../app-migration-connected/legacy-media.mjs":"app-migration-connected/legacy-media.mjs","../app-ui-auth/expense.mjs":"app-ui-auth/expense.mjs","../app-ui-auth/concert-links.mjs":"app-ui-auth/concert-links.mjs","../app-merged-read/Fanaxy_MergedRead_v2.3.17_preview.mjs":"app-merged-read/Fanaxy_MergedRead_v2.3.17_preview.mjs","../source-browser.mjs":"source-browser.mjs","../app-migration-connected/migration.mjs":"app-migration-connected/migration.mjs","../merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs":"merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs","../app-migration-connected/source-link.mjs":"app-migration-connected/source-link.mjs","../app-migration-connected/source-create.mjs":"app-migration-connected/source-create.mjs"},"app-migration-connected/mutation.mjs":{"../app-ui-auth/concert-links.mjs":"app-ui-auth/concert-links.mjs","../app-ui-auth/allocation.mjs":"app-ui-auth/allocation.mjs","../app-ui-auth/image-policy.mjs":"app-ui-auth/image-policy.mjs","./legacy-media.mjs":"app-migration-connected/legacy-media.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","../app-merged-read/Fanaxy_MergedRead_v2.3.17_preview.mjs":"app-merged-read/Fanaxy_MergedRead_v2.3.17_preview.mjs","../merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs":"merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs","../app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs":"app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs","../registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs":"registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs"},"app-ui-auth/concert-links.mjs":{"../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","./allocation.mjs":"app-ui-auth/allocation.mjs","../category-allocation/Fanaxy_CategoryAllocation_v2.3.6_preview.mjs":"category-allocation/Fanaxy_CategoryAllocation_v2.3.6_preview.mjs","../concert-link/Fanaxy_ConcertExpense_v2.3.4_preview.mjs":"concert-link/Fanaxy_ConcertExpense_v2.3.4_preview.mjs"},"app-ui-auth/allocation.mjs":{"../expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs":"expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs"},"expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs":{},"category-allocation/Fanaxy_CategoryAllocation_v2.3.6_preview.mjs":{"../expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs":"expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs","../concert-link/Fanaxy_ConcertExpense_v2.3.4_preview.mjs":"concert-link/Fanaxy_ConcertExpense_v2.3.4_preview.mjs"},"concert-link/Fanaxy_ConcertExpense_v2.3.4_preview.mjs":{"../compat.mjs":"compat.mjs"},"app-ui-auth/image-policy.mjs":{"../compat.mjs":"compat.mjs"},"app-migration-connected/legacy-media.mjs":{"../app-ui-auth/image-policy.mjs":"app-ui-auth/image-policy.mjs"},"app-merged-read/Fanaxy_MergedRead_v2.3.17_preview.mjs":{"../merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs":"merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","../app-ui-contract/Fanaxy_PreorderReadAdapter_v2.3.16_preview.mjs":"app-ui-contract/Fanaxy_PreorderReadAdapter_v2.3.16_preview.mjs"},"merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs":{"../compat.mjs":"compat.mjs","../app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs":"app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs","../registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs":"registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs","../expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs":"expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs"},"app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs":{},"registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs":{"../expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs":"expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs"},"app-ui-contract/Fanaxy_PreorderReadAdapter_v2.3.16_preview.mjs":{"../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs"},"app-migration-connected/concert-store.mjs":{"./legacy-media.mjs":"app-migration-connected/legacy-media.mjs","../app-ui-auth/image-policy.mjs":"app-ui-auth/image-policy.mjs","../compat.mjs":"compat.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs"},"app-migration-connected/legacy-order.mjs":{"../merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs":"merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","./legacy-media.mjs":"app-migration-connected/legacy-media.mjs"},"app-ui-auth/expense.mjs":{"./concert-links.mjs":"app-ui-auth/concert-links.mjs","./allocation.mjs":"app-ui-auth/allocation.mjs","../expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs":"expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs","../category-allocation/Fanaxy_CategoryAllocation_v2.3.6_preview.mjs":"category-allocation/Fanaxy_CategoryAllocation_v2.3.6_preview.mjs","../concert-link/Fanaxy_ConcertExpense_v2.3.4_preview.mjs":"concert-link/Fanaxy_ConcertExpense_v2.3.4_preview.mjs","../merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs":"merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs"},"source-browser.mjs":{"./planner-core.mjs":"planner-core.mjs","./app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs":"app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs","./onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs"},"planner-core.mjs":{"./compat.mjs":"compat.mjs"},"app-migration-connected/migration.mjs":{"../app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs":"app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs","../registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs":"registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs","../merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs":"merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs","../app-merged-read/Fanaxy_MergedRead_v2.3.17_preview.mjs":"app-merged-read/Fanaxy_MergedRead_v2.3.17_preview.mjs","../source-browser.mjs":"source-browser.mjs","../app-integrated-persistent/concert-store.mjs":"app-integrated-persistent/concert-store.mjs","./legacy-media.mjs":"app-migration-connected/legacy-media.mjs","../app-ui-auth/expense.mjs":"app-ui-auth/expense.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs"},"app-integrated-persistent/concert-store.mjs":{"../app-ui-auth/image-policy.mjs":"app-ui-auth/image-policy.mjs","../compat.mjs":"compat.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs"},"app-migration-connected/source-link.mjs":{"../registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs":"registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs","../app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs":"app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs"},"app-migration-connected/source-create.mjs":{"../registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs":"registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs","../app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs":"app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","../app-ui-auth/allocation.mjs":"app-ui-auth/allocation.mjs","../app-ui-auth/concert-links.mjs":"app-ui-auth/concert-links.mjs","./mutation.mjs":"app-migration-connected/mutation.mjs"},"app-live-runtime/session.mjs":{"../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","../app-incremental/history.mjs":"app-incremental/history.mjs"},"app-live-runtime/graph.mjs":{"../compat.mjs":"compat.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","../onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs":"onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs","../app-attachment-preview/codec.mjs":"app-attachment-preview/codec.mjs","../app-incremental/history.mjs":"app-incremental/history.mjs"},"onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs":{"../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs"},"app-attachment-preview/codec.mjs":{"../compat.mjs":"compat.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","../app-ui-auth/image-policy.mjs":"app-ui-auth/image-policy.mjs"},"app-provider/legacy-photos.mjs":{"../onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs":"onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs","../app-migration-connected/legacy-media.mjs":"app-migration-connected/legacy-media.mjs"},"rpc.mjs":{"./onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","./app-ui-auth/quick.mjs":"app-ui-auth/quick.mjs","./app-incremental/history.mjs":"app-incremental/history.mjs","./source-browser.mjs":"source-browser.mjs","./app-ui-auth/image-policy.mjs":"app-ui-auth/image-policy.mjs","./app-ui-auth/concert-links.mjs":"app-ui-auth/concert-links.mjs"},"app-ui-auth/quick.mjs":{},"app-auth-session/Fanaxy_AuthSession_v2.3.21_preview.mjs":{},"app-gas-incremental/sheets-source.mjs":{},"app-host/open-sync.mjs":{"../app-gas-incremental/sheets-source.mjs":"app-gas-incremental/sheets-source.mjs"},"app-host/photo-service.mjs":{"../onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs":"onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs"},"app-host/relay-source.mjs":{"../onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs":"onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs"}};const cache=new Map();function load(n){if(cache.has(n))return cache.get(n).exports;if(!Object.hasOwn(factories,n))throw Error("UNKNOWN_MODULE");const m={exports:{}};cache.set(n,m);factories[n](m,m.exports,d=>{if(!Object.hasOwn(links[n],d))throw Error("UNKNOWN_IMPORT");return load(links[n][d])});return m.exports;}globalThis.FanaxyBrowserEngine=Object.freeze(load("index.mjs"));})();
 
 </script><script>// Fanaxy release configuration. All values are identifiers, not secrets. FILL_ values are
 // set only at launch step 1 from the user's own read-only setup report; the page refuses to
@@ -13892,7 +14014,7 @@ window.FANAXY_RELEASE_CONFIG={
  google:{clientId:'572542517903-838346ubpiappoibgm0o5632mr74qplq.apps.googleusercontent.com',emailSha256:'52f55def066a34e70692fd1aff6db13f92a6ded949661c53602761290d716ccf',book:'1wg8vLcBEscfiEC6Cz7CElodBLsHEpFD78Cdzec0czC0',title:'Fanaxy｜受控資料移轉 v2.2.5 測試副本',archiveSheetId:1290947824}
 };
 
-</script><script>// Fanaxy v2.3.75 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
+</script><script>// Fanaxy v2.3.76 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
 // Microsoft: MSAL 4.x redirect login, token cache in localStorage, engine auth session
 // (approved account + drive only). Data: shared browser runtime (OneDrive version chain).
 // Google: optional click-to-connect, open-time source import (read-only, no Gmail scope).
@@ -13973,7 +14095,7 @@ async function open(){
  if(r.status==='BUSY'){unmount();return show('另一個 Fanaxy 分頁正在儲存，請稍候再按重新整理。',[['重新整理',()=>location.reload()]]);}
  if(!['READY','PENDING','ATTACHMENTS_PENDING'].includes(r.status)){unmount();return show(TEXT.BLOCKED,[['重新整理',()=>location.reload()]],r.status);}
  const same0=!!state.warm&&state.mounted&&state.warm.status===r.status&&JSON.stringify(state.warm.head)===JSON.stringify(r.head);
- state.warm=null;verified=true;verifiedDone();if(T)T.verifiedAt=performance.now();const hadWarm=!!state.mounted;seen(r);if(!same0)mount();linkOffer(r);brief(hadWarm?(same0?TEXT.LATEST:TEXT.UPDATED):TEXT.READY);if(r.status==='READY'){await Promise.race([uiRead,new Promise(z=>setTimeout(z,30000))]);await syncOnOpen();}}
+ state.warm=null;verified=true;verifiedDone();if(T)T.verifiedAt=performance.now();const hadWarm=!!state.mounted;seen(r);if(!same0)mount();linkOffer(r);createOffer(r);brief(hadWarm?(same0?TEXT.LATEST:TEXT.UPDATED):TEXT.READY);if(r.status==='READY'){await Promise.race([uiRead,new Promise(z=>setTimeout(z,30000))]);await syncOnOpen();}}
 async function attach(){if(!confirm('要讓這台裝置連接 OneDrive 上的 Fanaxy 新版資料嗎？\n\n只會讀取並驗證資料，不會修改。'))return;show(TEXT.OPENING);try{await state.runtime.attach(true);}catch(e){const c=code(e);if(['CHAIN_CAPACITY','ANCHOR_MISMATCH','ENTRY_INVALID'].includes(c))return show(TEXT.SETUP,[['建立資料',setup]]);return show(TEXT.BLOCKED,[['重新整理',()=>location.reload()]],c);}return open();}
 function setup(){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{try{const f=i.files[0];if(!f)return;const bytes=new Uint8Array(await f.arrayBuffer());if(!confirm('要在 OneDrive 建立 Fanaxy 新版資料嗎？\n\n檔案：'+f.name+'\n這一步只做一次，會在 Fanaxy 資料夾寫入第一筆紀錄。舊的 Excel 不會被修改。'))return;show(TEXT.OPENING);const r=await state.runtime.initialize({reviewBytes:bytes,expectedSha256:C.reviewSha256,confirmed:true});if(r.status!=='READY')return show(TEXT.BLOCKED,[],r.status);await open();}catch(e){show(TEXT.BLOCKED,[['重新整理',()=>location.reload()]],code(e)==='GENESIS_APPROVAL_REQUIRED'?'選的不是核准的私人起始資料檔':code(e));}finally{res();}};i.click();});}
 // ---- Google (optional) ----
@@ -14034,8 +14156,53 @@ async function linkDialog(){const b=$('fx-link');if(b)b.disabled=true;const rt=p
   if(!confirm('確定把 '+links.length+' 筆舊訂單來源關聯到既有 APP 訂單嗎？\n\n會在 OneDrive 新增一筆紀錄。訂單內容與金額不變，花費不變。')){await rt.cancel(plan.planId).catch(()=>{});msg.textContent='已取消，沒有寫入。';no.disabled=false;return;}
   msg.textContent='寫入中…';let w;try{w=await tracked(state.runtime).confirm(plan.planId,true);}catch(e){msg.textContent='寫入結果不確定，請重新整理後確認。代碼：'+code(e);no.disabled=false;return;}
   if(w?.status!=='VERIFIED'){msg.textContent='寫入沒有完成（'+(w?.status??'UNKNOWN')+'），請重新整理後確認。';no.disabled=false;return;}
-  if(T)T.lastLink={count:links.length,head:w.head};close();mount();linkOffer(w);brief('已關聯 '+links.length+' 筆舊訂單來源，訂單內容與金額沒有變動。');};
+  if(T)T.lastLink={count:links.length,head:w.head};close();mount();linkOffer(w);createOffer(w);brief('已關聯 '+links.length+' 筆舊訂單來源，訂單內容與金額沒有變動。');};
  const act=document.createElement('div');act.className='fx-link-actions';act.append(no,go);d.append(h,p,list,msg,act);document.body.append(d);d.showModal();}
+// ---- v2.3.76 one-time historical source create ----
+// Old Gmail order sources still marked 'create pending' become new editable APP orders. The field values
+// come from the user's own private write list (a JSON file picked at run time; nothing private is stored in
+// this page). The engine refuses any order whose amount, currency, payment or reviewed spending split does
+// not match its source. A local preview shows the spending change before the final confirmation.
+function createButton(n){let b=document.getElementById('fx-create');if(!n){if(b)b.remove();return;}if(!b){b=document.createElement('button');b.id='fx-create';b.type='button';b.onclick=()=>createDialog();document.body.append(b);}b.disabled=false;b.textContent='新增舊訂單（'+n+'）';b.title='用私人清單把舊的 Gmail 訂單來源新增為 APP 訂單';}
+function createOffer(r){try{createButton(r?.state?.orders?E.pendingSourceCreates(r.state.orders).length:0);}catch{createButton(0);}}
+const STATUS={pending:'等待中',shipped:'已出貨',arrived:'已到貨',done:'已完成',archived:'已完成'};
+const BUCKET={tickets:'演唱會',merch:'周邊',proxy:'代購'};
+function spendTotals(x){const o={};const add=(k,c,a)=>{if(typeof a==='number')o[k+'\u0000'+c]=(o[k+'\u0000'+c]??0)+a;};
+ for(const v of Object.values(x?.years??{})){for(const b of Object.keys(BUCKET))for(const [c,a] of Object.entries(v[b]??{}))add(BUCKET[b],c,a);for(const [cat,m] of Object.entries(v.categories??{}))for(const [c,a] of Object.entries(m??{}))add('分類「'+cat+'」',c,a);}return o;}
+function spendDiff(a,b){const A=spendTotals(a),B=spendTotals(b),out=[];for(const k of new Set([...Object.keys(A),...Object.keys(B)])){const d=(B[k]??0)-(A[k]??0);if(d){const [n,c]=k.split('\u0000');out.push(n+'：'+(d>0?'+':'')+d.toLocaleString('zh-TW')+' '+c);}}return out;}
+function allocText(a){if(!a)return '';if(a.mode==='whole')return a.owner==='proxy'?'代購':'個人'+(a.category?'／'+a.category:'');return '拆分 '+a.parts.length+' 份';}
+async function createDialog(){const b=$('fx-create');if(b)b.disabled=true;const rt=patient(state.runtime);let r;
+ try{r=await rt.read(VARIANT);}catch(e){if(b)b.disabled=false;return show(TEXT.BLOCKED,[['重新整理',()=>location.reload()]],code(e));}
+ if(r.status!=='READY'){if(b)b.disabled=false;return show('現在不能新增（資料狀態：'+r.status+'），請稍後再試。');}
+ const pending=E.pendingSourceCreates(r.state.orders);if(!pending.length){createButton(0);return brief('沒有待新增的舊訂單。');}
+ const d=document.createElement('dialog');d.id='fx-create-dialog';
+ const h=document.createElement('h2');h.textContent='新增舊訂單';
+ const p=document.createElement('p');p.textContent='目前有 '+pending.length+' 筆舊的 Gmail 訂單來源待新增。請選擇你的私人新增清單（JSON 檔）。檔案只在這個頁面讀取，不會上傳。';
+ const file=document.createElement('input');file.type='file';file.accept='.json,application/json';
+ const list=document.createElement('ul'),sum=document.createElement('div');sum.className='fx-create-sum';
+ const msg=document.createElement('p');msg.className='fx-link-msg';
+ const go=document.createElement('button'),no=document.createElement('button');no.type=go.type='button';no.textContent='取消';go.textContent='新增';go.disabled=true;
+ const close=()=>{d.close();d.remove();const x=$('fx-create');if(x)x.disabled=false;};no.onclick=close;
+ let creates=null;
+ file.onchange=async()=>{creates=null;go.disabled=true;list.replaceChildren();sum.replaceChildren();msg.textContent='讀取中…';
+  let doc;try{doc=JSON.parse(await file.files[0].text());}catch{msg.textContent='不是有效的 JSON 檔。';return;}
+  if(doc?.schema!=='fanaxy-source-create-list/1'||!Array.isArray(doc.creates)){msg.textContent='檔案格式不對（需要 fanaxy-source-create-list/1）。';return;}
+  const keys=new Set(pending.map(x=>x.key)),use=doc.creates.filter(c=>keys.has(c?.key)),skip=doc.creates.length-use.length;
+  if(!use.length){msg.textContent='清單裡沒有目前待新增的來源（可能已經新增過了），沒有寫入。';return;}
+  for(const c of use){const li=document.createElement('li'),t=c.items.reduce((a,i)=>a+i.price*i.qty,0)-c.discount;
+   li.textContent=c.fields.store+'｜'+c.fields.shop+'｜'+c.fields.date+'｜'+c.items.map(i=>i.name+' '+Number(i.price).toLocaleString('zh-TW')+'×'+i.qty).join('、')+(c.discount?'｜折扣 '+c.discount:'')+'｜合計 '+money(t,c.fields.currency)+'｜'+(STATUS[c.fields.status]??c.fields.status)+(c.fields.place?'｜'+c.fields.place:'')+'｜'+allocText(c.allocation)+(c.concertLinks?'｜連到演唱會 #'+c.concertLinks.map(l=>l.concertId+(l.mode==='reclass_shipping'?'（寄送費改算周邊）':l.mode==='already_counted'?'（已計入）':'')).join('、#'):'');list.append(li);}
+  let next;try{next=await E.prepareCombined(r.state,{kind:'source-create',creates:use});}catch(e){msg.textContent='沒有通過檢查，沒有寫入。代碼：'+code(e);return;}
+  try{const diff=spendDiff((await E.project(r.state,VARIANT)).expenses,(await E.project(next.nextState,VARIANT)).expenses);const hh=document.createElement('strong');hh.textContent='花費變化（預覽）';const ul=document.createElement('ul');for(const t of diff.length?diff:['花費不變']){const li=document.createElement('li');li.textContent=t;ul.append(li);}sum.append(hh,ul);}catch{}
+  msg.textContent=(skip?'清單中有 '+skip+' 筆已不是待新增，會略過。':'')+(pending.length>use.length?'清單沒有包含的 '+(pending.length-use.length)+' 筆仍保留待新增。':'');
+  creates=use;go.textContent='新增 '+use.length+' 筆';go.disabled=false;};
+ go.onclick=async()=>{if(!creates)return;go.disabled=no.disabled=file.disabled=true;msg.textContent='檢查中…';
+  let plan;try{plan=await rt.prepare({kind:'source-create',creates},r.head);}catch(e){msg.textContent='沒有通過檢查，沒有寫入。代碼：'+code(e);no.disabled=false;return;}
+  if(plan.status!=='REVIEW_REQUIRED'){msg.textContent='沒有需要寫入的變更（'+plan.status+'）。';no.disabled=false;return;}
+  if(!confirm('確定新增 '+creates.length+' 筆舊訂單到 APP 嗎？\n\n會在 OneDrive 新增一筆紀錄。花費會依上面的預覽改變。')){await rt.cancel(plan.planId).catch(()=>{});msg.textContent='已取消，沒有寫入。';no.disabled=file.disabled=false;go.disabled=false;return;}
+  msg.textContent='寫入中…';let w;try{w=await tracked(state.runtime).confirm(plan.planId,true);}catch(e){msg.textContent='寫入結果不確定，請重新整理後確認。代碼：'+code(e);no.disabled=false;return;}
+  if(w?.status!=='VERIFIED'){msg.textContent='寫入沒有完成（'+(w?.status??'UNKNOWN')+'），請重新整理後確認。';no.disabled=false;return;}
+  if(T)T.lastCreate={count:creates.length,head:w.head};close();mount();linkOffer(w);createOffer(w);brief('已新增 '+creates.length+' 筆舊訂單。');};
+ const act=document.createElement('div');act.className='fx-link-actions';act.append(no,go);d.append(h,p,file,list,sum,msg,act);document.body.append(d);d.showModal();}
 // ---- Start ----
 (async()=>{
  if(T?.ready)await T.ready; // local tests: fixture is built inside this page first
