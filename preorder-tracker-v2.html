@@ -9153,17 +9153,38 @@ function entryCache(storage, binding, store = null) {
     // localStorage copy below stays as the fallback (tests, hosts without a store).
     if (store && typeof store.get === 'function' && typeof store.put === 'function')
         return { key: (folder, m) => pre + folder + '|' + m.name + '|' + m.eTag + '|' + m.size,
-            get: async (k) => { try {
-                const v = await store.get(k);
-                if (typeof v === 'string')
-                    return v;
-            }
-            catch { } try {
-                return storage.getItem(k);
-            }
-            catch {
+            // v2.3.80: a record found only in the localStorage copy is also copied into the store (records cached
+            // before v2.3.79 were never moved, so the store stayed empty), and the host is told where each came from.
+            get: async (k) => {
+                const note = s => { try {
+                    store.note?.(s);
+                }
+                catch { } }, put = raw => { try {
+                    if (typeof raw === 'string' && raw.length <= 2 * 1024 * 1024)
+                        Promise.resolve(store.put(k, raw)).catch(() => { });
+                }
+                catch { } };
+                try {
+                    const v = await store.get(k);
+                    if (typeof v === 'string') {
+                        note('store');
+                        return v;
+                    }
+                }
+                catch { }
+                let l = null;
+                try {
+                    l = storage.getItem(k);
+                }
+                catch { }
+                if (typeof l === 'string') {
+                    note('local');
+                    put(l);
+                    return l;
+                }
+                note('miss');
                 return null;
-            } },
+            },
             put(k, raw) { try {
                 if (typeof raw === 'string' && raw.length <= 2 * 1024 * 1024)
                     return Promise.resolve(store.put(k, raw)).catch(() => { });
@@ -12833,7 +12854,9 @@ async function liveGraph({ identity, trust, approvedBinding, tokenProvider, stor
     async function bytes(m, parent, max) { const before = meta(await get(item(m.id)), parent, m.name, max); need(same(before, m), 'READ_CHANGED'); const url = (0, Fanaxy_GraphDirectTransport_v2_3_8_mjs_1.downloadURL)(before['@microsoft.graph.downloadUrl']); await pinned(); const r = await fetcher(url, { ...opts, method: 'GET', signal: AbortSignal.timeout(30000) }); need(r.ok, 'DOWNLOAD_HTTP_' + r.status); const b = await bounded(r, max, before.size); const after = meta(await get(item(m.id)), parent, m.name, max); need(same(before, after), 'READ_CHANGED'); return b; }
     async function getBlob(ref) { const n = (0, codec_mjs_1.nameOf)(ref), r = await req(media + ':/' + n); if (r.status === 404)
         return null; need(r.ok, 'BLOB_HTTP_' + r.status); const m = meta(await json(r), I.mediaFolderId, n, 75000), b = await bytes(m, I.mediaFolderId, 75000); (0, codec_mjs_1.verifyBlob)(ref, b); return b; }
-    async function collect(anchor, allowEmpty = false) { await check(); const before = await inventory(), entries = [], cache = new Map(); const keys = before.map(m => entryCache ? entryCache.key(DF, m) : null), hits = await Promise.all(keys.map(async (k) => { if (!k)
+    async function collect(anchor, allowEmpty = false) { const [ck0, inv0] = await Promise.allSettled([check(), inventory()]); if (ck0.status === 'rejected')
+        throw ck0.reason; if (inv0.status === 'rejected')
+        throw inv0.reason; const before = inv0.value, entries = [], cache = new Map(); const keys = before.map(m => entryCache ? entryCache.key(DF, m) : null), hits = await Promise.all(keys.map(async (k) => { if (!k)
         return null; try {
         return await entryCache.get(k);
     }
@@ -12856,10 +12879,14 @@ async function liveGraph({ identity, trust, approvedBinding, tokenProvider, stor
                 need(b, 'BLOB_MISSING');
                 cache.set(ref.sha256, { ref, b });
             } const x = cache.get(ref.sha256); need(eq(x.ref, ref), 'BLOB_REF_CHANGED'); return x.b; }) });
-    } for (const { ref, b } of cache.values()) {
+    } const fetched = cache.size > 0 || raws.some(x => x !== undefined); for (const { ref, b } of cache.values()) {
         const again = await getBlob(ref);
         need(again && b.equals(again), 'BLOB_CHANGED');
-    } await check(); const after = await inventory(); need(before.length === after.length && before.every((v, i) => same(v, after[i])), 'INVENTORY_CHANGED'); await pinned(); if (!entries.length && allowEmpty)
+    } if (fetched) {
+        await check();
+        const after = await inventory();
+        need(before.length === after.length && before.every((v, i) => same(v, after[i])), 'INVENTORY_CHANGED');
+    } await pinned(); if (!entries.length && allowEmpty)
         return { entries, head: null }; const plain = entries.map(e => ({ name: e.name, raw: e.raw })); const h = await (0, history_mjs_1.readHistory)({ ...t, trusted: anchor, entries: plain }); if (entryCache)
         for (const e of entries)
             if (e.cacheKey) {
@@ -13393,7 +13420,7 @@ const ids = ['accountId', 'driveId', 'rootId'];
 const nonempty = x => typeof x === 'string' && x.length > 0;
 const sameAccount = (a, b) => !!a && !!b && fields.every(k => nonempty(a[k]) && a[k] === b[k]);
 const interactionCodes = new Set(['interaction_required', 'login_required', 'consent_required', 'no_tokens_found', 'refresh_token_expired', 'token_refresh_required']);
-function createAuthSession({ msal, approvedAccount, approvedDrive, fetcher = fetch, clock = Date.now, onStatus }) {
+function createAuthSession({ msal, approvedAccount, approvedDrive, fetcher = fetch, clock = Date.now, onStatus, identityMemo = null }) {
     if (!msal || !['getAllAccounts', 'acquireTokenSilent', 'acquireTokenRedirect'].every(k => typeof msal[k] === 'function'))
         fail('MSAL_REQUIRED');
     if (!approvedAccount || !fields.every(k => nonempty(approvedAccount[k])) || !approvedDrive || !ids.every(k => nonempty(approvedDrive[k])))
@@ -13449,6 +13476,20 @@ function createAuthSession({ msal, approvedAccount, approvedDrive, fetcher = fet
         if (a?.id !== drive.accountId || d?.id !== drive.driveId || d?.driveType !== 'personal' || r?.id !== drive.rootId || !r?.folder)
             fail('DRIVE_IDENTITY_MISMATCH');
     }
+    // v2.3.80: identity check remembered per token (hash only) when the host supplies a memo.
+    async function memoKey(token) { try {
+        if (!identityMemo || typeof identityMemo.ok !== 'function' || typeof identityMemo.put !== 'function' || !globalThis.crypto?.subtle)
+            return null;
+        const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(['fanaxy-auth-identity-memo/1', account.homeAccountId, drive.accountId, drive.driveId, drive.rootId, token].join('|')));
+        return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    catch {
+        return null;
+    } }
+    const memoCall = (f, ...a) => { try {
+        Promise.resolve(identityMemo?.[f]?.(...a)).catch(() => { });
+    }
+    catch { } };
     // The operation receives a fixed-token provider. The caller retains existing journal/lock/transport checks.
     // Explicit operations only. Never call the operation a second time, even if an HTTP response was lost.
     async function withLease(operation, { minimumValidityMs = 300000 } = {}) {
@@ -13469,7 +13510,21 @@ function createAuthSession({ msal, approvedAccount, approvedDrive, fetcher = fet
             function check() { if (!active || invalid)
                 fail('LEASE_INVALID'); cached(); const n = time(); if (n < started || n >= expires - 30000)
                 fail('LEASE_EXPIRED'); }
-            await verifyIdentity(token, check);
+            const mk = await memoKey(token);
+            let memoHit = false;
+            if (mk) {
+                try {
+                    memoHit = (await identityMemo.ok(mk)) === true;
+                }
+                catch {
+                    memoHit = false;
+                }
+            }
+            if (!memoHit) {
+                await verifyIdentity(token, check);
+                if (mk)
+                    memoCall('put', mk, Math.min(expires - 60000, time() + 3600000));
+            }
             check();
             if (expires - time() < minimumValidityMs)
                 fail('INSUFFICIENT_TOKEN_VALIDITY');
@@ -13482,7 +13537,20 @@ function createAuthSession({ msal, approvedAccount, approvedDrive, fetcher = fet
                     forceNext = true;
                     emit('REAUTH_REQUIRED');
                 } }, expiresAt: expires });
-            const result = await operation(lease);
+            let result;
+            try {
+                result = await operation(lease);
+            }
+            catch (e) {
+                if (memoHit) {
+                    memoCall('drop', mk);
+                    if (/HTTP_401$/.test(String(e?.message || ''))) {
+                        forceNext = true;
+                        fail('REAUTH_REQUIRED');
+                    }
+                }
+                throw e;
+            }
             if (invalid)
                 fail('REAUTH_REQUIRED');
             check();
@@ -13793,19 +13861,20 @@ function photoRefs(state) {
     }
     return refs;
 }
-// v2.3.77: optional device cache for thumbnails (`cache`: {get(key)->Promise<entry|null>, put(key,entry)}).
+// v2.3.77: optional device cache for thumbnails (v2.3.80: and originals up to 8 MB) (`cache`: {get(key)->Promise<entry|null>, put(key,entry)}).
 // Only references in the last verified state are ever served (checked before the cache). A cached
 // thumbnail younger than `cacheMaxAge` is shown without any request; an older one is revalidated with
 // the item's metadata (same checks as before) and re-downloaded only when OneDrive's cTag/eTag changed.
-const CACHE_MAX_BYTES = 2 * 1024 * 1024;
+// v2.3.80: originals up to 8 MB are kept too (the cover photo was downloaded again on every open).
+const CACHE_MAX_BYTES = 2 * 1024 * 1024, FULL_CACHE_MAX_BYTES = 8 * 1024 * 1024, limitOf = k => String(k).startsWith('full|') ? FULL_CACHE_MAX_BYTES : CACHE_MAX_BYTES;
 function createPhotoService({ approvedDrive, mediaFolder = null, tokenSource, fetcher = fetch, concurrency = 4, uuid = () => crypto.randomUUID(), cache = null, cacheMaxAge = 7 * 86400000, clock = () => Date.now() }) {
     const I = Object.freeze({ ...approvedDrive });
     need(['accountId', 'driveId', 'rootId'].every(k => typeof I[k] === 'string' && I[k].length) && typeof tokenSource === 'function', 'DRIVE_APPROVAL_REQUIRED');
     // done: in-flight requests only (the UI frame keeps its own blob URLs).
     let refs = new Set(), verified = null, checking = null, active = 0;
-    const counts = { cached: 0, revalidated: 0, downloaded: 0 };
-    const cacheable = v => v && v.bytes instanceof Uint8Array && v.bytes.length > 0 && v.bytes.length <= CACHE_MAX_BYTES && IMAGE.has(v.mimeType) && typeof v.tag === 'string' && v.tag.length > 0 && v.tag.length <= 512 && Number.isFinite(v.at);
-    const remember = (k, v) => { if (cache && cacheable(v)) {
+    const counts = { cached: 0, revalidated: 0, downloaded: 0, fullCached: 0, fullDownloaded: 0 };
+    const cacheable = (v, max = CACHE_MAX_BYTES) => v && v.bytes instanceof Uint8Array && v.bytes.length > 0 && v.bytes.length <= max && IMAGE.has(v.mimeType) && typeof v.tag === 'string' && v.tag.length > 0 && v.tag.length <= 512 && Number.isFinite(v.at);
+    const remember = (k, v) => { if (cache && cacheable(v, limitOf(k))) {
         try {
             Promise.resolve(cache.put(k, { bytes: v.bytes.slice(), mimeType: v.mimeType, tag: v.tag, at: v.at })).catch(() => { });
         }
@@ -13897,6 +13966,10 @@ function createPhotoService({ approvedDrive, mediaFolder = null, tokenSource, fe
         const bytes = await body(x, MAX_FULL);
         need(bytes.length === m.size, 'IMAGE_SIZE');
         counts.downloaded++;
+        if (size === 'full')
+            counts.fullDownloaded++;
+        if (tag)
+            remember(k, { bytes, mimeType: m.file.mimeType, tag, at: clock() });
         return { bytes, mimeType: m.file.mimeType };
     }
     // v2.3.67: a new photo is uploaded once, as its own file in the approved media folder (never
@@ -13936,7 +14009,7 @@ function createPhotoService({ approvedDrive, mediaFolder = null, tokenSource, fe
     async function cached(k) { if (!cache)
         return null; try {
         const v = await cache.get(k);
-        return cacheable(v) ? v : null;
+        return cacheable(v, limitOf(k)) ? v : null;
     }
     catch {
         return null;
@@ -13954,8 +14027,10 @@ function createPhotoService({ approvedDrive, mediaFolder = null, tokenSource, fe
                 return Promise.reject(Error('UNAPPROVED_REFERENCE'));
             const k = size + '|' + ref;
             if (!done.has(k)) {
-                const p = (async () => { const hit = size === 'thumb' ? await cached(k) : null; if (hit && clock() - hit.at >= 0 && clock() - hit.at < cacheMaxAge) {
+                const p = (async () => { const hit = await cached(k); if (hit && clock() - hit.at >= 0 && clock() - hit.at < cacheMaxAge) {
                     counts.cached++;
+                    if (size === 'full')
+                        counts.fullCached++;
                     return { bytes: hit.bytes, mimeType: hit.mimeType };
                 } return new Promise((ok, no) => { queue.push({ ref, size, hit, ok, no }); pump(); }); })();
                 done.set(k, p);
@@ -14141,16 +14216,20 @@ window.FANAXY_RELEASE_CONFIG={
  google:{clientId:'572542517903-838346ubpiappoibgm0o5632mr74qplq.apps.googleusercontent.com',emailSha256:'52f55def066a34e70692fd1aff6db13f92a6ded949661c53602761290d716ccf',book:'1wg8vLcBEscfiEC6Cz7CElodBLsHEpFD78Cdzec0czC0',title:'Fanaxy｜受控資料移轉 v2.2.5 測試副本',archiveSheetId:1290947824}
 };
 
-</script><script>// Fanaxy v2.3.79 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
+</script><script>// Fanaxy v2.3.80 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
 // Microsoft: MSAL 4.x redirect login, token cache in localStorage, engine auth session
 // (approved account + drive only). Data: shared browser runtime (OneDrive version chain).
 // Google: optional click-to-connect, open-time source import (read-only, no Gmail scope).
 // No business data or tokens are written to the page; the UI frame has no network access.
 // v2.3.77 faster open: (A) optional timing panel (?timing=1), (B) only records added since the last
 // check are replayed (full replay at least daily), (C) photo thumbnails kept on the device.
-// v2.3.79: OneDrive record files kept in IndexedDB (the localStorage copy was missed on the phone, so
-// every open downloaded them again), downloaded up to 4 at a time; cover colour read from the thumbnail;
+// v2.3.79: OneDrive record files kept in IndexedDB (larger than the localStorage copy, which in fact
+// was still being used: see v2.3.80), downloaded up to 4 at a time; cover colour read from the thumbnail;
 // the timing panel also lists record cache use and the slowest requests.
+// v2.3.80: records already on the device are moved into IndexedDB and counted by where they came from;
+// the timing panel shows why a device store failed; the Microsoft identity check is remembered per
+// sign-in token (hash only, at most 1 h); the engine checks and lists at the same time and skips the
+// second folder list when nothing was downloaded; cover photos (originals up to 8 MB) are kept too.
 (function(){
 'use strict';
 const E=window.FanaxyBrowserEngine,VARIANT='v2';let C=null;
@@ -14160,7 +14239,9 @@ const $=id=>document.getElementById(id);
 // ---- v2.3.77 (A) timing ----
 // ?timing=1 turns the panel on for this device, ?timing=0 off (kept in localStorage because the
 // Microsoft sign-in redirect drops the address query). Times are ms since the page started loading.
-const TIMING_KEY='fanaxy.timing.v2377',tm={on:false,marks:[],net:{graph:0,other:0},req:[],entries:{cached:0,downloaded:0}};
+const TIMING_KEY='fanaxy.timing.v2377',tm={on:false,marks:[],net:{graph:0,other:0},req:[],entries:{store:0,local:0,miss:0},err:{}};
+// v2.3.80: the first failure of each device store is kept (error name and message only) for the panel.
+function storeErr(where,e){try{if(!tm.err[where])tm.err[where]=String(e?.name||'Error')+(e?.message?': '+String(e.message).slice(0,80):'');if(tm.on)drawTiming();}catch{}}
 try{const q=new URLSearchParams(location.search).get('timing');if(q==='1')localStorage.setItem(TIMING_KEY,'1');if(q==='0')localStorage.removeItem(TIMING_KEY);tm.on=localStorage.getItem(TIMING_KEY)==='1';}catch{}
 function mark(name,extra=''){try{tm.marks.push([name,Math.round(performance.now()),String(extra)]);if(T)T.marks=tm.marks;if(tm.on)drawTiming();}catch{}}
 // v2.3.79: each request is listed by kind only (no ids or addresses) with when it started and how long it took.
@@ -14172,8 +14253,9 @@ function drawTiming(){let b=$('fx-timing');if(!document.body)return;if(!b){b=doc
   btn('複製',()=>navigator.clipboard?.writeText($('fx-timing-text').textContent).catch(()=>{}));btn('完整重新驗證',()=>{location.href=location.pathname+'?verify=full';});btn('關閉計時',()=>{try{localStorage.removeItem(TIMING_KEY);}catch{}b.remove();tm.on=false;});
   b.append(t,row);document.body.append(b);}
  const lines=tm.marks.map(([n,ms,x])=>String(ms).padStart(6)+' ms  '+n+(x?'  '+x:''));const ph=state.photos?.stats?.();
- lines.push('網路：Graph '+tm.net.graph+' 次，其他下載 '+tm.net.other+' 次'+(ph?'；照片：手機取用 '+ph.cached+'，確認沒變 '+ph.revalidated+'，下載 '+ph.downloaded:''));
- lines.push('OneDrive 紀錄檔：手機取用 '+tm.entries.cached+'，下載 '+tm.entries.downloaded);
+ lines.push('網路：Graph '+tm.net.graph+' 次，其他下載 '+tm.net.other+' 次'+(ph?'；照片：這台裝置取用 '+ph.cached+'（原圖 '+(ph.fullCached??0)+'），確認沒變 '+ph.revalidated+'，下載 '+ph.downloaded+'（原圖 '+(ph.fullDownloaded??0)+'）':''));
+ const en=tm.entries;lines.push('OneDrive 紀錄檔：這台裝置取用 '+(en.store+en.local)+'（IndexedDB '+en.store+'，localStorage '+en.local+'），要下載 '+en.miss);
+ const errs=Object.entries(tm.err);if(errs.length)lines.push('存檔問題：'+errs.map(([w,m])=>w+' '+m).join('；'));
  const slow=[...tm.req].sort((a,b)=>b[2]-a[2]).slice(0,6);if(slow.length)lines.push('最慢的請求：'+slow.map(([k,st,d])=>k+' '+d+' ms（第 '+st+' ms 起）').join('，'));
  $('fx-timing-text').textContent=lines.join('\n');}
 const TEXT={
@@ -14206,7 +14288,7 @@ async function startMsal(){
  if(location.hash&&/(?:code|error|state)=/.test(location.hash))history.replaceState(null,'',location.pathname);return M;}
 const same=a=>!!a&&['homeAccountId','localAccountId','tenantId','environment'].every(k=>a[k]===C.approvedAccount[k]);
 function login(){show(TEXT.SIGNING_IN);return state.msal.loginRedirect({scopes:SCOPES,prompt:'select_account'});}
-async function logout(){await snapClear();await photoClear();await entryClear();const a=state.msal.getAllAccounts()[0];return state.msal.logoutRedirect({account:a,postLogoutRedirectUri:location.origin+location.pathname});}
+async function logout(){await snapClear();await photoClear();await entryClear();authMemoClear();const a=state.msal.getAllAccounts()[0];return state.msal.logoutRedirect({account:a,postLogoutRedirectUri:location.origin+location.pathname});}
 // ---- Data ----
 function openRuntime(){const o={identity:C.identity,trust:C.trust,approvedBinding:C.approvedBinding,withGraphLease:fn=>state.auth.withLease(fn),enableWrites:true,entryStore};return T?.runtimeExtras?E.createBrowserRuntime({...o,...T.runtimeExtras}):E.openBrowserRuntime({...o,...netFetcher()});}
 // Every verified read/save refreshes the set of photos the frame may ask for.
@@ -14231,7 +14313,7 @@ async function ckptGet(){try{const db=await idb();return await new Promise(ok=>{
 async function ckptSave(){if(ckptBusy||!ckptFullAt||!E.exportVerifiedCheckpoint)return;ckptBusy=true;try{const cp=E.exportVerifiedCheckpoint();if(!cp||cp.trustKey+'|'+cp.raws.length===ckptLen)return;const v={at:Date.now(),fullAt:ckptFullAt,cp},db=await idb();await new Promise(ok=>{const x=db.transaction('s','readwrite');x.objectStore('s').put(v,ckptKey());x.oncomplete=x.onerror=x.onabort=()=>ok();});ckptLen=cp.trustKey+'|'+cp.raws.length;}catch{}finally{ckptBusy=false;}}
 async function ckptRestore(){let full=false;try{full=new URLSearchParams(location.search).get('verify')==='full';}catch{}
  if(full||!E.restoreVerifiedCheckpoint)return {used:false,why:full?'要求完整驗證':'無'};const g=await ckptGet();
- if(!g||!g.cp||!Number.isFinite(g.fullAt))return {used:false,why:'手機上沒有存的紀錄'};const age=Date.now()-g.fullAt;
+ if(!g||!g.cp||!Number.isFinite(g.fullAt))return {used:false,why:'這台裝置上沒有存的紀錄'};const age=Date.now()-g.fullAt;
  if(!(age>=0&&age<DAY))return {used:false,why:'上次完整驗證已超過一天'};
  const ok=await E.restoreVerifiedCheckpoint(g.cp);return ok?{used:true,fullAt:g.fullAt,records:g.cp.raws.length}:{used:false,why:'存的紀錄沒通過檢查'};}
 // ---- v2.3.77 (C) photo thumbnails kept on this device ----
@@ -14240,8 +14322,8 @@ async function ckptRestore(){let full=false;try{full=new URLSearchParams(locatio
 const PHOTO_DB='fanaxy-photos-v2377',PHOTO_MAX=50*1024*1024;let photoPuts=0;
 function pdb(){return new Promise((ok,no)=>{const q=indexedDB.open(PHOTO_DB,1);q.onupgradeneeded=()=>q.result.createObjectStore('p');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});}
 const photoKey=k=>C.approvedBinding+'|'+C.approvedAccount.homeAccountId+'|'+k;
-const photoCache={async get(k){try{const db=await pdb();return await new Promise(ok=>{const q=db.transaction('p').objectStore('p').get(photoKey(k));q.onsuccess=()=>ok(q.result??null);q.onerror=()=>ok(null);});}catch{return null;}},
- async put(k,v){try{const db=await pdb();await new Promise(ok=>{const x=db.transaction('p','readwrite');x.objectStore('p').put(v,photoKey(k));x.oncomplete=x.onerror=x.onabort=()=>ok();});if(++photoPuts%20===1)photoTrim();}catch{}}};
+const photoCache={async get(k){try{const db=await pdb();return await new Promise(ok=>{const q=db.transaction('p').objectStore('p').get(photoKey(k));q.onsuccess=()=>ok(q.result??null);q.onerror=()=>{storeErr('照片讀取',q.error);ok(null);};});}catch(e){storeErr('照片開啟',e);return null;}},
+ async put(k,v){try{const db=await pdb();await new Promise(ok=>{const x=db.transaction('p','readwrite');x.objectStore('p').put(v,photoKey(k));x.oncomplete=()=>ok();x.onerror=x.onabort=()=>{storeErr('照片寫入',x.error);ok();};});if(++photoPuts%20===1)photoTrim();}catch(e){storeErr('照片寫入',e);}}};
 async function photoTrim(){try{const db=await pdb(),all=await new Promise(ok=>{const out=[],q=db.transaction('p').objectStore('p').openCursor();q.onsuccess=()=>{const c=q.result;if(!c)return ok(out);out.push([c.key,c.value?.at??0,c.value?.bytes?.length??0]);c.continue();};q.onerror=()=>ok(out);});
  let total=all.reduce((a,x)=>a+x[2],0);if(total<=PHOTO_MAX)return;all.sort((a,b)=>a[1]-b[1]);const drop=[];for(const x of all){if(total<=PHOTO_MAX*0.8)break;drop.push(x[0]);total-=x[2];}
  await new Promise(ok=>{const x=db.transaction('p','readwrite'),st=x.objectStore('p');for(const k of drop)st.delete(k);x.oncomplete=x.onerror=x.onabort=()=>ok();});}catch{}}
@@ -14252,8 +14334,20 @@ async function photoClear(){try{const db=await pdb();await new Promise(ok=>{cons
 // per record), at most 30 MB (oldest dropped first), cleared on sign-out.
 const ENTRY_DB='fanaxy-entries-v2379',ENTRY_MAX=30*1024*1024;let entryPuts=0;
 function edb(){return new Promise((ok,no)=>{const q=indexedDB.open(ENTRY_DB,1);q.onupgradeneeded=()=>q.result.createObjectStore('e');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});}
-const entryStore={async get(k){let v=null;try{const db=await edb();v=await new Promise(ok=>{const q=db.transaction('e').objectStore('e').get(k);q.onsuccess=()=>ok(q.result??null);q.onerror=()=>ok(null);});}catch{}const raw=typeof v?.raw==='string'?v.raw:null;if(raw)tm.entries.cached++;else tm.entries.downloaded++;return raw;},
- async put(k,raw){try{const db=await edb();await new Promise(ok=>{const x=db.transaction('e','readwrite');x.objectStore('e').put({raw,at:Date.now(),n:raw.length},k);x.oncomplete=x.onerror=x.onabort=()=>ok();});if(++entryPuts%10===1)entryTrim();}catch{}}};
+const entryStore={async get(k){let v=null;try{const db=await edb();v=await new Promise(ok=>{const q=db.transaction('e').objectStore('e').get(k);q.onsuccess=()=>ok(q.result??null);q.onerror=()=>{storeErr('紀錄讀取',q.error);ok(null);};});}catch(e){storeErr('紀錄開啟',e);}return typeof v?.raw==='string'?v.raw:null;},
+ // v2.3.80: the engine reports where each record came from: store (IndexedDB), local (localStorage), miss.
+ note(s){if(s in tm.entries){tm.entries[s]++;if(tm.on)drawTiming();}},
+ async put(k,raw){try{const db=await edb();await new Promise(ok=>{const x=db.transaction('e','readwrite');x.objectStore('e').put({raw,at:Date.now(),n:raw.length},k);x.oncomplete=()=>ok();x.onerror=x.onabort=()=>{storeErr('紀錄寫入',x.error);ok();};});if(++entryPuts%10===1)entryTrim();}catch(e){storeErr('紀錄寫入',e);}}};
+// ---- v2.3.80 Microsoft identity check remembered per sign-in token ----
+// Only a SHA-256 of the token with the approved account/drive (made by the engine) and an expiry are kept,
+// never the token. At most 1 h and never past the token's own expiry; cleared on sign-out.
+const AUTH_MEMO_KEY='fanaxy.authmemo.v2380';
+function authMemoRead(){try{const o=JSON.parse(localStorage.getItem(AUTH_MEMO_KEY)||'{}');return o&&typeof o==='object'&&!Array.isArray(o)?o:{};}catch{return {};}}
+function authMemoWrite(o){try{const now=Date.now(),keep=Object.entries(o).filter(([k,v])=>/^[a-f0-9]{64}$/.test(k)&&Number.isFinite(v)&&v>now).sort((a,b)=>b[1]-a[1]).slice(0,4);localStorage.setItem(AUTH_MEMO_KEY,JSON.stringify(Object.fromEntries(keep)));}catch(e){storeErr('帳號檢查記錄',e);}}
+function authMemoClear(){try{localStorage.removeItem(AUTH_MEMO_KEY);}catch{}}
+const authMemo={ok(k){const u=authMemoRead()[k];const hit=Number.isFinite(u)&&u>Date.now()&&u<=Date.now()+3600000;if(hit)mark('Microsoft 帳號檢查沿用（同一個登入憑證）');return hit;},
+ put(k,until){const o=authMemoRead();o[k]=Math.min(until,Date.now()+3600000);authMemoWrite(o);},
+ drop(k){const o=authMemoRead();delete o[k];authMemoWrite(o);}};
 async function entryTrim(){try{const db=await edb(),all=await new Promise(ok=>{const out=[],q=db.transaction('e').objectStore('e').openCursor();q.onsuccess=()=>{const c=q.result;if(!c)return ok(out);out.push([c.key,c.value?.at??0,c.value?.n??0]);c.continue();};q.onerror=()=>ok(out);});
  let total=all.reduce((a,x)=>a+x[2],0);if(total<=ENTRY_MAX)return;all.sort((a,b)=>a[1]-b[1]);const drop=[];for(const x of all){if(total<=ENTRY_MAX*0.8)break;drop.push(x[0]);total-=x[2];}
  await new Promise(ok=>{const x=db.transaction('e','readwrite');for(const k of drop)x.objectStore('e').delete(k);x.oncomplete=x.onerror=x.onabort=()=>ok();});}catch{}}
@@ -14279,8 +14373,8 @@ function startPhotos(){state.photos=E.createPhotoService({approvedDrive:C.approv
 function mount(){const tpl=$('fx-ui-template'),old=document.querySelector('iframe');if(old)old.remove();state.rpc=E.connectExistingUI(tracked(gated(state.runtime)),VARIANT);window.fxSyntheticMutation=q=>state.rpc(q);const f=tpl.content.firstElementChild.cloneNode(true);document.body.append(f);state.mounted=true;}
 async function open(){
  const warm=verified?null:await snapGet();
- if(warm?.result?.status==='READY'&&warm.result.head&&warm.result.state&&warm.result.projection){state.warm=warm.result;mount();show(TEXT.CHECKING);mark('先顯示手機上的畫面');}else show(TEXT.OPENING);let r;
- const ck=verified?{used:false,why:'已驗證'}:await ckptRestore();mark(ck.used?'用手機上已驗證的 '+ck.records+' 筆':'這次完整驗證',ck.used?'':ck.why);
+ if(warm?.result?.status==='READY'&&warm.result.head&&warm.result.state&&warm.result.projection){state.warm=warm.result;mount();show(TEXT.CHECKING);mark('先顯示這台裝置上的畫面');}else show(TEXT.OPENING);let r;
+ const ck=verified?{used:false,why:'已驗證'}:await ckptRestore();mark(ck.used?'用這台裝置上已驗證的 '+ck.records+' 筆':'這次完整驗證',ck.used?'':ck.why);
  try{r=await state.runtime.read(VARIANT);}catch(e){unmount();const c=code(e);if(c==='ATTACH_REQUIRED')return show(TEXT.ATTACH,[['連接資料',attach]]);if(c==='REAUTH_REQUIRED'||c==='INSUFFICIENT_TOKEN_VALIDITY')return show(TEXT.REAUTH,[['重新登入',()=>state.auth.reconnect()]]);return show(TEXT.BLOCKED,[['重新整理',()=>location.reload()]],c);}
  if(r.status==='BUSY'){unmount();return show('另一個 Fanaxy 分頁正在儲存，請稍候再按重新整理。',[['重新整理',()=>location.reload()]]);}
  if(!['READY','PENDING','ATTACHMENTS_PENDING'].includes(r.status)){unmount();return show(TEXT.BLOCKED,[['重新整理',()=>location.reload()]],r.status);}
@@ -14404,7 +14498,7 @@ async function createDialog(){const b=$('fx-create');if(b)b.disabled=true;const 
  try{state.msal=await startMsal();mark('Microsoft 登入元件就緒');}catch(e){return show(TEXT.SIGNED_OUT,[['登入 Microsoft',login]],code(e));}
  const accounts=state.msal.getAllAccounts();if(!accounts.length)return show(TEXT.SIGNED_OUT,[['登入 Microsoft',login]]);
  if(!accounts.some(same))return show(TEXT.WRONG_ACCOUNT,[['登出',logout]]);
- state.auth=E.createAuthSession({msal:state.msal,approvedAccount:C.approvedAccount,approvedDrive:C.approvedDrive,...netFetcher(),onStatus:s=>{if(s.status==='REAUTH_REQUIRED')show(TEXT.REAUTH,[['重新登入',()=>state.auth.reconnect()]]);}});
+ state.auth=E.createAuthSession({msal:state.msal,approvedAccount:C.approvedAccount,approvedDrive:C.approvedDrive,identityMemo:authMemo,...netFetcher(),onStatus:s=>{if(s.status==='REAUTH_REQUIRED')show(TEXT.REAUTH,[['重新登入',()=>state.auth.reconnect()]]);}});
  try{state.runtime=await openRuntime();}catch(e){return show(TEXT.BLOCKED,[],code(e));}
  startPhotos();mark('開始讀取 OneDrive');
  await open();
