@@ -9059,6 +9059,10 @@ const fxPreviewPayload={&quot;variant&quot;:&quot;v2&quot;,&quot;records&quot;:[
 })();
 &lt;/script&gt;&lt;script&gt;// v2.3.83: concert list ticket stub (ADMIT ONE) fixes, inside the sandboxed UI frame. No data writes.
 // v2.3.84: 3. practice tear on a locked stub (see below).
+// v2.3.85: 4. the thin outline and shadow around the ticket come from a filter on the ticket's outer box.
+//    iPhone Safari does not redraw that filter while the stub moves, so the old outline and shadow of the
+//    whole ticket stayed where the stub had been. While a stub is dragged or flies off, the filter is now
+//    nudged every frame (a see-through extra shadow switched on and off), and put back when it ends.
 // 1. Only a ticket the engine lets you tear is draggable: show day passed, ticket bought (已取票/待取票),
 //    not marked 已入場, not an online type. Before, every past show was draggable, so dragging a 未購票
 //    show ended in &quot;未儲存：TEAR_NOT_AVAILABLE&quot;. Now it stays locked and says why.
@@ -9131,6 +9135,13 @@ const fxPreviewPayload={&quot;variant&quot;:&quot;v2&quot;,&quot;records&quot;:[
  }
  window.fxStubSkin=makeSkin;
  function repaint(wrap){if(!wrap)return;wrap.style.filter='none';void wrap.offsetWidth;requestAnimationFrame(function(){wrap.style.filter='';});}
+ // 4. v2.3.85 keep the outer outline/shadow filter redrawn while a stub moves.
+ var NUDGE=' drop-shadow(0 0 0 transparent)';
+ function bump(wrap){if(!wrap)return;try{if(wrap.__fxBase===undefined){wrap.style.filter='';var f=getComputedStyle(wrap).filter;wrap.__fxBase=f&amp;&amp;f!=='none'?String(f):'';}if(!wrap.__fxBase)return;wrap.__fxOdd=!wrap.__fxOdd;wrap.style.filter=wrap.__fxBase+(wrap.__fxOdd?NUDGE:'');}catch(e){}}
+ function queue(wrap){if(!wrap||wrap.__fxQ)return;wrap.__fxQ=1;requestAnimationFrame(function(){wrap.__fxQ=0;bump(wrap);});}
+ function pump(wrap){var on=true,i=0;(function f(){if(!on||i++&gt;240)return;bump(wrap);requestAnimationFrame(f);})();return function(){on=false;};}
+ function settle(wrap){if(!wrap)return;try{delete wrap.__fxBase;delete wrap.__fxOdd;}catch(e){}wrap.style.filter='';repaint(wrap);}
+ window.fxTearOutline=Object.freeze({bump:bump,settle:settle});
 
  // Drag: runs after the page's own handlers (registered earlier on the same element and phase).
  var drag=null;
@@ -9138,7 +9149,7 @@ const fxPreviewPayload={&quot;variant&quot;:&quot;v2&quot;,&quot;records&quot;:[
   if(!drag)return;var d=drag;drag=null;
   if(d.clone.parentNode)d.clone.parentNode.removeChild(d.clone);
   d.tk.style.clipPath='';d.tk.style.webkitClipPath='';
-  repaint(d.wrap);
+  settle(d.wrap);
  }
  document.addEventListener('pointerdown',function(e){
   var t=window._tear;
@@ -9153,10 +9164,10 @@ const fxPreviewPayload={&quot;variant&quot;:&quot;v2&quot;,&quot;records&quot;:[
    wrap.appendChild(clone);
    var cut='inset(0 '+(tk.clientWidth-tab.offsetLeft)+'px 0 0)';
    tk.style.clipPath=cut;tk.style.webkitClipPath=cut;
-   drag={tab:tab,tk:tk,wrap:wrap,clone:clone,id:e.pointerId};
+   drag={tab:tab,tk:tk,wrap:wrap,clone:clone,id:e.pointerId};bump(wrap);
   }catch(err){endDrag();}
  });
- document.addEventListener('pointermove',function(e){if(drag&amp;&amp;drag.id===e.pointerId)drag.clone.style.transform=drag.tab.style.transform;});
+ document.addEventListener('pointermove',function(e){if(drag&amp;&amp;drag.id===e.pointerId){drag.clone.style.transform=drag.tab.style.transform;queue(drag.wrap);}});
  document.addEventListener('pointerup',function(e){if(drag&amp;&amp;drag.id===e.pointerId)endDrag();});
  document.addEventListener('pointercancel',function(e){if(drag&amp;&amp;drag.id===e.pointerId)endDrag();});
 
@@ -9165,12 +9176,12 @@ const fxPreviewPayload={&quot;variant&quot;:&quot;v2&quot;,&quot;records&quot;:[
  //    enough, flies off and the stub comes back). Nothing is saved, no status changes, no request is made.
  function practiceEnd(){
   if(!practice)return;var p=practice;practice=null;lastPractice={dy:p.dy,t:Date.now()};
-  var far=p.dy&gt;90,c=p.clone;
+  var far=p.dy&gt;90,c=p.clone,stop=pump(p.wrap);
   c.style.transition=far?'transform .55s cubic-bezier(.3,.6,.4,1),opacity .55s':'transform .25s ease-out';
   c.style.transform=far?'translate(40px,'+(p.wrap.clientHeight+60)+'px) rotate(32deg)':'';if(far)c.style.opacity='0';
   setTimeout(function(){if(c.parentNode)c.parentNode.removeChild(c);p.tk.style.clipPath='';p.tk.style.webkitClipPath='';
    if(far){p.tab.style.transition='opacity .3s';p.tab.style.opacity='0';void p.tab.offsetWidth;p.tab.style.opacity='';setTimeout(function(){p.tab.style.transition='';},320);}
-   repaint(p.wrap);},far?560:260);
+   stop();settle(p.wrap);},far?560:260);
  }
  document.addEventListener('pointerdown',function(e){
   var t=window._tear;
@@ -9189,8 +9200,8 @@ const fxPreviewPayload={&quot;variant&quot;:&quot;v2&quot;,&quot;records&quot;:[
  document.addEventListener('pointermove',function(e){
   var p=practice;if(!p||p.id!==e.pointerId)return;
   p.dy=Math.max(0,e.clientY-p.y);
-  if(!p.shown&amp;&amp;p.dy&gt;=6){p.shown=true;p.wrap.appendChild(p.clone);var cut='inset(0 '+(p.tk.clientWidth-p.tab.offsetLeft)+'px 0 0)';p.tk.style.clipPath=cut;p.tk.style.webkitClipPath=cut;}
-  var d=Math.min(p.dy,140);p.clone.style.transform='translateY('+(d*0.55)+'px) rotate('+(d*0.12)+'deg)';
+  if(!p.shown&amp;&amp;p.dy&gt;=6){p.shown=true;p.wrap.appendChild(p.clone);var cut='inset(0 '+(p.tk.clientWidth-p.tab.offsetLeft)+'px 0 0)';p.tk.style.clipPath=cut;p.tk.style.webkitClipPath=cut;bump(p.wrap);}
+  var d=Math.min(p.dy,140);p.clone.style.transform='translateY('+(d*0.55)+'px) rotate('+(d*0.12)+'deg)';if(p.shown)queue(p.wrap);
   if(p.dy&gt;=6&amp;&amp;e.cancelable)e.preventDefault();
  },{passive:false});
  document.addEventListener('pointerup',function(e){if(practice&amp;&amp;practice.id===e.pointerId){if(practice.shown)practiceEnd();else practice=null;}});
@@ -9204,6 +9215,7 @@ const fxPreviewPayload={&quot;variant&quot;:&quot;v2&quot;,&quot;records&quot;:[
   var tk=tab&amp;&amp;tab.closest&amp;&amp;tab.closest('.ticket'),wrap=tab&amp;&amp;tab.closest&amp;&amp;tab.closest('.ticket-wrap'),skin=null,before=0;
   try{if(tk&amp;&amp;wrap){skin=makeSkin(tab,tk);before=wrap.querySelectorAll(':scope &gt; .ticket-tab.fly').length;}}catch(err){skin=null;}
   var out=baseAnim.apply(this,arguments);
+  if(wrap&amp;&amp;typeof setTimeout==='function'){var stop=pump(wrap);setTimeout(function(){stop();settle(wrap);},760);}
   try{
    if(skin){var flies=wrap.querySelectorAll(':scope &gt; .ticket-tab.fly'),f=flies[flies.length-1];
     if(f&amp;&amp;flies.length&gt;before&amp;&amp;!(f.firstChild&amp;&amp;f.firstChild.style&amp;&amp;f.firstChild.style.zIndex==='-1')&amp;&amp;transparent(getComputedStyle(f).backgroundColor))skin(f);}
@@ -9639,6 +9651,7 @@ async function createBrowserRuntime({ identity, trust, approvedBinding, withGrap
         }
     }
     async function save(intent) { return operate(async (o, lease) => projected(await rotate(o, lease, await o.s.save(intent)))); }
+    let lastRead = null; /*v2.3.85*/
     return Object.freeze({
         preflight: () => serial(() => operate(o => o.g.preflight())),
         initialize: ({ reviewBytes, expectedSha256, confirmed }) => serial(async () => { need(enableWrites && confirmed === true && reviewBytes instanceof Uint8Array && isHex(expectedSha256) && (0, compat_mjs_1.hex)((0, compat_mjs_1.shaBytes)(reviewBytes)) === expectedSha256, 'GENESIS_APPROVAL_REQUIRED'); const review = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(reviewBytes)); need(review.schema === 'fanaxy-private-local-migration-review/1' && eq(review.trust, t) && review.entries?.length === 1, 'REVIEW_MISMATCH'); await (0, history_mjs_1.readHistory)({ ...t, trusted: genesis, entries: review.entries }); need(pointer() === null, 'EXISTING_CHAIN_REVIEW'); return operate(async (o) => { await o.g.initialize(review.entries[0], true); return o.s.attach(genesis); }); }),
@@ -9648,8 +9661,10 @@ async function createBrowserRuntime({ identity, trust, approvedBinding, withGrap
             return r.status === 'READY' ? { status: 'READY', head: r.head, attempts: 0, productionReady: false } : r;
         } const o = await open(lease, null); cur = o; const a = await o.s.attach(genesis); if (a.status !== 'READY')
             return a; const r = await advance(lease, o, await o.s.read()); return r.status === 'READY' ? { status: 'READY', head: r.head, attempts: 0, productionReady: false } : r; }); }),
-        read: variant => serial(() => read(variant)),
-        prepare: (command, expected) => serial(async () => { need(enableWrites && !pending, 'UNSETTLED_OR_DISABLED'); const v = await read(); need(v.status === 'READY' && eq(v.head, expected), 'STALE_HEAD'); const intent = await propose(v, command); if (!intent)
+        // v2.3.85: the page reads right before it asks for a plan; prepare reuses that read (see patch_v2385.py).
+        read: variant => serial(async () => { lastRead = null; const v = await read(variant); if (v?.status === 'READY' && v.head && v.state && Array.isArray(v.entries))
+            lastRead = { at: Date.now(), o: cur, v }; return v; }),
+        prepare: (command, expected) => serial(async () => { need(enableWrites && !pending, 'UNSETTLED_OR_DISABLED'); const k = lastRead; lastRead = null; const v = k && k.o === cur && Date.now() - k.at >= 0 && Date.now() - k.at < 15000 && eq(k.v.head, expected) ? k.v : await read(); /*v2.3.85*/ /*v2.3.85*/ need(v.status === 'READY' && eq(v.head, expected), 'STALE_HEAD'); const intent = await propose(v, command); if (!intent)
             return { status: 'NO_CHANGE' }; pending = { planId: (0, compat_mjs_1.randomUUID)(), intent }; return { status: 'REVIEW_REQUIRED', planId: pending.planId }; }),
         cancel: planId => serial(async () => { need(pending?.planId === planId, 'PLAN_MISMATCH'); pending = null; return { status: 'CANCELLED' }; }),
         confirm: (planId, confirmed) => serial(async () => { need(enableWrites && confirmed === true && pending?.planId === planId, 'CONFIRMATION_REQUIRED'); const p = pending; pending = null; return save(p.intent); }),
@@ -13357,18 +13372,22 @@ async function liveGraph({ identity, trust, approvedBinding, tokenProvider, stor
                     Promise.resolve(entryCache.put(e.cacheKey, e.raw)).catch(() => { });
                 }
                 catch { }
-            } return { ...h, entries: plain }; }
+            } const out = { ...h, entries: plain }; recent = { at: Date.now(), h: out }; /*v2.3.85*/ /*v2.3.85*/ return out; }
     // Microsoft documents conflictBehavior=fail for upload sessions. Single final PUT;
     // no Authorization on the preauthenticated URL, no retries on ambiguous outcomes.
-    async function upload(p, parent, n, b, max) { need(enableWrites === true, 'WRITES_DISABLED'); await check(); const r = await req(p + ':/' + n + ':/createUploadSession', 'POST', { item: { '@microsoft.graph.conflictBehavior': 'fail', name: n } }); if ([409, 412].includes(r.status))
+    async function upload(p, parent, n, b, max) { need(enableWrites === true, 'WRITES_DISABLED'); recent = null; lastUp = null; /*v2.3.85*/ /*v2.3.85*/ await check(); const r = await req(p + ':/' + n + ':/createUploadSession', 'POST', { item: { '@microsoft.graph.conflictBehavior': 'fail', name: n } }); if ([409, 412].includes(r.status))
         return r.status; need(r.ok, 'UPLOAD_SESSION_HTTP_' + r.status); const u = (0, Fanaxy_GraphDirectTransport_v2_3_8_mjs_1.downloadURL)((await json(r)).uploadUrl); await pinned(); const out = await fetcher(u, { ...opts, method: 'PUT', signal: AbortSignal.timeout(30000), headers: { 'Content-Range': `bytes 0-${b.length - 1}/${b.length}` }, body: b }); await pinned(); if ([409, 412].includes(out.status))
-        return out.status; need(out.status === 201, 'UPLOAD_UNCONFIRMED_' + out.status); const m = meta(await json(out), parent, n, max); need(m.size === b.length, 'UPLOAD_SIZE'); return 201; }
+        return out.status; need(out.status === 201, 'UPLOAD_UNCONFIRMED_' + out.status); const m = meta(await json(out), parent, n, max); need(m.size === b.length, 'UPLOAD_SIZE'); lastUp = m; return 201; }
     async function stageBlob(ref, b) { (0, codec_mjs_1.verifyBlob)(ref, b); const k = 'fanaxy.structured.isolated.preview.v2347.' + await (0, Fanaxy_VersionStore_v2_3_5_preview_mjs_1.digest)({ schema: 'fanaxy-live-blob-intent/1', approvedBinding, ref }); return locks.request(k, { mode: 'exclusive', ifAvailable: true }, async (lock) => { need(lock, 'BLOB_BUSY'); await check(); const existing = await getBlob(ref), old = storage.getItem(k); if (existing) {
         need(existing.equals(b), 'BLOB_MISMATCH');
         return true;
     } need(old === null, 'BLOB_PENDING_NO_RETRY'); need(enableWrites === true, 'WRITES_DISABLED'); const armed = (0, Fanaxy_VersionStore_v2_3_5_preview_mjs_1.canonical)({ schema: 'fanaxy-live-blob-pending/1', approvedBinding, ref }); storage.setItem(k, armed); need(storage.getItem(k) === armed, 'JOURNAL_PERSIST_FAILED'); const code = await upload(media, I.mediaFolderId, (0, codec_mjs_1.nameOf)(ref), b, 75000); need([201, 409, 412].includes(code), 'BLOB_PENDING'); const actual = await getBlob(ref); need(actual && actual.equals(b), 'BLOB_PENDING'); return true; }); }
     let candidate = null, attempted = false;
-    async function approves(name, raw, expected) { need(enableWrites === true && !attempted, 'WRITES_DISABLED_OR_USED'); const h = await collect(expected); need(eq(h.head, expected) && name === filename(expected.seq + 1), 'STALE_HEAD'); const next = await (0, history_mjs_1.readHistory)({ ...t, trusted: expected, entries: [...h.entries, { name, raw }] }); need(next.head.seq === expected.seq + 1, 'CANDIDATE_INVALID'); candidate = { name, raw, expected: structuredClone(expected) }; return true; }
+    // v2.3.85: the last full read of this instance (cleared by any upload), reused only by approves and
+    // createOnly while it is fresh and still at the expected head.
+    let recent = null, lastUp = null;
+    const fresh = e => recent && Date.now() - recent.at >= 0 && Date.now() - recent.at < 8000 && eq(recent.h.head, e) ? recent.h : null;
+    async function approves(name, raw, expected) { need(enableWrites === true && !attempted, 'WRITES_DISABLED_OR_USED'); const h = fresh(expected) ?? await collect(expected); need(eq(h.head, expected) && name === filename(expected.seq + 1), 'STALE_HEAD'); const next = await (0, history_mjs_1.readHistory)({ ...t, trusted: expected, entries: [...h.entries, { name, raw }] }); need(next.head.seq === expected.seq + 1, 'CANDIDATE_INVALID'); candidate = { name, raw, expected: structuredClone(expected) }; return true; }
     function match(n, r, e) { need(candidate && candidate.name === n && candidate.raw === r && eq(candidate.expected, e), 'CANDIDATE_NOT_VERIFIED'); }
     async function stageCandidate(n, r, e) { match(n, r, e); const d = (0, codec_mjs_1.detach)(r); for (const b of d.blobs) {
         try {
@@ -13378,7 +13397,25 @@ async function liveGraph({ identity, trust, approvedBinding, tokenProvider, stor
             return { status: 'ATTACHMENTS_PENDING' };
         }
     } need(await (0, codec_mjs_1.hydrate)(d.raw, getBlob) === r, 'ATTACHMENT_READBACK'); return { status: 'REFERENCE_READY' }; }
-    async function createOnly(n, r, e) { match(n, r, e); need(!attempted, 'ATTEMPT_ALREADY_USED'); const h = await collect(e); need(eq(h.head, e), 'STALE_HEAD'); const d = (0, codec_mjs_1.detach)(r); need(await (0, codec_mjs_1.hydrate)(d.raw, getBlob) === r, 'ATTACHMENT_READBACK'); attempted = true; return upload(folder, DF, n, compat_mjs_1.Buffer.from(d.raw), MAX); }
+    async function createOnly(n, r, e) {
+        match(n, r, e);
+        need(!attempted, 'ATTEMPT_ALREADY_USED');
+        const h = fresh(e) ?? await collect(e);
+        need(eq(h.head, e), 'STALE_HEAD');
+        const d = (0, codec_mjs_1.detach)(r);
+        need(await (0, codec_mjs_1.hydrate)(d.raw, getBlob) === r, 'ATTACHMENT_READBACK');
+        attempted = true;
+        const code = await upload(folder, DF, n, compat_mjs_1.Buffer.from(d.raw), MAX);
+        // v2.3.85: the record just written goes into this device's record cache (same key a folder list gives).
+        if (code === 201 && lastUp && entryCache) {
+            try {
+                await Promise.resolve(entryCache.put(entryCache.key(DF, lastUp), r)).catch(() => { });
+            }
+            catch { }
+        }
+        lastUp = null;
+        return code;
+    }
     async function initialize(entry, confirmed) { need(enableWrites === true && confirmed === true && entry.name === filename(0), 'INITIALIZE_CONFIRMATION_REQUIRED'); const a = { seq: 0, hash: t.genesisHash }; await (0, history_mjs_1.readHistory)({ ...t, trusted: a, entries: [entry] }); const d = (0, codec_mjs_1.detach)(entry.raw); need(d.blobs.length === 0, 'INITIAL_GENESIS_BLOB_REVIEW'); const k = 'fanaxy.structured.isolated.preview.v2347.' + await (0, Fanaxy_VersionStore_v2_3_5_preview_mjs_1.digest)({ schema: 'fanaxy-live-genesis-intent/1', approvedBinding, ...(S ? { segment: S.n, genesisHash: t.genesisHash } : {}) }); return locks.request(k, { mode: 'exclusive', ifAvailable: true }, async (lock) => { need(lock, 'INITIALIZE_BUSY'); const current = await collect(a, true); if (current.entries.length) {
         need(current.entries.length === 1 && current.entries[0].raw === entry.raw, 'EXISTING_CHAIN_REVIEW');
         return { status: 'GENESIS_VERIFIED', head: a };
@@ -14761,7 +14798,7 @@ window.FANAXY_RELEASE_CONFIG={
  google:{clientId:'572542517903-838346ubpiappoibgm0o5632mr74qplq.apps.googleusercontent.com',emailSha256:'52f55def066a34e70692fd1aff6db13f92a6ded949661c53602761290d716ccf',book:'1wg8vLcBEscfiEC6Cz7CElodBLsHEpFD78Cdzec0czC0',title:'Fanaxy｜受控資料移轉 v2.2.5 測試副本',archiveSheetId:1290947824}
 };
 
-</script><script>// Fanaxy v2.3.84 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
+</script><script>// Fanaxy v2.3.85 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
 // Microsoft: MSAL 4.x redirect login, token cache in localStorage, engine auth session
 // (approved account + drive only). Data: shared browser runtime (OneDrive version chain).
 // Google: optional click-to-connect, open-time source import (read-only, no Gmail scope).
@@ -14908,7 +14945,9 @@ let uiReadDone;const uiRead=new Promise(z=>{uiReadDone=z;});
 // v2.3.69: the runtime answers BUSY (without doing anything) while another call of this page holds the
 // data lock, e.g. the UI's first read during the open-time Gmail check. Wait and retry instead of failing.
 function patient(rt){const wrap=fn=>async(...a)=>{const end=Date.now()+120000;for(let d=200;;d=Math.min(d*1.5,2000)){const r=await fn(...a);if(r?.status!=='BUSY'||Date.now()>end)return r;await new Promise(z=>setTimeout(z,d));}};return Object.freeze(Object.fromEntries(Object.entries(rt).map(([k,f])=>[k,typeof f==='function'&&k!=='segment'?wrap(f):f])));}
-function tracked(rt){const p=patient(rt);return Object.freeze({...p,read:v=>p.read(v).then(seen).finally(()=>uiReadDone()),confirm:(x,c)=>p.confirm(x,c).then(seen)});}
+// v2.3.85: the timing panel also shows how long each save took (plan, then writing to OneDrive).
+const timed=(name,f)=>async(...a)=>{const t=performance.now();try{return await f(...a);}finally{mark(name,Math.round(performance.now()-t)+' ms');}};
+function tracked(rt){const p=patient(rt);return Object.freeze({...p,read:v=>p.read(v).then(seen).finally(()=>uiReadDone()),prepare:timed('儲存：準備',p.prepare),confirm:timed('儲存：寫入 OneDrive',(x,c)=>p.confirm(x,c).then(seen))});}
 async function msToken(){const a=state.msal.getAllAccounts().filter(same);if(a.length!==1)throw Error('APPROVED_ACCOUNT_UNAVAILABLE');const r=await state.msal.acquireTokenSilent({account:a[0],scopes:SCOPES});if(!same(r?.account))throw Error('ACCOUNT_MISMATCH');return r.accessToken;}
 function startPhotos(){state.photos=E.createPhotoService({approvedDrive:C.approvedDrive,mediaFolder:{id:C.identity.mediaFolderId,name:C.identity.mediaFolderName},...netFetcher(),cache:photoCache,tokenSource:msToken});
  addEventListener('message',e=>{const f=document.querySelector('iframe'),m=e.data;if(!f||e.source!==f.contentWindow||!m||m.type!=='FX_PHOTO'||!Number.isSafeInteger(m.id))return;const reply=(o,t)=>f.contentWindow?.postMessage({type:'FX_PHOTO_RESULT',id:m.id,...o},'*',t);
