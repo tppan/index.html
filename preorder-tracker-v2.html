@@ -8730,7 +8730,7 @@ const fxPreviewPayload={&quot;variant&quot;:&quot;v2&quot;,&quot;records&quot;:[
  window.onload=noop;msToken=null;msUser=null;fileId=null;
  data=JSON.parse(JSON.stringify(p.records));concertData=[];nextId=Math.max(...data.map(x=&gt;x.id))+1;
  const banner=document.createElement('div');banner.id='fx-preview-label';banner.textContent='離線畫面預覽｜合成資料・不連線・不儲存';banner.hidden=true;document.body.append(banner);
- const pending=document.createElement('details');pending.id='fx-preview-pending';pending.style.cssText='margin:12px;padding:10px;border:1px solid var(--border);border-radius:10px;color:var(--text);background:var(--surface)';const title=document.createElement('summary');title.textContent='六平台來源待確認（'+(p.drafts.length+p.reviews.length)+' 筆，不列入正式訂單）';pending.append(title);for(const d of [...p.drafts,...p.reviews]){const x=document.createElement('p');x.textContent=(d.merchant||'待確認關聯')+' · '+d.key;pending.append(x);}document.getElementById('cards').after(pending);
+ const pending=document.createElement('details');pending.id='fx-preview-pending';pending.style.cssText='margin:12px;padding:10px;border:1px solid var(--border);border-radius:10px;color:var(--text);background:var(--surface)';const title=document.createElement('summary');pending.hidden=true;document.getElementById('cards').after(pending);
  document.getElementById('tabbar').style.display='flex';document.getElementById('loginBanner').style.display='none';
  const opts=id=&gt;Array.from(document.getElementById(id)?.options||[]).map(x=&gt;x.value);
  // Synthetic concert only; no actual concert association is approved.
@@ -8883,9 +8883,9 @@ const fxPreviewPayload={&quot;variant&quot;:&quot;v2&quot;,&quot;records&quot;:[
 
   // Source scan is a separate, unapproved queue; no injection into legacy data or expense totals.
  const gmailPanel=document.createElement('details');gmailPanel.id='fx-gmail-panel';gmailPanel.style.cssText=pending.style.cssText;
- const gmailTitle=document.createElement('summary'),gmailStatus=document.createElement('p'),gmailRows=document.createElement('div'),gmailRefresh=document.createElement('button');gmailTitle.textContent='Gmail 同步來源（合成測試）';gmailRefresh.type='button';gmailRefresh.textContent='更新同步結果';gmailRefresh.style.cssText='padding:8px;color:var(--text);background:var(--surface2);border:1px solid var(--border);border-radius:8px';gmailStatus.setAttribute('role','status');gmailPanel.append(gmailTitle,gmailStatus,gmailRefresh,gmailRows);pending.after(gmailPanel);
+ const gmailTitle=document.createElement('summary'),gmailStatus=document.createElement('p'),gmailRows=document.createElement('div'),gmailRefresh=document.createElement('button');gmailTitle.textContent='Gmail 同步來源';gmailRefresh.type='button';gmailRefresh.textContent='更新同步結果';gmailRefresh.style.cssText='padding:8px;color:var(--text);background:var(--surface2);border:1px solid var(--border);border-radius:8px';gmailStatus.setAttribute('role','status');gmailPanel.append(gmailTitle,gmailStatus,gmailRefresh,gmailRows);pending.after(gmailPanel);
  const statusText={NOT_SCANNED:'尚未掃描',REVIEW_REQUIRED:'來源已更新，待確認',NO_CHANGE:'沒有新通知',BLOCKED_SOURCE_CHANGED:'來源有變動或缺漏，保留前次結果',BLOCKED_SCAN:'同步未完成，保留前次結果'};
- function renderGmail(v){if(!v||!Array.isArray(v.orders)||v.finalExpense!==null||v.productionWrites!==0)throw Error('GMAIL_PROJECTION_REQUIRED');gmailTitle.textContent='Gmail 同步來源（合成測試 '+v.sourceCount+' 筆）';gmailStatus.textContent=(statusText[v.status]||'同步狀態未知')+'｜'+v.events+' 封有效通知｜版本 '+v.sequence+'。未列入正式訂單及個人花費。';gmailRows.replaceChildren();for(const o of v.orders){const div=document.createElement('div');div.style.cssText='padding:9px 0;border-bottom:1px solid var(--border)';const title=document.createElement('strong');title.textContent=o.merchant+'｜'+o.key;const note=document.createElement('p');note.style.cssText='margin:4px 0;font-size:12px';note.textContent=(o.disposition==='CANCELLED_REVIEW'?'已取消，待確認':(o.status||'配送狀態未提供')+'，待確認')+'｜'+(o.amount===null||!o.currency?'金額待確認':o.currency+' '+o.amount.toLocaleString('en-US'))+'｜'+(o.paid===null?'付款待確認':o.paid?'已付款':'未付款');div.append(title,note);gmailRows.append(div);}}
+ function renderGmail(v){if(!v||!Array.isArray(v.orders)||v.finalExpense!==null||v.productionWrites!==0)throw Error('GMAIL_PROJECTION_REQUIRED');gmailTitle.textContent='Gmail 同步來源（'+v.sourceCount+' 筆）';gmailStatus.textContent=(statusText[v.status]||'同步狀態未知')+'｜'+v.events+' 封有效通知｜版本 '+v.sequence+'。未列入正式訂單及個人花費。';gmailRows.replaceChildren();for(const o of v.orders){const div=document.createElement('div');div.style.cssText='padding:9px 0;border-bottom:1px solid var(--border)';const title=document.createElement('strong');title.textContent=o.merchant+'｜'+o.key;const note=document.createElement('p');note.style.cssText='margin:4px 0;font-size:12px';note.textContent=(o.disposition==='CANCELLED_REVIEW'?'已取消，待確認':(o.status||'配送狀態未提供')+'，待確認')+'｜'+(o.amount===null||!o.currency?'金額待確認':o.currency+' '+o.amount.toLocaleString('en-US'))+'｜'+(o.paid===null?'付款待確認':o.paid?'已付款':'未付款');div.append(title,note);gmailRows.append(div);}}
  gmailRefresh.onclick=async()=&gt;{if(!authorized||working||pendingIntent)return;gmailRefresh.disabled=true;try{await window.fxCrudTest.refresh();if(!backendReady)gmailStatus.textContent='讀取未完成，保留前次結果。';}finally{gmailRefresh.disabled=false;}};
 
   // Actual existing concert form, detail and participation controls; isolated transaction bridge.
@@ -8973,6 +8973,88 @@ const fxPreviewPayload={&quot;variant&quot;:&quot;v2&quot;,&quot;records&quot;:[
   if(typeof src==='string'&amp;&amp;src.indexOf('onedrive:')===0){var k=have['thumb|'+src]||have['full|'+src];if(k){a[0]=k;return ex.apply(this,a);}var cb=a[a.length-1];return photo(src,'thumb',function(u){a[0]=u||'';if(u)ex.apply(null,a);else if(typeof cb==='function')cb(null);});}
   return ex.apply(this,a);};} window.resolveUrl=bridge('full');window.resolveThumb=bridge('thumb');
  window.fxPhotoBridge={stats:function(){return {shown:Object.keys(have).length,waiting:Object.keys(wait).length};}};
+})();
+&lt;/script&gt;&lt;script&gt;// v2.3.81 (developed as v2.3.78) home spending card inside the sandboxed UI frame. Read-only: it shows the verified expense
+// projection the frame already holds (fxExpenseTest.snapshot()), never writes or asks the parent page.
+// Personal spending = known concert tickets (after shipping moved to merch) + personal orders by category.
+// Proxy purchases are not personal spending and are not shown. Currencies are never converted.
+(function(){
+ var CATS=['演唱會','周邊／專輯','會員會籍','其他','待分類'];
+ var COLORS={'演唱會':'var(--accent,#3583CB)','周邊／專輯':'#7fb6e8','會員會籍':'#d79ab8','其他':'#9aa3b3','待分類':'#c9b26a'};
+ var CUR_ORDER=['KRW','TWD'];
+ var open=false,year=null;
+ var css=document.createElement('style');css.id='fx-stats-style';
+ css.textContent='#fxStatsCard{margin:0 0 14px}#fxStatsCard[hidden]{display:none}'
+  +'#fxStatsCard .fxs-tiles{display:flex;gap:8px}#fxStatsCard .fxs-tile{flex:1;min-width:0;background:var(--surface2,#f2f2f2);border-radius:10px;padding:8px 10px}'
+  +'#fxStatsCard .fxs-tile small{display:block;font-size:11px;color:var(--text2,#666)}#fxStatsCard .fxs-tile b{font-size:18px;color:var(--text,#222);font-variant-numeric:tabular-nums}'
+  +'#fxStatsCard .fxs-rows{margin-top:10px}#fxStatsCard .fxs-cur{font-size:11px;font-weight:600;letter-spacing:.05em;color:var(--text3,#999);margin:10px 0 2px}'
+  +'#fxStatsCard .fxs-row{display:grid;grid-template-columns:78px 1fr auto;gap:8px;align-items:center;margin:5px 0;font-size:13px;color:var(--text,#222)}'
+  +'#fxStatsCard .fxs-bar{height:8px;border-radius:4px;background:var(--surface2,#eee);overflow:hidden}#fxStatsCard .fxs-bar i{display:block;height:100%;border-radius:4px;min-width:2px}'
+  +'#fxStatsCard .fxs-row em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;min-width:72px}'
+  +'#fxStatsCard .fxs-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}#fxStatsCard .fxs-chips span{font-size:11.5px;padding:3px 9px;border-radius:999px;background:var(--surface2,#eee);color:var(--text2,#555)}'
+  +'#fxStatsCard .fxs-chips span.warn{background:var(--c-pbg,#FEE161);color:var(--c-pending,#7a5500)}'
+  +'#fxStatsCard .fxs-years{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 4px}#fxStatsCard .fxs-years button{font:inherit;font-size:12px;padding:3px 11px;border-radius:999px;border:1px solid var(--border,#ccc);background:transparent;color:var(--text2,#555);cursor:pointer}'
+  +'#fxStatsCard .fxs-years button[aria-pressed=&quot;true&quot;]{background:var(--accent,#3583CB);border-color:var(--accent,#3583CB);color:#fff}'
+  +'#fxStatsCard h4{margin:14px 0 4px;font-size:13px;color:var(--text2,#666);font-weight:600}#fxStatsCard .fxs-note{font-size:11.5px;color:var(--text3,#999);margin-top:10px}'
+  +'#fxStatsCard .fxs-pend{font-size:13px;color:var(--text,#222);margin:4px 0}#fxStatsCard .home-section-more{background:none;border:0;padding:0;font-family:inherit}';
+ document.head.appendChild(css);
+ function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
+ function fmt(n){return Number(n).toLocaleString('en-US');}
+ function snap(){try{return window.fxExpenseTest&amp;&amp;window.fxExpenseTest.snapshot();}catch(e){return null;}}
+ function curs(set){var a=Object.keys(set).filter(function(c){return set[c];});a.sort(function(x,y){var i=CUR_ORDER.indexOf(x),j=CUR_ORDER.indexOf(y);return (i&lt;0?99:i)-(j&lt;0?99:j)||(x&lt;y?-1:1);});return a;}
+ // One year: {cur:{total, cats:{name:amount}}}
+ function yearView(v){var out={};if(!v)return out;
+  function add(cur,cat,n){if(typeof n!=='number'||!Number.isSafeInteger(n)||n&lt;=0)return;var o=out[cur]=out[cur]||{total:0,cats:{}};o.cats[cat]=(o.cats[cat]||0)+n;o.total+=n;}
+  Object.keys(v.tickets||{}).forEach(function(c){add(c,'演唱會',v.tickets[c]);});
+  Object.keys(v.categories||{}).forEach(function(cat){var m=v.categories[cat]||{};Object.keys(m).forEach(function(c){add(c,CATS.indexOf(cat)&lt;0?'其他':cat,m[c]);});});
+  return out;}
+ function years(x){return Object.keys((x&amp;&amp;x.years)||{}).filter(function(y){return /^\d{4}$/.test(y);}).sort();}
+ function bars(box,cur,o,max){CATS.forEach(function(cat){var n=o.cats[cat];if(!n)return;var r=el('div','fxs-row');r.append(el('span',null,cat));var b=el('div','fxs-bar'),i=el('i');i.style.width=Math.max(1,Math.round(n/max*100))+'%';i.style.background=COLORS[cat];b.append(i);r.append(b,el('em',null,fmt(n)));r.dataset.cat=cat;r.dataset.cur=cur;box.append(r);});}
+ function render(){
+  var home=document.getElementById('homePage'),anchor=document.getElementById('homeAsk');if(!home||!anchor)return;
+  var card=document.getElementById('fxStatsCard');
+  if(!card){card=el('div','home-section fxh-section');card.id='fxStatsCard';anchor.after(card);}
+  var x=snap(),ys=years(x);
+  if(!x||!ys.length){card.hidden=true;return;}
+  var now=String(new Date().getFullYear());
+  if(!year||ys.indexOf(year)&lt;0)year=ys.indexOf(now)&gt;=0?now:ys[ys.length-1];
+  var v=x.years[year]||{},view=yearView(v),cs=curs(view);
+  card.hidden=false;card.replaceChildren();
+  var head=el('div','home-section-head'),t=el('span','home-section-title','花費統計 '+year),more=el('button','home-section-more',open?'收起 ‹':'看明細 ›');
+  more.type='button';more.setAttribute('aria-expanded',String(open));more.onclick=function(){open=!open;render();};head.append(t,more);card.append(head);
+  if(open&amp;&amp;ys.length&gt;1){var yb=el('div','fxs-years');ys.slice().reverse().forEach(function(y){var b=el('button',null,y);b.type='button';b.setAttribute('aria-pressed',String(y===year));b.onclick=function(){year=y;render();};yb.append(b);});card.append(yb);}
+  var tiles=el('div','fxs-tiles');
+  if(!cs.length)tiles.append(el('div','fxs-tile',year+' 年還沒有已認列的個人花費'));
+  cs.forEach(function(c){var d=el('div','fxs-tile');d.append(el('small',null,'個人 '+c),el('b',null,fmt(view[c].total)));d.dataset.cur=c;tiles.append(d);});
+  card.append(tiles);
+  var rows=el('div','fxs-rows');
+  if(open){cs.forEach(function(c){rows.append(el('div','fxs-cur',c));bars(rows,c,view[c],view[c].total);});}
+  else if(cs.length){bars(rows,cs[0],view[cs[0]],view[cs[0]].total);}
+  card.append(rows);
+  var prev=String(Number(year)-1),pv=yearView(x.years[prev]);
+  if(!open){var chips=el('div','fxs-chips');
+   if(v.pendingOrders)chips.append(el('span','warn','⚠ '+v.pendingOrders+' 筆訂單還沒分類'));
+   if(v.missingFees)chips.append(el('span','warn','⚠ '+v.missingFees+' 場未填運費'));
+   if(cs.length&amp;&amp;pv[cs[0]])chips.append(el('span',null,'去年 '+cs[0]+' '+fmt(pv[cs[0]].total)));
+   if(chips.children.length)card.append(chips);return;}
+  // Year comparison (each currency separately).
+  card.append(el('h4',null,'歷年比較'));
+  var all={};ys.forEach(function(y){var w=yearView(x.years[y]);Object.keys(w).forEach(function(c){all[c]=true;});});
+  curs(all).forEach(function(c){var max=0,list=ys.map(function(y){var w=yearView(x.years[y]);var n=w[c]?w[c].total:0;if(n&gt;max)max=n;return [y,n];});
+   card.append(el('div','fxs-cur',c));list.reverse().forEach(function(p){var r=el('div','fxs-row');r.append(el('span',null,p[0]));var b=el('div','fxs-bar'),i=el('i');i.style.width=(max?Math.max(1,Math.round(p[1]/max*100)):0)+'%';i.style.background=COLORS['演唱會'];b.append(i);r.append(b,el('em',null,fmt(p[1])));r.dataset.year=p[0];r.dataset.cur=c;card.append(r);});});
+  card.append(el('h4',null,'待處理（還沒算進花費）'));
+  var pend=[];
+  if(v.pendingOrders)pend.push(year+' 年有 '+v.pendingOrders+' 筆訂單還沒分類（個人／代買或分類未定）');
+  if(v.missingFees)pend.push(year+' 年有 '+v.missingFees+' 場演唱會沒填運費（目前以 0 計）');
+  if(x.pendingSources)pend.push('舊訂單來源待確認 '+x.pendingSources+' 筆');
+  if(x.staleLinks)pend.push('演唱會關聯待重新確認 '+x.staleLinks+' 筆');
+  if(!pend.length)pend.push('沒有待處理項目');
+  pend.forEach(function(s){card.append(el('div','fxs-pend',s));});
+  card.append(el('div','fxs-note','個人花費＝已取票／待取票場次的票價（不含已改算周邊的運費）＋已分類的個人訂單；不含代買。各幣別分開計算，不換匯。'));
+ }
+ var oldHome=window.renderHome;
+ if(typeof oldHome==='function')window.renderHome=function(){var r=oldHome.apply(this,arguments);try{render();}catch(e){}return r;};
+ window.fxStatsTest=Object.freeze({render:render,view:function(y){var x=snap();return x?yearView(x.years[y]):null;}});
 })();
 &lt;/script&gt;&lt;/body&gt;
 &lt;/html&gt;"></iframe></template><script>const fxVariant="v2";// This parent persists only the isolated synthetic route, never tokens or business data.
@@ -14216,7 +14298,7 @@ window.FANAXY_RELEASE_CONFIG={
  google:{clientId:'572542517903-838346ubpiappoibgm0o5632mr74qplq.apps.googleusercontent.com',emailSha256:'52f55def066a34e70692fd1aff6db13f92a6ded949661c53602761290d716ccf',book:'1wg8vLcBEscfiEC6Cz7CElodBLsHEpFD78Cdzec0czC0',title:'Fanaxy｜受控資料移轉 v2.2.5 測試副本',archiveSheetId:1290947824}
 };
 
-</script><script>// Fanaxy v2.3.80 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
+</script><script>// Fanaxy v2.3.81 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
 // Microsoft: MSAL 4.x redirect login, token cache in localStorage, engine auth session
 // (approved account + drive only). Data: shared browser runtime (OneDrive version chain).
 // Google: optional click-to-connect, open-time source import (read-only, no Gmail scope).
