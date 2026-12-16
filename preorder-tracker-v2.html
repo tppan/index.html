@@ -9059,20 +9059,17 @@ const fxPreviewPayload={&quot;variant&quot;:&quot;v2&quot;,&quot;records&quot;:[
 })();
 &lt;/script&gt;&lt;script&gt;// v2.3.83: concert list ticket stub (ADMIT ONE) fixes, inside the sandboxed UI frame. No data writes.
 // v2.3.84: 3. practice tear on a locked stub (see below).
-// v2.3.86: 4. the thin outline and shadow around the ticket come from a filter on the ticket's outer box
-//    (.ticket-wrap). iPhone Safari does not redraw the area the stub leaves, so the old outline and shadow
-//    stayed there (v2.3.85 tried nudging the filter every frame; it did not clear it). Now, while a stub is
-//    dragged or flies off, the moving copy carries that same filter itself, the outer box has none, and the
-//    outer filter comes back (switched off and on once, so Safari redraws it) when the copy is gone. The
-//    rest of the ticket shows without its thin outline for that moment.
+// v2.3.86 tried moving the ticket's outline filter onto the moving stub copy; TP's v2.3.87 iPhone screenshot
+//    showed the old outline still there. v2.3.88: see 4 below (the real ticket is left untouched and hidden,
+//    a freshly drawn stand-in is shown while a stub moves).
 // 1. Only a ticket the engine lets you tear is draggable: show day passed, ticket bought (已取票/待取票),
 //    not marked 已入場, not an online type. Before, every past show was draggable, so dragging a 未購票
 //    show ended in &quot;未儲存：TEAR_NOT_AVAILABLE&quot;. Now it stays locked and says why.
 // 2. While dragging, the stub carries its own colour and edge shadow. The list draws the stub's colour on
 //    the whole ticket (the stub itself is transparent) and the ticket clips its children, so the moving
 //    stub was cut off and its colour and outline stayed behind. The drag now moves a copy of the stub
-//    (outside the ticket, with the ticket's background at that spot) and cuts the stub area off the
-//    ticket until the finger is lifted. The tear animation's flying stub gets the same background.
+//    (outside the ticket, with the ticket's background at that spot) and, from v2.3.88, shows a stand-in
+//    ticket without the stub area until the finger is lifted (see 4). The tear animation's flying stub gets the same background.
 (function(){
  'use strict';
  var ONLINE=/線上|直播|online|live\s*stream/i;
@@ -9136,19 +9133,52 @@ const fxPreviewPayload={&quot;variant&quot;:&quot;v2&quot;,&quot;records&quot;:[
   };
  }
  window.fxStubSkin=makeSkin;
- function repaint(wrap){if(!wrap)return;wrap.style.filter='none';void wrap.offsetWidth;requestAnimationFrame(function(){wrap.style.filter='';});}
- // 4. v2.3.86 while a stub moves, its copy carries the outline/shadow filter itself and the outer box has none.
- function detach(wrap,el){if(!wrap||!el)return;try{if(wrap.__fxBase===undefined){wrap.style.filter='';var f=getComputedStyle(wrap).filter;wrap.__fxBase=f&amp;&amp;f!=='none'?String(f):'';}if(!wrap.__fxBase)return;el.style.filter=wrap.__fxBase;wrap.style.filter='none';void wrap.offsetWidth;}catch(e){}}
- function settle(wrap){if(!wrap)return;var had=wrap.__fxBase!==undefined;try{delete wrap.__fxBase;}catch(e){}if(had){wrap.style.filter='';repaint(wrap);}}
- window.fxTearOutline=Object.freeze({detach:detach,settle:settle});
+ // 4. v2.3.88 the thin outline and shadow come from a filter on the ticket's outer box (.ticket-wrap).
+ //    TP's v2.3.87 screenshot shows iPhone Safari keeps showing that box's outline exactly as it was drawn
+ //    before the finger went down, whatever changes inside it or on its filter (the outline sits 1% outside
+ //    the pressed, shrunken ticket). So the real ticket is not changed at all while a stub moves: it is made
+ //    see-through (a change Safari applies at once), and a stand-in is drawn fresh on top of it: a copy of the
+ //    ticket with the stub area cut off, under its own copy of the outline, and the moving stub copy with
+ //    its own outline. When the stub is let go the stand-in is removed and the real ticket shows again,
+ //    unchanged. The stand-in takes no touches, so a tap still reaches the real ticket.
+ function scrub(el){try{['id','data-cid','data-id','onclick'].forEach(function(k){el.removeAttribute(k);});var all=el.querySelectorAll?el.querySelectorAll('[id],[data-cid],[data-id],[onclick]'):[];for(var i=0;i&lt;all.length;i++)['id','data-cid','data-id','onclick'].forEach(function(k){all[i].removeAttribute(k);});}catch(e){}}
+ function place(stage,wrap){
+  if(typeof wrap.getBoundingClientRect!=='function'||typeof stage.getBoundingClientRect!=='function')return;
+  try{var w=wrap.offsetWidth,h=wrap.offsetHeight;if(!w||!h)return;var r=wrap.getBoundingClientRect(),s=r.width/w;
+   var o=String(getComputedStyle(wrap).transformOrigin||'').split(' '),ox=parseFloat(o[0]),oy=parseFloat(o[1]);if(!isFinite(ox))ox=w/2;if(!isFinite(oy))oy=h/2;
+   var m=stage.getBoundingClientRect();stage.style.left=(r.left-ox*(1-s)-m.left)+'px';stage.style.top=(r.top-oy*(1-s)-m.top)+'px';}catch(e){}
+ }
+ function lift(wrap,tk,tab,clone){
+  var host=wrap.parentNode;if(!host)return null;
+  var cs=getComputedStyle(wrap),f=cs.filter&amp;&amp;cs.filter!=='none'?String(cs.filter):'';
+  var stage=document.createElement('div');stage.setAttribute('data-fx-stage','1');stage.setAttribute('aria-hidden','true');
+  stage.style.cssText='position:absolute;left:0;top:0;width:0;height:0;overflow:visible;z-index:6;pointer-events:none';
+  var ghost=document.createElement('div');ghost.style.cssText='position:absolute;left:0;top:0;width:'+wrap.offsetWidth+'px;height:'+wrap.offsetHeight+'px';
+  if(cs.transform&amp;&amp;cs.transform!=='none'){ghost.style.transform=cs.transform;ghost.style.transformOrigin=cs.transformOrigin;}
+  var body=document.createElement('div');body.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%';if(f)body.style.filter=f;
+  var copy=tk.cloneNode(true);scrub(copy);var cut='inset(0 '+(tk.clientWidth-tab.offsetLeft)+'px 0 0)';copy.style.clipPath=cut;copy.style.webkitClipPath=cut;
+  var ct=copy.querySelector('.ticket-tab');if(ct){ct.style.transform='';ct.style.transition='';ct.style.visibility='hidden';}
+  body.appendChild(copy);ghost.appendChild(body);if(f)clone.style.filter=f;ghost.appendChild(clone);stage.appendChild(ghost);
+  host.insertBefore(stage,wrap.nextSibling||null);place(stage,wrap);
+  var L={stage:stage,ghost:ghost,copy:copy,wrap:wrap,clone:clone,hidden:false};
+  requestAnimationFrame(function(){if(stage.parentNode){wrap.style.opacity='0';L.hidden=true;}});
+  return L;
+ }
+ function drop(L){if(!L)return;if(L.stage.parentNode)L.stage.parentNode.removeChild(L.stage);L.wrap.style.opacity='';L.hidden=false;}
+ window.fxTearStage=Object.freeze({lift:lift,drop:drop});
 
  // Drag: runs after the page's own handlers (registered earlier on the same element and phase).
+ // v2.3.88: nothing is drawn until the page actually moves the stub, so a tap changes nothing.
  var drag=null;
+ function copyOf(tab,tk){
+  var clone=tab.cloneNode(true);
+  clone.classList.add('fly');clone.classList.remove('locked');clone.removeAttribute('onclick');clone.setAttribute('aria-hidden','true');clone.removeAttribute('data-id');
+  clone.style.cssText='left:'+(tk.offsetLeft+tab.offsetLeft)+'px;top:'+(tk.offsetTop+tab.offsetTop)+'px;width:'+tab.offsetWidth+'px;height:'+tab.offsetHeight+'px;transform-origin:0 0;transition:none';
+  return clone;
+ }
  function endDrag(){
   if(!drag)return;var d=drag;drag=null;
-  if(d.clone.parentNode)d.clone.parentNode.removeChild(d.clone);
-  d.tk.style.clipPath='';d.tk.style.webkitClipPath='';
-  settle(d.wrap);
+  drop(d.L);
  }
  document.addEventListener('pointerdown',function(e){
   var t=window._tear;
@@ -9156,17 +9186,14 @@ const fxPreviewPayload={&quot;variant&quot;:&quot;v2&quot;,&quot;records&quot;:[
   try{
    var tab=t.tab,tk=tab.closest('.ticket'),wrap=tab.closest('.ticket-wrap');
    if(!tk||!wrap||!tk.contains(tab))return;
-   var clone=tab.cloneNode(true);
-   clone.classList.add('fly');clone.removeAttribute('onclick');clone.setAttribute('aria-hidden','true');clone.removeAttribute('data-id');
-   clone.style.cssText='left:'+(tk.offsetLeft+tab.offsetLeft)+'px;top:'+(tk.offsetTop+tab.offsetTop)+'px;width:'+tab.offsetWidth+'px;height:'+tab.offsetHeight+'px;transform-origin:0 0;transition:none';
-   makeSkin(tab,tk)(clone);
-   wrap.appendChild(clone);
-   var cut='inset(0 '+(tk.clientWidth-tab.offsetLeft)+'px 0 0)';
-   tk.style.clipPath=cut;tk.style.webkitClipPath=cut;
-   drag={tab:tab,tk:tk,wrap:wrap,clone:clone,id:e.pointerId};detach(wrap,clone);
-  }catch(err){endDrag();}
+   drag={tab:tab,tk:tk,wrap:wrap,skin:makeSkin(tab,tk),id:e.pointerId,L:null};
+  }catch(err){drag=null;}
  });
- document.addEventListener('pointermove',function(e){if(drag&amp;&amp;drag.id===e.pointerId)drag.clone.style.transform=drag.tab.style.transform;});
+ document.addEventListener('pointermove',function(e){
+  if(!drag||drag.id!==e.pointerId)return;var tf=drag.tab.style.transform;
+  if(!drag.L){if(!tf||tf==='none')return;try{var c=copyOf(drag.tab,drag.tk);drag.skin(c);drag.L=lift(drag.wrap,drag.tk,drag.tab,c);}catch(err){drag.L=null;}if(!drag.L){endDrag();return;}}
+  drag.L.clone.style.transform=tf;
+ });
  document.addEventListener('pointerup',function(e){if(drag&amp;&amp;drag.id===e.pointerId)endDrag();});
  document.addEventListener('pointercancel',function(e){if(drag&amp;&amp;drag.id===e.pointerId)endDrag();});
 
@@ -9178,9 +9205,9 @@ const fxPreviewPayload={&quot;variant&quot;:&quot;v2&quot;,&quot;records&quot;:[
   var far=p.dy&gt;90,c=p.clone;
   c.style.transition=far?'transform .55s cubic-bezier(.3,.6,.4,1),opacity .55s':'transform .25s ease-out';
   c.style.transform=far?'translate(40px,'+(p.wrap.clientHeight+60)+'px) rotate(32deg)':'';if(far)c.style.opacity='0';
-  setTimeout(function(){if(c.parentNode)c.parentNode.removeChild(c);p.tk.style.clipPath='';p.tk.style.webkitClipPath='';
+  setTimeout(function(){drop(p.L);
    if(far){p.tab.style.transition='opacity .3s';p.tab.style.opacity='0';void p.tab.offsetWidth;p.tab.style.opacity='';setTimeout(function(){p.tab.style.transition='';},320);}
-   settle(p.wrap);},far?560:260);
+  },far?560:260);
  }
  document.addEventListener('pointerdown',function(e){
   var t=window._tear;
@@ -9188,18 +9215,15 @@ const fxPreviewPayload={&quot;variant&quot;:&quot;v2&quot;,&quot;records&quot;:[
   try{
    var tab=t.tab,tk=tab.closest('.ticket'),wrap=tab.closest('.ticket-wrap');
    if(!tk||!wrap||!tk.contains(tab))return;
-   var clone=tab.cloneNode(true);
-   clone.classList.add('fly');clone.classList.remove('locked');clone.removeAttribute('onclick');clone.setAttribute('aria-hidden','true');clone.removeAttribute('data-id');
-   clone.style.cssText='left:'+(tk.offsetLeft+tab.offsetLeft)+'px;top:'+(tk.offsetTop+tab.offsetTop)+'px;width:'+tab.offsetWidth+'px;height:'+tab.offsetHeight+'px;transform-origin:0 0;transition:none';
-   makeSkin(tab,tk)(clone);
-   practice={tab:tab,tk:tk,wrap:wrap,clone:clone,id:e.pointerId,y:e.clientY,dy:0,shown:false};
+   var clone=copyOf(tab,tk);makeSkin(tab,tk)(clone);
+   practice={tab:tab,tk:tk,wrap:wrap,clone:clone,id:e.pointerId,y:e.clientY,dy:0,shown:false,L:null};
    try{tab.setPointerCapture(e.pointerId);}catch(_){}
   }catch(err){practice=null;}
  });
  document.addEventListener('pointermove',function(e){
   var p=practice;if(!p||p.id!==e.pointerId)return;
   p.dy=Math.max(0,e.clientY-p.y);
-  if(!p.shown&amp;&amp;p.dy&gt;=6){p.shown=true;p.wrap.appendChild(p.clone);var cut='inset(0 '+(p.tk.clientWidth-p.tab.offsetLeft)+'px 0 0)';p.tk.style.clipPath=cut;p.tk.style.webkitClipPath=cut;detach(p.wrap,p.clone);}
+  if(!p.shown&amp;&amp;p.dy&gt;=6){p.shown=true;try{p.L=lift(p.wrap,p.tk,p.tab,p.clone);}catch(err){p.L=null;}}
   var d=Math.min(p.dy,140);p.clone.style.transform='translateY('+(d*0.55)+'px) rotate('+(d*0.12)+'deg)';
   if(p.dy&gt;=6&amp;&amp;e.cancelable)e.preventDefault();
  },{passive:false});
@@ -9217,7 +9241,7 @@ const fxPreviewPayload={&quot;variant&quot;:&quot;v2&quot;,&quot;records&quot;:[
   try{
    if(skin){var flies=wrap.querySelectorAll(':scope &gt; .ticket-tab.fly'),f=flies[flies.length-1];
     if(f&amp;&amp;flies.length&gt;before&amp;&amp;!(f.firstChild&amp;&amp;f.firstChild.style&amp;&amp;f.firstChild.style.zIndex==='-1')&amp;&amp;transparent(getComputedStyle(f).backgroundColor))skin(f);
-    if(f&amp;&amp;flies.length&gt;before&amp;&amp;typeof setTimeout==='function'){detach(wrap,f);setTimeout(function(){settle(wrap);},760);}}
+    }
   }catch(err){}
   return out;
  };
@@ -9274,7 +9298,7 @@ const fxPreviewPayload={&quot;variant&quot;:&quot;v2&quot;,&quot;records&quot;:[
  window.fxSourceNewTest=Object.freeze({open:function(key){var d=news().find(function(x){return x.key===key;});if(d)open(d);},close:close,render:render});
  render();
 })();
-&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.87&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
+&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.88&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
 &lt;/html&gt;"></iframe></template><script>const fxVariant="v2";// This parent persists only the isolated synthetic route, never tokens or business data.
 const fxKey='fanaxy.synthetic.ui.v2329.'+fxVariant;
 window.addEventListener('message',e=>{
@@ -14815,7 +14839,7 @@ window.FANAXY_RELEASE_CONFIG={
  google:{clientId:'572542517903-838346ubpiappoibgm0o5632mr74qplq.apps.googleusercontent.com',emailSha256:'52f55def066a34e70692fd1aff6db13f92a6ded949661c53602761290d716ccf',book:'1wg8vLcBEscfiEC6Cz7CElodBLsHEpFD78Cdzec0czC0',title:'Fanaxy｜受控資料移轉 v2.2.5 測試副本',archiveSheetId:1290947824}
 };
 
-</script><script>// Fanaxy v2.3.87 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
+</script><script>// Fanaxy v2.3.88 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
 // Microsoft: MSAL 4.x redirect login, token cache in localStorage, engine auth session
 // (approved account + drive only). Data: shared browser runtime (OneDrive version chain).
 // Google: optional click-to-connect, open-time source import (read-only, no Gmail scope).
@@ -14837,7 +14861,7 @@ const SCOPES=['https://graph.microsoft.com/User.Read','https://graph.microsoft.c
 const $=id=>document.getElementById(id);
 // v2.3.87: the version, from this file's first line, is shown at the top of the timing panel and (via the build) at
 // the bottom of the home page inside the UI frame.
-const FX_VERSION='v2.3.87';
+const FX_VERSION='v2.3.88';
 // ---- v2.3.77 (A) timing ----
 // ?timing=1 turns the panel on for this device, ?timing=0 off (kept in localStorage because the
 // Microsoft sign-in redirect drops the address query). Times are ms since the page started loading.
@@ -14850,10 +14874,14 @@ function mark(name,extra=''){try{tm.marks.push([name,Math.round(performance.now(
 function reqKind(x){if(x.host!=='graph.microsoft.com')return '下載檔案';const p=x.pathname.replace(/^\/v1\.0/,'');if(p==='/me')return '帳號';if(p==='/me/drive')return '雲端硬碟';if(p==='/me/drive/root')return '根目錄';if(p.endsWith('/children'))return '列清單';if(p.includes(':/'))return '找檔案';return x.search.includes('thumbnails')?'照片資訊':'項目資訊';}
 function countFetch(u,o){let x=null;try{x=new URL(String(u instanceof Request?u.url:u));}catch{}if(x?.host==='graph.microsoft.com')tm.net.graph++;else tm.net.other++;const k=x?reqKind(x):'?',s=performance.now(),p=fetch(u,o),done=ok=>{try{tm.req.push([k+(ok?'':' 失敗'),Math.round(s),Math.round(performance.now()-s)]);if(tm.on)drawTiming();}catch{}};p.then(()=>done(true),()=>done(false));return p;}
 const netFetcher=()=>T?.graphFetcher?{fetcher:T.graphFetcher}:tm.on?{fetcher:countFetch}:{};
-function drawTiming(){let b=$('fx-timing');if(!document.body)return;if(!b){b=document.createElement('div');b.id='fx-timing';b.style.cssText='position:fixed;left:6px;bottom:6px;z-index:2147483647;max-width:94vw;max-height:60vh;overflow:auto;background:rgba(0,0,0,.82);color:#fff;font:11px/1.4 ui-monospace,Menlo,monospace;padding:6px 8px;border-radius:6px;white-space:pre';const t=document.createElement('div');t.id='fx-timing-text';const row=document.createElement('div');row.style.cssText='margin-top:4px;display:flex;gap:6px';
+// v2.3.88: the panel sits at the top (it covered the tab bar at the bottom) and can be folded to a small button;
+// folded or not is kept on this device.
+const TIMING_MIN_KEY='fanaxy.timing.min.v2388';
+function foldTiming(b,min){try{min?localStorage.setItem(TIMING_MIN_KEY,'1'):localStorage.removeItem(TIMING_MIN_KEY);}catch{}b.dataset.min=min?'1':'';$('fx-timing-text').hidden=min;$('fx-timing-row').hidden=min;$('fx-timing-open').hidden=!min;b.style.overflow=min?'visible':'auto';b.style.padding=min?'0':'6px 8px';b.style.background=min?'transparent':'rgba(0,0,0,.82)';}
+function drawTiming(){let b=$('fx-timing');if(!document.body)return;if(!b){b=document.createElement('div');b.id='fx-timing';b.style.cssText='position:fixed;left:6px;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:2147483647;max-width:94vw;max-height:45vh;overflow:auto;background:rgba(0,0,0,.82);color:#fff;font:11px/1.4 ui-monospace,Menlo,monospace;padding:6px 8px;border-radius:6px;white-space:pre';const t=document.createElement('div');t.id='fx-timing-text';const row=document.createElement('div');row.id='fx-timing-row';row.style.cssText='margin-top:4px;display:flex;gap:6px;flex-wrap:wrap';const open=document.createElement('button');open.id='fx-timing-open';open.type='button';open.hidden=true;open.textContent='計時 '+FX_VERSION+' ▾';open.style.cssText='font:11px sans-serif;padding:3px 8px;border-radius:999px;border:0;background:rgba(0,0,0,.7);color:#fff';open.onclick=()=>foldTiming(b,false);
   const btn=(label,fn)=>{const x=document.createElement('button');x.type='button';x.textContent=label;x.style.cssText='font:11px sans-serif';x.onclick=fn;row.append(x);};
-  btn('複製',()=>navigator.clipboard?.writeText($('fx-timing-text').textContent).catch(()=>{}));btn('完整重新驗證',()=>{location.href=location.pathname+'?verify=full';});btn('關閉計時',()=>{try{localStorage.removeItem(TIMING_KEY);}catch{}b.remove();tm.on=false;});
-  b.append(t,row);document.body.append(b);}
+  btn('複製',()=>navigator.clipboard?.writeText($('fx-timing-text').textContent).catch(()=>{}));btn('完整重新驗證',()=>{location.href=location.pathname+'?verify=full';});btn('收起',()=>foldTiming(b,true));btn('關閉計時',()=>{try{localStorage.removeItem(TIMING_KEY);}catch{}b.remove();tm.on=false;});
+  b.append(open,t,row);document.body.append(b);let min=false;try{min=localStorage.getItem(TIMING_MIN_KEY)==='1';}catch{}foldTiming(b,min);}
  const lines=['Fanaxy V2 '+FX_VERSION,...tm.marks.map(([n,ms,x])=>String(ms).padStart(6)+' ms  '+n+(x?'  '+x:''))];const ph=state.photos?.stats?.();
  lines.push('網路：Graph '+tm.net.graph+' 次，其他下載 '+tm.net.other+' 次'+(ph?'；照片：這台裝置取用 '+ph.cached+'（原圖 '+(ph.fullCached??0)+'），確認沒變 '+ph.revalidated+'，下載 '+ph.downloaded+'（原圖 '+(ph.fullDownloaded??0)+'）':''));
  const en=tm.entries;lines.push('OneDrive 紀錄檔：這台裝置取用 '+(en.store+en.local)+'（IndexedDB '+en.store+'，localStorage '+en.local+'），要下載 '+en.miss);
