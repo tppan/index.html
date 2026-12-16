@@ -9274,7 +9274,7 @@ const fxPreviewPayload={&quot;variant&quot;:&quot;v2&quot;,&quot;records&quot;:[
  window.fxSourceNewTest=Object.freeze({open:function(key){var d=news().find(function(x){return x.key===key;});if(d)open(d);},close:close,render:render});
  render();
 })();
-&lt;/script&gt;&lt;/body&gt;
+&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.87&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
 &lt;/html&gt;"></iframe></template><script>const fxVariant="v2";// This parent persists only the isolated synthetic route, never tokens or business data.
 const fxKey='fanaxy.synthetic.ui.v2329.'+fxVariant;
 window.addEventListener('message',e=>{
@@ -14815,7 +14815,7 @@ window.FANAXY_RELEASE_CONFIG={
  google:{clientId:'572542517903-838346ubpiappoibgm0o5632mr74qplq.apps.googleusercontent.com',emailSha256:'52f55def066a34e70692fd1aff6db13f92a6ded949661c53602761290d716ccf',book:'1wg8vLcBEscfiEC6Cz7CElodBLsHEpFD78Cdzec0czC0',title:'Fanaxy｜受控資料移轉 v2.2.5 測試副本',archiveSheetId:1290947824}
 };
 
-</script><script>// Fanaxy v2.3.86 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
+</script><script>// Fanaxy v2.3.87 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
 // Microsoft: MSAL 4.x redirect login, token cache in localStorage, engine auth session
 // (approved account + drive only). Data: shared browser runtime (OneDrive version chain).
 // Google: optional click-to-connect, open-time source import (read-only, no Gmail scope).
@@ -14835,6 +14835,9 @@ const E=window.FanaxyBrowserEngine,VARIANT='v2';let C=null;
 const T=location.origin==='https://fanaxy.test'?window.__FANAXY_RELEASE_TEST__:null; // local tests only
 const SCOPES=['https://graph.microsoft.com/User.Read','https://graph.microsoft.com/Files.ReadWrite'];
 const $=id=>document.getElementById(id);
+// v2.3.87: the version, from this file's first line, is shown at the top of the timing panel and (via the build) at
+// the bottom of the home page inside the UI frame.
+const FX_VERSION='v2.3.87';
 // ---- v2.3.77 (A) timing ----
 // ?timing=1 turns the panel on for this device, ?timing=0 off (kept in localStorage because the
 // Microsoft sign-in redirect drops the address query). Times are ms since the page started loading.
@@ -14851,7 +14854,7 @@ function drawTiming(){let b=$('fx-timing');if(!document.body)return;if(!b){b=doc
   const btn=(label,fn)=>{const x=document.createElement('button');x.type='button';x.textContent=label;x.style.cssText='font:11px sans-serif';x.onclick=fn;row.append(x);};
   btn('複製',()=>navigator.clipboard?.writeText($('fx-timing-text').textContent).catch(()=>{}));btn('完整重新驗證',()=>{location.href=location.pathname+'?verify=full';});btn('關閉計時',()=>{try{localStorage.removeItem(TIMING_KEY);}catch{}b.remove();tm.on=false;});
   b.append(t,row);document.body.append(b);}
- const lines=tm.marks.map(([n,ms,x])=>String(ms).padStart(6)+' ms  '+n+(x?'  '+x:''));const ph=state.photos?.stats?.();
+ const lines=['Fanaxy V2 '+FX_VERSION,...tm.marks.map(([n,ms,x])=>String(ms).padStart(6)+' ms  '+n+(x?'  '+x:''))];const ph=state.photos?.stats?.();
  lines.push('網路：Graph '+tm.net.graph+' 次，其他下載 '+tm.net.other+' 次'+(ph?'；照片：這台裝置取用 '+ph.cached+'（原圖 '+(ph.fullCached??0)+'），確認沒變 '+ph.revalidated+'，下載 '+ph.downloaded+'（原圖 '+(ph.fullDownloaded??0)+'）':''));
  const en=tm.entries;lines.push('OneDrive 紀錄檔：這台裝置取用 '+(en.store+en.local)+'（IndexedDB '+en.store+'，localStorage '+en.local+'），要下載 '+en.miss);
  const errs=Object.entries(tm.err);if(errs.length)lines.push('存檔問題：'+errs.map(([w,m])=>w+' '+m).join('；'));
