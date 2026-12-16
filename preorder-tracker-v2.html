@@ -8803,9 +8803,9 @@ const fxPreviewPayload={&quot;variant&quot;:&quot;v2&quot;,&quot;records&quot;:[
  window.openModal=function(id){if(!permit())return say('目前無法儲存，請稍候再試。');if(id&amp;&amp;!editable.has(id))return say('此訂單已有平台關聯或待確認，暫不允許修改。');formEpoch++;const old=id?data.find(x=&gt;x.id===id):null;baseCoverColor=old?.coverColor||'';baseAutoColor=old?.autoColor||'';colorDirty=false;formId=id||null;formHead=structuredClone(head);discountInput.value=String(id?(data.find(x=&gt;x.id===id)?.discount??0):0);originalModal(id);if(id){const rec=data.find(x=&gt;x.id===id);document.querySelectorAll('#itemRows tr').forEach((r,i)=&gt;{r.dataset.fxOriginalIndex=String(i);if(rec.itemList[i].price===0)r.querySelector('.ir-price').value='0';});calcTotal();}};
  window.editFromPreorderView=function(){if(!permit())return;const id=viewPreorderId;if(!editable.has(id))return say('平台關聯或待確認訂單不可修改。');window.closePreorderView();window.openModal(id);};
  window.closeModal=function(){if(working||imageWorking||pendingIntent)return;formEpoch++;originalModalClose();formId=null;};
- async function prepare(request){if(!permit())return;working=true;const epoch=authEpoch;try{const r=await rpc({action:'prepare',...request});if(!authorized||epoch!==authEpoch){if(r.planId)await rawRpc({action:'cancel',planId:r.planId});return;}if(r.status==='REVIEW_REQUIRED'){pendingIntent={planId:r.planId,id:r.id,kind:r.kind,formSnapshot:request.kind==='form'?JSON.stringify(request.form):null,quick:request.kind==='quick'||request.kind==='allocation'||request.kind==='link',authEpochAtPrepare:epoch,operation:request.operation};say((request.kind==='link'?(request.choices?.some(x=&gt;x.mode==='reclass_shipping')?'確認演唱會關聯：將原已認列運費轉列周邊，總額不變。':'確認演唱會關聯：'):request.kind==='allocation'?'確認費用歸屬：':request.kind==='quick'?quickLabel(request.operation,request.id):r.kind==='delete'?'刪除':r.kind==='create'?'新增':'修改')+'訂單 #'+r.id+'？',true);if(r.kind!=='delete'){info.textContent='儲存中…';yes.hidden=true;no.disabled=true;setTimeout(async()=&gt;{no.disabled=false;await yes.onclick();if(pendingIntent&amp;&amp;!working){info.textContent='還沒儲存，請按確認儲存。';yes.hidden=false;}},0);}}else if(r.status==='NO_CHANGE'){say('沒有變更，未建立新版本。');}else say('未儲存：'+(r.reason||r.status));}finally{working=false;}}
+ async function prepare(request){if(!permit())return;working=true;const epoch=authEpoch;try{const r=await rpc({action:'prepare',...request});if(!authorized||epoch!==authEpoch){if(r.planId)await rawRpc({action:'cancel',planId:r.planId});return;}if(r.status==='REVIEW_REQUIRED'){pendingIntent={planId:r.planId,id:r.id,kind:r.kind,formSnapshot:request.kind==='form'?JSON.stringify(request.form):null,quick:request.kind==='quick'||request.kind==='allocation'||request.kind==='link',authEpochAtPrepare:epoch,operation:request.operation};say((request.kind==='link'?(request.choices?.some(x=&gt;x.mode==='reclass_shipping')?'確認演唱會關聯：將原已認列運費轉列周邊，總額不變。':'確認演唱會關聯：'):request.kind==='allocation'?'確認費用歸屬：':request.kind==='quick'?quickLabel(request.operation,request.id):r.kind==='delete'?'刪除':r.kind==='create'?'新增':'修改')+'訂單 #'+r.id+'？',true);if(r.kind!=='delete'){info.textContent='儲存中…';yes.hidden=true;no.disabled=true;setTimeout(async()=&gt;{no.disabled=false;try{await yes.onclick();}finally{fxShowForm('sheetOverlay');}if(pendingIntent&amp;&amp;!working){info.textContent='還沒儲存，請按確認儲存。';yes.hidden=false;}},0);}}else if(r.status==='NO_CHANGE'){say('沒有變更，未建立新版本。');}else say('未儲存：'+(r.reason||r.status));}finally{working=false;}}
  window.fxSourceNewPrepare=create=&gt;{if(!permit())return say('目前無法儲存，請稍候再試。');return prepare({kind:'source-new',head:structuredClone(head),id:null,create});};
- window.saveItem=()=&gt;{if(!document.getElementById('sheetOverlay').classList.contains('show'))return;return prepare({kind:'form',head:formHead,id:formId,form:form()});};
+ window.saveItem=()=&gt;{if(!document.getElementById('sheetOverlay').classList.contains('show'))return;if(permit()){fxHideForm('sheetOverlay');say('儲存中…');}return prepare({kind:'form',head:formHead,id:formId,form:form()}).finally(()=&gt;{if(!pendingIntent)fxShowForm('sheetOverlay');});};
  window.delItem=window.delFromPreorderView=id=&gt;{if(!editable.has(id))return say('平台關聯或待確認訂單不可刪除。');return prepare({kind:'delete',head,id});};
  no.onclick=async()=&gt;{if(working)return;working=true;try{if(pendingIntent)await rpc({action:'cancel',planId:pendingIntent.planId});pendingIntent=null;review.hidden=true;}finally{working=false;}};
  yes.onclick=async()=&gt;{if(!authorized||!backendReady||working||!pendingIntent)return;working=true;yes.disabled=true;no.disabled=true;const intent=pendingIntent;try{if(intent.authEpochAtPrepare!==authEpoch){await rpc({action:'cancel',planId:intent.planId});pendingIntent=null;say('授權已變更，請重新操作。');return;}if(intent.formSnapshot!==null&amp;&amp;JSON.stringify(form())!==intent.formSnapshot){await rpc({action:'cancel',planId:intent.planId});pendingIntent=null;say('確認前表單已變更，請重新儲存。');return;}const r=await rpc({action:'confirm',planId:intent.planId,confirmed:true});pendingIntent=null;if(r.status==='VERIFIED'){const pv=document.getElementById('preorderView'),detail=intent.quick&amp;&amp;pv.classList.contains('show')&amp;&amp;viewPreorderId===intent.id,y=pv.scrollTop;apply(r);if(intent.quick){render();if(detail){window.openPreorderView(intent.id);pv.scrollTop=y;}}else{formEpoch++;originalModalClose();formId=null;if(pv.classList.contains('show'))originalClose();originalSwitch('preorder');document.getElementById('fabBtn').style.display='flex';}capture();say('已儲存。');setTimeout(()=&gt;{if(!pendingIntent&amp;&amp;!working&amp;&amp;info.textContent==='已儲存。')review.hidden=true;},1500);}else {backendReady=false;say('未確認儲存：'+(r.reason||r.status)+'。請勿重送。');}}finally{working=false;yes.disabled=false;no.disabled=false;}};
@@ -8901,8 +8901,8 @@ const fxPreviewPayload={&quot;variant&quot;:&quot;v2&quot;,&quot;records&quot;:[
  window.openConcertModal=function(id){if(!cpermit())return;if(id&amp;&amp;!concertEditable.has(id))return csay('這場目前不能修改。');concertFormEpoch++;concertFormAuth=authEpoch;concertFormId=id||null;concertFormRevision=concertRevision;concertFormHead=structuredClone(head);originalConcertModal(id);const old=concertData.find(x=&gt;x.id===id);concertMedia={cover:old?.cover||'',autoColor:old?.autoColor||'',autoTextColor:old?.autoTextColor||''};if(id){const c=concertData.find(x=&gt;x.id===id);for(const [key,field] of [['price','c-price'],['shipFee','c-ship-fee']])if(document.getElementById(field))document.getElementById(field).value=c[key]??'';}};
  window.closeConcertModal=function(){if(concertWorking||concertIntent)return;concertFormEpoch++;originalConcertModalClose();concertFormId=null;concertMedia=null;};
  window.editFromView=window.editFromConcertView=function(){const id=viewConcertId;if(!concertEditable.has(id))return csay('這場目前不能修改，沒有變更。');window.openConcertModal(id);};
- async function cprepare(req){if(!cpermit())return;concertWorking=true;const epoch=authEpoch;try{const r=await rpc({action:'prepare',...req});if(!authorized||authEpoch!==epoch){if(r.planId)await rpc({action:'cancel',planId:r.planId});return;}if(r.status==='REVIEW_REQUIRED'){concertIntent={...r,epoch,tear:req.tear===true,formSnapshot:req.kind==='concert-form'?JSON.stringify([req.form,req.media]):null};csay((r.kind==='photos'?({'add':'新增 '+(req.images?.length||0)+' 張照片','delete':'移除選定照片','reorder':'重新排序照片'})[req.operation]:({create:'新增',edit:'修改',delete:'刪除',participation:req.tear?'撕票入場（更新參與狀態）':'更新參與狀態',undo:'復原撕票前參與狀態'})[r.kind])+(r.kind==='photos'?'（場次 #'+r.id+'）':'場次 #'+r.id)+'？',true);if(!(r.kind==='delete'||r.kind==='photos'&amp;&amp;req.operation==='delete')){if(req.tear)concertReview.hidden=true;else concertMessage.textContent='儲存中…';cy.hidden=true;cn.disabled=true;setTimeout(async()=&gt;{cn.disabled=false;await cy.onclick();if(concertIntent&amp;&amp;!concertWorking)csay('還沒儲存，請按確認儲存。',true);},0);}}else csay(r.status==='NO_CHANGE'?'沒有變更，未建立新版本。':'未儲存：'+(r.reason||r.status));}finally{concertWorking=false;}}
- window.saveConcert=()=&gt;{if(!document.getElementById('concertSheetOverlay').classList.contains('show'))return;if(concertFormAuth!==authEpoch)return csay('授權已變更，請關閉表單後重新編輯。');return cprepare({kind:'concert-form',id:concertFormId,head:concertFormHead,concertRevision:concertFormRevision,form:cform(),media:structuredClone(concertMedia)});};
+ async function cprepare(req){if(!cpermit())return;concertWorking=true;const epoch=authEpoch;try{const r=await rpc({action:'prepare',...req});if(!authorized||authEpoch!==epoch){if(r.planId)await rpc({action:'cancel',planId:r.planId});return;}if(r.status==='REVIEW_REQUIRED'){concertIntent={...r,epoch,tear:req.tear===true,formSnapshot:req.kind==='concert-form'?JSON.stringify([req.form,req.media]):null};csay((r.kind==='photos'?({'add':'新增 '+(req.images?.length||0)+' 張照片','delete':'移除選定照片','reorder':'重新排序照片'})[req.operation]:({create:'新增',edit:'修改',delete:'刪除',participation:req.tear?'撕票入場（更新參與狀態）':'更新參與狀態',undo:'復原撕票前參與狀態'})[r.kind])+(r.kind==='photos'?'（場次 #'+r.id+'）':'場次 #'+r.id)+'？',true);if(!(r.kind==='delete'||r.kind==='photos'&amp;&amp;req.operation==='delete')){if(req.tear)concertReview.hidden=true;else concertMessage.textContent='儲存中…';cy.hidden=true;cn.disabled=true;setTimeout(async()=&gt;{cn.disabled=false;try{await cy.onclick();}finally{fxShowForm('concertSheetOverlay');}if(concertIntent&amp;&amp;!concertWorking)csay('還沒儲存，請按確認儲存。',true);},0);}}else csay(r.status==='NO_CHANGE'?'沒有變更，未建立新版本。':'未儲存：'+(r.reason||r.status));}finally{concertWorking=false;}}
+ window.saveConcert=()=&gt;{if(!document.getElementById('concertSheetOverlay').classList.contains('show'))return;if(concertFormAuth!==authEpoch)return csay('授權已變更，請關閉表單後重新編輯。');if(cpermit()){fxHideForm('concertSheetOverlay');csay('儲存中…');}return cprepare({kind:'concert-form',id:concertFormId,head:concertFormHead,concertRevision:concertFormRevision,form:cform(),media:structuredClone(concertMedia)}).finally(()=&gt;{if(!concertIntent)fxShowForm('concertSheetOverlay');});};
  window.deleteConcert=window.delConcert=id=&gt;cprepare({kind:'concert-delete',id,head,concertRevision});window.deleteConcertFromView=()=&gt;window.deleteConcert(viewConcertId);
  window.setParticipation=window.setParticipationFromView=(id,mode)=&gt;cprepare({kind:'concert-participation',id,mode,head,concertRevision});window.setAttended=window.setAttendedFromView=(id,v)=&gt;window.setParticipation(id,v?'live':'none');window.fxTearAllowed=tab=&gt;cpermit()&amp;&amp;tab?.isConnected&amp;&amp;!tab.classList.contains('static-tab')&amp;&amp;concertEditable.has(Number(tab.dataset.id))&amp;&amp;currentTab==='concert'&amp;&amp;viewConcertId==null;
  window.tearTicket=async tab=&gt;{if(!window.fxTearAllowed(tab)||tab.dataset.ok!=='1'){if(tab){tab.style.transform='';tab.style.transition='';}return;}tearTab=tab;tab.style.transform='';tab.style.transition='';await cprepare({kind:'concert-participation',id:Number(tab.dataset.id),mode:'live',tear:true,head,concertRevision});if(!concertIntent)tearTab=null;};
@@ -8942,7 +8942,7 @@ const fxPreviewPayload={&quot;variant&quot;:&quot;v2&quot;,&quot;records&quot;:[
 
  window.fxPreviewCapture=capture;window.fxPreviewRestore=restore;
 })();
-&lt;/script&gt;&lt;style id=&quot;fx-lift&quot;&gt;.tabbar{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 18px)!important}html[data-tabbar=&quot;float&quot;] .tabbar,html[data-tabbar=&quot;glass&quot;] .tabbar{bottom:calc(env(safe-area-inset-bottom,0px) + 24px)!important}#homePage,#concertPage,#mainContent{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 60px)!important}html[data-tabbar=&quot;float&quot;] #homePage,html[data-tabbar=&quot;float&quot;] #concertPage,html[data-tabbar=&quot;float&quot;] #mainContent,html[data-tabbar=&quot;glass&quot;] #homePage,html[data-tabbar=&quot;glass&quot;] #concertPage,html[data-tabbar=&quot;glass&quot;] #mainContent{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 102px)!important}.fab{bottom:calc(env(safe-area-inset-bottom,0px) + 74px)!important}html[data-tabbar=&quot;float&quot;] .fab,html[data-tabbar=&quot;glass&quot;] .fab{bottom:calc(env(safe-area-inset-bottom,0px) + 96px)!important}#fxToast{bottom:calc(env(safe-area-inset-bottom,0px) + 104px)!important}#undoBar{bottom:calc(env(safe-area-inset-bottom,0px) + 142px)!important}&lt;/style&gt;&lt;script&gt;// v2.3.67 photo bridge inside the sandboxed UI frame (no network here). The original UI asks
+&lt;/script&gt;&lt;style id=&quot;fx-lift&quot;&gt;.tabbar{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 18px)!important}html[data-tabbar=&quot;float&quot;] .tabbar,html[data-tabbar=&quot;glass&quot;] .tabbar{bottom:calc(env(safe-area-inset-bottom,0px) + 24px)!important}#homePage,#concertPage,#mainContent{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 60px)!important}html[data-tabbar=&quot;float&quot;] #homePage,html[data-tabbar=&quot;float&quot;] #concertPage,html[data-tabbar=&quot;float&quot;] #mainContent,html[data-tabbar=&quot;glass&quot;] #homePage,html[data-tabbar=&quot;glass&quot;] #concertPage,html[data-tabbar=&quot;glass&quot;] #mainContent{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 102px)!important}.fab{bottom:calc(env(safe-area-inset-bottom,0px) + 74px)!important}html[data-tabbar=&quot;float&quot;] .fab,html[data-tabbar=&quot;glass&quot;] .fab{bottom:calc(env(safe-area-inset-bottom,0px) + 96px)!important}#fxToast{bottom:calc(env(safe-area-inset-bottom,0px) + 104px)!important}#undoBar{bottom:calc(env(safe-area-inset-bottom,0px) + 142px)!important}&lt;/style&gt;&lt;style id=&quot;fx-saving&quot;&gt;#sheetOverlay.fx-saving,#concertSheetOverlay.fx-saving{visibility:hidden!important;pointer-events:none!important}&lt;/style&gt;&lt;script&gt;window.fxHideForm=function(id){var e=document.getElementById(id);if(!e)return;var a=document.activeElement;if(a&amp;&amp;e.contains(a)&amp;&amp;a.blur)a.blur();e.classList.add(&quot;fx-saving&quot;);};window.fxShowForm=function(id){var e=document.getElementById(id);if(e)e.classList.remove(&quot;fx-saving&quot;);};&lt;/script&gt;&lt;script&gt;// v2.3.67 photo bridge inside the sandboxed UI frame (no network here). The original UI asks
 // resolveThumb/resolveUrl for 'onedrive:&lt;id&gt;' photos; the parent page loads the verified bytes and
 // returns them; the frame shows them as local blob: URLs (allowed by its own CSP).
 (function(){
@@ -9059,10 +9059,12 @@ const fxPreviewPayload={&quot;variant&quot;:&quot;v2&quot;,&quot;records&quot;:[
 })();
 &lt;/script&gt;&lt;script&gt;// v2.3.83: concert list ticket stub (ADMIT ONE) fixes, inside the sandboxed UI frame. No data writes.
 // v2.3.84: 3. practice tear on a locked stub (see below).
-// v2.3.85: 4. the thin outline and shadow around the ticket come from a filter on the ticket's outer box.
-//    iPhone Safari does not redraw that filter while the stub moves, so the old outline and shadow of the
-//    whole ticket stayed where the stub had been. While a stub is dragged or flies off, the filter is now
-//    nudged every frame (a see-through extra shadow switched on and off), and put back when it ends.
+// v2.3.86: 4. the thin outline and shadow around the ticket come from a filter on the ticket's outer box
+//    (.ticket-wrap). iPhone Safari does not redraw the area the stub leaves, so the old outline and shadow
+//    stayed there (v2.3.85 tried nudging the filter every frame; it did not clear it). Now, while a stub is
+//    dragged or flies off, the moving copy carries that same filter itself, the outer box has none, and the
+//    outer filter comes back (switched off and on once, so Safari redraws it) when the copy is gone. The
+//    rest of the ticket shows without its thin outline for that moment.
 // 1. Only a ticket the engine lets you tear is draggable: show day passed, ticket bought (已取票/待取票),
 //    not marked 已入場, not an online type. Before, every past show was draggable, so dragging a 未購票
 //    show ended in &quot;未儲存：TEAR_NOT_AVAILABLE&quot;. Now it stays locked and says why.
@@ -9135,13 +9137,10 @@ const fxPreviewPayload={&quot;variant&quot;:&quot;v2&quot;,&quot;records&quot;:[
  }
  window.fxStubSkin=makeSkin;
  function repaint(wrap){if(!wrap)return;wrap.style.filter='none';void wrap.offsetWidth;requestAnimationFrame(function(){wrap.style.filter='';});}
- // 4. v2.3.85 keep the outer outline/shadow filter redrawn while a stub moves.
- var NUDGE=' drop-shadow(0 0 0 transparent)';
- function bump(wrap){if(!wrap)return;try{if(wrap.__fxBase===undefined){wrap.style.filter='';var f=getComputedStyle(wrap).filter;wrap.__fxBase=f&amp;&amp;f!=='none'?String(f):'';}if(!wrap.__fxBase)return;wrap.__fxOdd=!wrap.__fxOdd;wrap.style.filter=wrap.__fxBase+(wrap.__fxOdd?NUDGE:'');}catch(e){}}
- function queue(wrap){if(!wrap||wrap.__fxQ)return;wrap.__fxQ=1;requestAnimationFrame(function(){wrap.__fxQ=0;bump(wrap);});}
- function pump(wrap){var on=true,i=0;(function f(){if(!on||i++&gt;240)return;bump(wrap);requestAnimationFrame(f);})();return function(){on=false;};}
- function settle(wrap){if(!wrap)return;try{delete wrap.__fxBase;delete wrap.__fxOdd;}catch(e){}wrap.style.filter='';repaint(wrap);}
- window.fxTearOutline=Object.freeze({bump:bump,settle:settle});
+ // 4. v2.3.86 while a stub moves, its copy carries the outline/shadow filter itself and the outer box has none.
+ function detach(wrap,el){if(!wrap||!el)return;try{if(wrap.__fxBase===undefined){wrap.style.filter='';var f=getComputedStyle(wrap).filter;wrap.__fxBase=f&amp;&amp;f!=='none'?String(f):'';}if(!wrap.__fxBase)return;el.style.filter=wrap.__fxBase;wrap.style.filter='none';void wrap.offsetWidth;}catch(e){}}
+ function settle(wrap){if(!wrap)return;var had=wrap.__fxBase!==undefined;try{delete wrap.__fxBase;}catch(e){}if(had){wrap.style.filter='';repaint(wrap);}}
+ window.fxTearOutline=Object.freeze({detach:detach,settle:settle});
 
  // Drag: runs after the page's own handlers (registered earlier on the same element and phase).
  var drag=null;
@@ -9164,10 +9163,10 @@ const fxPreviewPayload={&quot;variant&quot;:&quot;v2&quot;,&quot;records&quot;:[
    wrap.appendChild(clone);
    var cut='inset(0 '+(tk.clientWidth-tab.offsetLeft)+'px 0 0)';
    tk.style.clipPath=cut;tk.style.webkitClipPath=cut;
-   drag={tab:tab,tk:tk,wrap:wrap,clone:clone,id:e.pointerId};bump(wrap);
+   drag={tab:tab,tk:tk,wrap:wrap,clone:clone,id:e.pointerId};detach(wrap,clone);
   }catch(err){endDrag();}
  });
- document.addEventListener('pointermove',function(e){if(drag&amp;&amp;drag.id===e.pointerId){drag.clone.style.transform=drag.tab.style.transform;queue(drag.wrap);}});
+ document.addEventListener('pointermove',function(e){if(drag&amp;&amp;drag.id===e.pointerId)drag.clone.style.transform=drag.tab.style.transform;});
  document.addEventListener('pointerup',function(e){if(drag&amp;&amp;drag.id===e.pointerId)endDrag();});
  document.addEventListener('pointercancel',function(e){if(drag&amp;&amp;drag.id===e.pointerId)endDrag();});
 
@@ -9176,12 +9175,12 @@ const fxPreviewPayload={&quot;variant&quot;:&quot;v2&quot;,&quot;records&quot;:[
  //    enough, flies off and the stub comes back). Nothing is saved, no status changes, no request is made.
  function practiceEnd(){
   if(!practice)return;var p=practice;practice=null;lastPractice={dy:p.dy,t:Date.now()};
-  var far=p.dy&gt;90,c=p.clone,stop=pump(p.wrap);
+  var far=p.dy&gt;90,c=p.clone;
   c.style.transition=far?'transform .55s cubic-bezier(.3,.6,.4,1),opacity .55s':'transform .25s ease-out';
   c.style.transform=far?'translate(40px,'+(p.wrap.clientHeight+60)+'px) rotate(32deg)':'';if(far)c.style.opacity='0';
   setTimeout(function(){if(c.parentNode)c.parentNode.removeChild(c);p.tk.style.clipPath='';p.tk.style.webkitClipPath='';
    if(far){p.tab.style.transition='opacity .3s';p.tab.style.opacity='0';void p.tab.offsetWidth;p.tab.style.opacity='';setTimeout(function(){p.tab.style.transition='';},320);}
-   stop();settle(p.wrap);},far?560:260);
+   settle(p.wrap);},far?560:260);
  }
  document.addEventListener('pointerdown',function(e){
   var t=window._tear;
@@ -9200,8 +9199,8 @@ const fxPreviewPayload={&quot;variant&quot;:&quot;v2&quot;,&quot;records&quot;:[
  document.addEventListener('pointermove',function(e){
   var p=practice;if(!p||p.id!==e.pointerId)return;
   p.dy=Math.max(0,e.clientY-p.y);
-  if(!p.shown&amp;&amp;p.dy&gt;=6){p.shown=true;p.wrap.appendChild(p.clone);var cut='inset(0 '+(p.tk.clientWidth-p.tab.offsetLeft)+'px 0 0)';p.tk.style.clipPath=cut;p.tk.style.webkitClipPath=cut;bump(p.wrap);}
-  var d=Math.min(p.dy,140);p.clone.style.transform='translateY('+(d*0.55)+'px) rotate('+(d*0.12)+'deg)';if(p.shown)queue(p.wrap);
+  if(!p.shown&amp;&amp;p.dy&gt;=6){p.shown=true;p.wrap.appendChild(p.clone);var cut='inset(0 '+(p.tk.clientWidth-p.tab.offsetLeft)+'px 0 0)';p.tk.style.clipPath=cut;p.tk.style.webkitClipPath=cut;detach(p.wrap,p.clone);}
+  var d=Math.min(p.dy,140);p.clone.style.transform='translateY('+(d*0.55)+'px) rotate('+(d*0.12)+'deg)';
   if(p.dy&gt;=6&amp;&amp;e.cancelable)e.preventDefault();
  },{passive:false});
  document.addEventListener('pointerup',function(e){if(practice&amp;&amp;practice.id===e.pointerId){if(practice.shown)practiceEnd();else practice=null;}});
@@ -9215,10 +9214,10 @@ const fxPreviewPayload={&quot;variant&quot;:&quot;v2&quot;,&quot;records&quot;:[
   var tk=tab&amp;&amp;tab.closest&amp;&amp;tab.closest('.ticket'),wrap=tab&amp;&amp;tab.closest&amp;&amp;tab.closest('.ticket-wrap'),skin=null,before=0;
   try{if(tk&amp;&amp;wrap){skin=makeSkin(tab,tk);before=wrap.querySelectorAll(':scope &gt; .ticket-tab.fly').length;}}catch(err){skin=null;}
   var out=baseAnim.apply(this,arguments);
-  if(wrap&amp;&amp;typeof setTimeout==='function'){var stop=pump(wrap);setTimeout(function(){stop();settle(wrap);},760);}
   try{
    if(skin){var flies=wrap.querySelectorAll(':scope &gt; .ticket-tab.fly'),f=flies[flies.length-1];
-    if(f&amp;&amp;flies.length&gt;before&amp;&amp;!(f.firstChild&amp;&amp;f.firstChild.style&amp;&amp;f.firstChild.style.zIndex==='-1')&amp;&amp;transparent(getComputedStyle(f).backgroundColor))skin(f);}
+    if(f&amp;&amp;flies.length&gt;before&amp;&amp;!(f.firstChild&amp;&amp;f.firstChild.style&amp;&amp;f.firstChild.style.zIndex==='-1')&amp;&amp;transparent(getComputedStyle(f).backgroundColor))skin(f);
+    if(f&amp;&amp;flies.length&gt;before&amp;&amp;typeof setTimeout==='function'){detach(wrap,f);setTimeout(function(){settle(wrap);},760);}}
   }catch(err){}
   return out;
  };
@@ -13330,6 +13329,24 @@ async function liveGraph({ identity, trust, approvedBinding, tokenProvider, stor
         }
     } need(new Set(rows.map(x => x.id)).size === rows.length && new Set(rows.map(x => x.name)).size === rows.length, 'DUPLICATE_ENTRY'); return rows.sort((a, b) => a.name.localeCompare(b.name)); }
     async function bytes(m, parent, max) { const before = meta(await get(item(m.id)), parent, m.name, max); need(same(before, m), 'READ_CHANGED'); const url = (0, Fanaxy_GraphDirectTransport_v2_3_8_mjs_1.downloadURL)(before['@microsoft.graph.downloadUrl']); await pinned(); const r = await fetcher(url, { ...opts, method: 'GET', signal: AbortSignal.timeout(30000) }); need(r.ok, 'DOWNLOAD_HTTP_' + r.status); const b = await bounded(r, max, before.size); const after = meta(await get(item(m.id)), parent, m.name, max); need(same(before, after), 'READ_CHANGED'); return b; }
+    // v2.3.86: one request per record, with the link from the folder list (see patch_v2386.py).
+    async function listed(m) {
+        const u = m['@microsoft.graph.downloadUrl'];
+        if (typeof u !== 'string' || !u)
+            return bytes(m, DF, MAX);
+        const url = (0, Fanaxy_GraphDirectTransport_v2_3_8_mjs_1.downloadURL)(u);
+        try {
+            await pinned();
+            const r = await fetcher(url, { ...opts, method: 'GET', signal: AbortSignal.timeout(30000) });
+            need(r.ok, 'DOWNLOAD_HTTP_' + r.status);
+            return await bounded(r, MAX, m.size);
+        }
+        catch (e) {
+            if (['TOKEN_CHANGED', 'RESPONSE_CAPACITY'].includes(e?.message))
+                throw e;
+            return bytes(m, DF, MAX);
+        }
+    }
     async function getBlob(ref) { const n = (0, codec_mjs_1.nameOf)(ref), r = await req(media + ':/' + n); if (r.status === 404)
         return null; need(r.ok, 'BLOB_HTTP_' + r.status); const m = meta(await json(r), I.mediaFolderId, n, 75000), b = await bytes(m, I.mediaFolderId, 75000); (0, codec_mjs_1.verifyBlob)(ref, b); return b; }
     async function collect(anchor, allowEmpty = false) { const [ck0, inv0] = await Promise.allSettled([check(), inventory()]); if (ck0.status === 'rejected')
@@ -13344,7 +13361,7 @@ async function liveGraph({ identity, trust, approvedBinding, tokenProvider, stor
         const i = next++;
         if (typeof hits[i] === 'string')
             continue;
-        raws[i] = new TextDecoder('utf-8', { fatal: true }).decode(await bytes(before[i], DF, MAX));
+        raws[i] = new TextDecoder('utf-8', { fatal: true }).decode(await listed(before[i])); /*v2.3.86*/
     } }; await Promise.all(Array.from({ length: Math.min(4, before.length) }, worker)); for (let i = 0; i < before.length; i++) {
         const m = before[i], ck = keys[i], hit = hits[i];
         if (typeof hit === 'string') {
@@ -14798,7 +14815,7 @@ window.FANAXY_RELEASE_CONFIG={
  google:{clientId:'572542517903-838346ubpiappoibgm0o5632mr74qplq.apps.googleusercontent.com',emailSha256:'52f55def066a34e70692fd1aff6db13f92a6ded949661c53602761290d716ccf',book:'1wg8vLcBEscfiEC6Cz7CElodBLsHEpFD78Cdzec0czC0',title:'Fanaxy｜受控資料移轉 v2.2.5 測試副本',archiveSheetId:1290947824}
 };
 
-</script><script>// Fanaxy v2.3.85 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
+</script><script>// Fanaxy v2.3.86 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
 // Microsoft: MSAL 4.x redirect login, token cache in localStorage, engine auth session
 // (approved account + drive only). Data: shared browser runtime (OneDrive version chain).
 // Google: optional click-to-connect, open-time source import (read-only, no Gmail scope).
