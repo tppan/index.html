@@ -9298,7 +9298,64 @@ const fxPreviewPayload={&quot;variant&quot;:&quot;v2&quot;,&quot;records&quot;:[
  window.fxSourceNewTest=Object.freeze({open:function(key){var d=news().find(function(x){return x.key===key;});if(d)open(d);},close:close,render:render});
  render();
 })();
-&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.88&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
+&lt;/script&gt;&lt;script&gt;// v2.3.89 inside the sandboxed UI frame: orders that V2 made by itself from new purchase mails, and
+// in-place refresh. Talks to the page around it only by messages (the frame has no storage or network).
+// - Every order whose note starts with 自動建立 gets a small 「自動」 tag in the order list.
+// - FX_AUTO {ids}: a floating 「自動新增 N 筆」 button; tapping it opens the order list showing only those
+//   orders, with 「顯示全部」 to go back (then the page remembers they were seen: FX_AUTO_SEEN).
+// - FX_REFRESH: read the verified data again and redraw in place. Waits while a form, sheet, typing,
+//   touch or scroll is in progress, and keeps the first visible order at the same place on screen.
+// - FX_IDLE_Q: answers whether the user is in the middle of something (the page writes only when not).
+(function(){
+ var MARK='自動建立',filter=null,shown=[],lastTouch=0,touching=false,refreshing=false;
+ var css=document.createElement('style');css.id='fx-auto-style';
+ css.textContent='.fx-auto-badge{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;font-size:11px;line-height:17px;font-weight:600;background:var(--accent,#3583CB);color:#fff;vertical-align:middle;flex:none}'
+  +'#fxAutoChip{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 8px);z-index:2147482000;display:flex;align-items:center;gap:2px;border-radius:999px;background:var(--accent,#3583CB);color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.22);font-size:13px}#fxAutoChip[hidden]{display:none}'
+  +'#fxAutoChip button{border:0;background:transparent;color:inherit;font:inherit;padding:7px 6px 7px 14px}#fxAutoChip .fx-x{padding:7px 12px 7px 6px;opacity:.85}'
+  +'.fx-auto-filter{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;padding:8px 12px;border-radius:10px;background:var(--surface2,#f4f4f4);color:var(--text,#222);font-size:13px}.fx-auto-filter button{border:1px solid var(--border,#ddd);background:var(--surface,#fff);color:var(--text,#222);border-radius:8px;padding:5px 10px;font-size:13px}';
+ document.head.appendChild(css);
+ var chip=document.createElement('div');chip.id='fxAutoChip';chip.hidden=true;
+ var open=document.createElement('button');open.type='button';var x=document.createElement('button');x.type='button';x.className='fx-x';x.textContent='✕';x.setAttribute('aria-label','不用看');
+ chip.appendChild(open);chip.appendChild(x);document.body.appendChild(chip);
+ function recs(){try{return Array.isArray(data)?data:[];}catch(e){return [];}}
+ function isAuto(d){return !!d&amp;&amp;typeof d.note==='string'&amp;&amp;d.note.indexOf(MARK)===0;}
+ function byId(id){var a=recs();for(var i=0;i&lt;a.length;i++)if(Number(a[i].id)===id)return a[i];return null;}
+ function seen(ids){if(ids.length)parent.postMessage({type:'FX_AUTO_SEEN',ids:ids},'*');}
+ function decorate(){var cards=document.getElementById('cards');if(!cards)return;var cells=cards.querySelectorAll('.swipe-cell[data-id]'),left=0;
+  for(var i=0;i&lt;cells.length;i++){var c=cells[i],id=Number(c.getAttribute('data-id')),d=byId(id);
+   if(isAuto(d)&amp;&amp;!c.querySelector('.fx-auto-badge')){var s=c.querySelector('.fxpo-store');if(s){var b=document.createElement('span');b.className='fx-auto-badge';b.textContent='自動';s.insertAdjacentElement('afterend',b);}}
+   if(filter){if(filter.indexOf(id)&lt;0)c.style.display='none';else left++;}}
+  var old=cards.querySelector('.fx-auto-filter');if(old)old.remove();
+  if(filter){var head=cards.querySelector('.fxpo-list-heading span:last-child');if(head)head.textContent=left+' 筆訂單';
+   var bar=document.createElement('div');bar.className='fx-auto-filter';var t=document.createElement('span');t.textContent='只顯示自動新增的 '+left+' 筆';var all=document.createElement('button');all.type='button';all.textContent='顯示全部';
+   all.onclick=function(){var ids=filter||[];filter=null;seen(ids);if(typeof window.render==='function')window.render();};bar.appendChild(t);bar.appendChild(all);cards.insertBefore(bar,cards.firstChild);}}
+ var base=window.render;if(typeof base==='function')window.render=function(){var r=base.apply(this,arguments);try{decorate();}catch(e){}return r;};
+ function showChip(ids){shown=ids;open.textContent='自動新增 '+ids.length+' 筆';chip.hidden=false;}
+ open.onclick=function(){chip.hidden=true;filter=shown.slice();try{if(typeof switchTab==='function')switchTab('preorder');}catch(e){}
+  var f=document.getElementById('filterStatus'),q=document.getElementById('searchInput');if(f)f.value='';if(q)q.value='';if(typeof window.render==='function')window.render();
+  var cards=document.getElementById('cards');if(cards&amp;&amp;cards.scrollIntoView)cards.scrollIntoView({block:'start'});};
+ x.onclick=function(){chip.hidden=true;seen(shown);};
+ // Busy: a save in progress, any open sheet or dialog, typing, a touch or a scroll in the last 1.2 s.
+ ['touchstart','pointerdown'].forEach(function(t){document.addEventListener(t,function(){touching=true;lastTouch=Date.now();},{capture:true,passive:true});});
+ ['touchend','touchcancel','pointerup','pointercancel'].forEach(function(t){document.addEventListener(t,function(){touching=false;lastTouch=Date.now();},{capture:true,passive:true});});
+ document.addEventListener('scroll',function(){lastTouch=Date.now();},{capture:true,passive:true});
+ function busy(){if(refreshing||touching||Date.now()-lastTouch&lt;1200)return true;
+  try{var s=window.fxCrudTest&amp;&amp;window.fxCrudTest.state();if(s&amp;&amp;(s.working||s.pendingIntent))return true;}catch(e){}
+  if(document.querySelector('.sheet-overlay.show,#fxSrcNew:not([hidden]),dialog[open],.cv-open,.recap-open,.rc-immersive'))return true;
+  var a=document.activeElement;return !!a&amp;&amp;/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);}
+ function whenIdle(fn){if(!busy())return fn();setTimeout(function(){whenIdle(fn);},500);}
+ function scroller(){var e=document.getElementById('cards');while(e&amp;&amp;e!==document.body){var o=getComputedStyle(e).overflowY;if((o==='auto'||o==='scroll')&amp;&amp;e.scrollHeight&gt;e.clientHeight+1)return e;e=e.parentElement;}return document.scrollingElement||document.documentElement;}
+ function firstVisible(){var cells=document.querySelectorAll('#cards .swipe-cell[data-id]');for(var i=0;i&lt;cells.length;i++){var r=cells[i].getBoundingClientRect();if(r.height&gt;0&amp;&amp;r.bottom&gt;0)return {id:cells[i].getAttribute('data-id'),top:r.top};}return null;}
+ function refresh(reply){whenIdle(function(){refreshing=true;var sc=scroller(),anchor=firstVisible();
+  Promise.resolve().then(function(){if(!window.fxCrudTest||typeof window.fxCrudTest.refresh!=='function')throw Error('NO_REFRESH');return window.fxCrudTest.refresh();}).then(function(){
+   if(anchor){var c=document.querySelector('#cards .swipe-cell[data-id=&quot;'+anchor.id+'&quot;]');if(c){var dy=c.getBoundingClientRect().top-anchor.top;if(Math.abs(dy)&gt;1){if(sc===document.scrollingElement||sc===document.documentElement)window.scrollBy(0,dy);else sc.scrollTop+=dy;}}}
+   refreshing=false;reply(true);},function(){refreshing=false;reply(false);});});}
+ window.addEventListener('message',function(e){var m=e.data;if(e.source!==parent||!m||typeof m.type!=='string')return;
+  if(m.type==='FX_IDLE_Q')parent.postMessage({type:'FX_IDLE_A',id:m.id,idle:!busy()},'*');
+  else if(m.type==='FX_REFRESH')refresh(function(ok){parent.postMessage({type:'FX_REFRESH_DONE',id:m.id,ok:ok},'*');});
+  else if(m.type==='FX_AUTO'&amp;&amp;Array.isArray(m.ids)){var ids=m.ids.filter(function(i){return Number.isSafeInteger(i)&amp;&amp;isAuto(byId(i));});if(ids.length)showChip(ids);}});
+})();
+&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.89&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
 &lt;/html&gt;"></iframe></template><script>const fxVariant="v2";// This parent persists only the isolated synthetic route, never tokens or business data.
 const fxKey='fanaxy.synthetic.ui.v2329.'+fxVariant;
 window.addEventListener('message',e=>{
@@ -9393,7 +9450,7 @@ function(e){return e.hasOwnProperty("authorization_endpoint")&&e.hasOwnProperty(
 "index.mjs":function(module,exports,require){
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.itemsForTotal = exports.newSourceDrafts = exports.pendingSourceCreates = exports.pendingSourceReviews = exports.RELAY_STALE_MS = exports.relayDelta = exports.createRelaySource = exports.photoRefs = exports.createPhotoService = exports.hydrate = exports.detach = exports.imageValue = exports.randomUUID = exports.hex = exports.shaBytes = exports.createSourcePlanner = exports.digest = exports.canonical = exports.createGoogleTokenSource = exports.createOpenSync = exports.importArchivedDelta = exports.readArchivedDelta = exports.createAuthSession = exports.takeVerifyLog = exports.restoreVerifiedCheckpoint = exports.exportVerifiedCheckpoint = exports.taipeiDay = exports.project = exports.prepareAppend = exports.prepareCombined = exports.readHistory = exports.connectExistingUI = exports.openBrowserRuntime = exports.createBrowserRuntime = void 0;
+exports.AUTO_NOTE = exports.autoSourceCandidates = exports.itemsForTotal = exports.newSourceDrafts = exports.pendingSourceCreates = exports.pendingSourceReviews = exports.RELAY_STALE_MS = exports.relayDelta = exports.createRelaySource = exports.photoRefs = exports.createPhotoService = exports.hydrate = exports.detach = exports.imageValue = exports.randomUUID = exports.hex = exports.shaBytes = exports.createSourcePlanner = exports.digest = exports.canonical = exports.createGoogleTokenSource = exports.createOpenSync = exports.importArchivedDelta = exports.readArchivedDelta = exports.createAuthSession = exports.takeVerifyLog = exports.restoreVerifiedCheckpoint = exports.exportVerifiedCheckpoint = exports.taipeiDay = exports.project = exports.prepareAppend = exports.prepareCombined = exports.readHistory = exports.connectExistingUI = exports.openBrowserRuntime = exports.createBrowserRuntime = void 0;
 var runtime_mjs_1 = require("./runtime.mjs");
 Object.defineProperty(exports, "createBrowserRuntime", { enumerable: true, get: function () { return runtime_mjs_1.createBrowserRuntime; } });
 Object.defineProperty(exports, "openBrowserRuntime", { enumerable: true, get: function () { return runtime_mjs_1.openBrowserRuntime; } });
@@ -9444,6 +9501,8 @@ Object.defineProperty(exports, "pendingSourceCreates", { enumerable: true, get: 
 var source_new_mjs_1 = require("./app-migration-connected/source-new.mjs");
 Object.defineProperty(exports, "newSourceDrafts", { enumerable: true, get: function () { return source_new_mjs_1.newSourceDrafts; } });
 Object.defineProperty(exports, "itemsForTotal", { enumerable: true, get: function () { return source_new_mjs_1.itemsForTotal; } });
+Object.defineProperty(exports, "autoSourceCandidates", { enumerable: true, get: function () { return source_new_mjs_1.autoSourceCandidates; } });
+Object.defineProperty(exports, "AUTO_NOTE", { enumerable: true, get: function () { return source_new_mjs_1.AUTO_NOTE; } });
 
 },
 "runtime.mjs":function(module,exports,require){
@@ -10599,7 +10658,7 @@ const migration_mjs_1 = require("../app-migration-connected/migration.mjs");
 const Fanaxy_SafeMerge_v2_3_2_preview_mjs_1 = require("../merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs");
 const source_link_mjs_1 = require("../app-migration-connected/source-link.mjs");
 const source_create_mjs_1 = require("../app-migration-connected/source-create.mjs"); /*v2376*/
-const source_new_mjs_1 = require("../app-migration-connected/source-new.mjs"); /*v2384*/
+const source_new_mjs_1 = require("../app-migration-connected/source-new.mjs"); /*v2384*/ /*v2389*/
 const cp = x => JSON.parse((0, Fanaxy_VersionStore_v2_3_5_preview_mjs_1.canonical)(x)), eq = (a, b) => (0, Fanaxy_VersionStore_v2_3_5_preview_mjs_1.canonical)(a) === (0, Fanaxy_VersionStore_v2_3_5_preview_mjs_1.canonical)(b), need = (v, e) => { if (!v)
     throw Error(e); };
 const hex = x => typeof x === 'string' && /^[a-f0-9]{64}$/.test(x), exact = (x, keys) => x && typeof x === 'object' && !Array.isArray(x) && Object.keys(x).sort().join(',') === keys.slice().sort().join(',');
@@ -10729,6 +10788,10 @@ async function prepareCombined(state, command) {
     else if (c.kind === 'source-new-create') {
         need(exact(c, ['kind', 'create']), 'SOURCE_NEW_COMMAND'); // v2.3.84: one new APP order from one new Gmail source.
         n.orders = (await (0, source_new_mjs_1.createFromNewSource)(s, c.create, s.concertView.concerts)).orders;
+    }
+    else if (c.kind === 'source-new-auto') {
+        need(exact(c, ['kind', 'creates']), 'SOURCE_AUTO_COMMAND'); // v2.3.89: new APP orders made by V2 itself from new purchase mails.
+        n.orders = (await (0, source_new_mjs_1.createFromNewSourcesAuto)(s, c.creates, s.concertView.concerts)).orders;
     }
     else
         throw Error('COMBINED_COMMAND');
@@ -13030,10 +13093,12 @@ async function createFromSources(orders, creates, concerts) {
 "app-migration-connected/source-new.mjs":function(module,exports,require){
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.NEW_SOURCE_CATEGORIES = void 0;
+exports.MAX_AUTO = exports.AUTO_SINCE = exports.AUTO_NOTE = exports.NEW_SOURCE_CATEGORIES = void 0;
 exports.itemsForTotal = itemsForTotal;
 exports.newSourceDrafts = newSourceDrafts;
 exports.createFromNewSource = createFromNewSource;
+exports.autoSourceCandidates = autoSourceCandidates;
+exports.createFromNewSourcesAuto = createFromNewSourcesAuto;
 // v2.3.84 one-click order from a NEW Gmail source. Pure: no network, storage or token.
 // A source that the Gmail sync found after the import (in state.gmail, not yet in the order input or the
 // registry) becomes one new editable APP order, only after the user confirms it in V2:
@@ -13131,8 +13196,9 @@ function validate(c) {
     const a = c.allocation;
     need(exact(a, ['mode', 'owner', 'category']) && a.mode === 'whole' && (a.owner === 'personal' ? exports.NEW_SOURCE_CATEGORIES.includes(a.category) : a.owner === 'proxy' && a.category === null), 'SOURCE_NEW_ALLOCATION');
 }
-async function createFromNewSource(state, create, concerts) {
+async function createFromNewSource(state, create, concerts, note = '') {
     validate(create);
+    need(typeof note === 'string' && note.length <= 200 && !/[<>]/.test(note), 'SOURCE_NEW_COMMAND');
     const orders = state.orders, gmail = state.gmail;
     need(!known(orders).has(create.key), 'SOURCE_NEW_ALREADY_ADDED');
     need((0, Fanaxy_VersionStore_v2_3_5_preview_mjs_1.canonical)(gmail.data.orders[0]) === (0, Fanaxy_VersionStore_v2_3_5_preview_mjs_1.canonical)(orders.input.orders[0]) && (0, Fanaxy_VersionStore_v2_3_5_preview_mjs_1.canonical)(gmail.data.items[0]) === (0, Fanaxy_VersionStore_v2_3_5_preview_mjs_1.canonical)(orders.input.items[0]), 'SOURCE_NEW_HEADER');
@@ -13153,8 +13219,55 @@ async function createFromNewSource(state, create, concerts) {
     need(check && check.complete, 'SOURCE_NEW_ALLOCATION');
     const before = Fanaxy_OrderRegistry_v2_3_1_preview_mjs_1.default.validate(n.input.registry);
     n.input.registry = Fanaxy_OrderRegistry_v2_3_1_preview_mjs_1.default.replace(before, before.revision, [...before.records, { key: s.key, merchant: s.merchant, action: 'create_pending', currency: s.currency, total: s.amount, purchaseDate: s.dateRaw ?? null, appId: null, appTitle: null, allocation: check.parts, membership: null }]);
-    const fields = { store: create.title, shop: clean(s.raw[1], 200) || s.merchant, date, currency: s.currency, eta: '', delivery: clean(s.delivery, 200), status: STATUS[s.status] ?? 'pending', paid, place: '', note: '' };
+    const fields = { store: create.title, shop: clean(s.raw[1], 200) || s.merchant, date, currency: s.currency, eta: '', delivery: clean(s.delivery, 200), status: STATUS[s.status] ?? 'pending', paid, place: '', note };
     return (0, source_create_mjs_1.createFromSources)(n, [{ key: s.key, fields, items: fit.items, discount: fit.discount, allocation: create.allocation, concertLinks: null }], concerts);
+}
+// ---- v2.3.89 automatic orders from new purchase mails ----
+// V2 creates these by itself right after the open-time Gmail check (the Apps Script relay collects the
+// mails in the background). Same checks and same order shape as the one-click path above; the note
+// marks the order so the screen can tag it 「自動」 and the user can review or delete it as usual.
+exports.AUTO_NOTE = '自動建立';
+exports.AUTO_SINCE = '2026-12-16T00:00:00+08:00';
+exports.MAX_AUTO = 10;
+const ORDER_NOTICE = /(^|；)(訂購通知|付款通知)(；|$)/, PAID_NOTICE = /(^|；)付款通知(；|$)/;
+function notices(gmail, key) { return (gmail.data.events ?? []).slice(1).filter(e => e[1] === key && typeof e[4] === 'string' && typeof e[3] === 'string' && !isNaN(Date.parse(e[3]))); }
+function autoSourceCandidates(state, since = exports.AUTO_SINCE) {
+    const from = Date.parse(since), out = [], numbers = new Set();
+    for (const s of sources(state.gmail))
+        if (s.orderNumber != null && s.orderNumber !== '')
+            numbers.add(s.merchant + '\u0000' + String(s.orderNumber));
+    const have = known(state.orders), knownNumbers = new Set();
+    for (const s of sources(state.gmail))
+        if (have.has(s.key) && s.orderNumber != null && s.orderNumber !== '')
+            knownNumbers.add(s.merchant + '\u0000' + String(s.orderNumber));
+    for (const d of newSourceDrafts(state)) {
+        if (d.blocked)
+            continue;
+        const ev = notices(state.gmail, d.key), order = ev.filter(e => ORDER_NOTICE.test(e[4]));
+        if (!order.length)
+            continue;
+        const first = Math.min(...order.map(e => Date.parse(e[3])));
+        if (!(first >= from))
+            continue;
+        if (d.orderNumber && knownNumbers.has(d.merchant + '\u0000' + d.orderNumber))
+            continue;
+        out.push({ at: first, create: { key: d.key, sourceDigest: d.sourceDigest, title: d.title, paid: d.paid === null ? ev.some(e => PAID_NOTICE.test(e[4])) : null, allocation: { mode: 'whole', owner: 'personal', category: '周邊／專輯' } } });
+    }
+    return out.sort((a, b) => a.at - b.at || (a.create.key < b.create.key ? -1 : 1)).slice(0, exports.MAX_AUTO).map(x => x.create);
+}
+async function createFromNewSourcesAuto(state, creates, concerts) {
+    need(Array.isArray(creates) && creates.length > 0 && creates.length <= exports.MAX_AUTO && new Set(creates.map(c => c?.key)).size === creates.length, 'SOURCE_AUTO_COMMAND');
+    let cur = state;
+    for (const c of creates) {
+        validate(c);
+        need(!known(cur.orders).has(c.key), 'SOURCE_NEW_ALREADY_ADDED');
+        const raw = sources(cur.gmail).find(s => s.key === c.key);
+        need(raw, 'SOURCE_NEW_UNKNOWN');
+        const date = orderDay(raw, cur.gmail), same = similar(cur.orders, raw, date);
+        const note = exports.AUTO_NOTE + (same.length ? '・和 #' + same.map(x => x.id).join('、#') + ' 金額相同，請確認' : '') + (raw.paid === null ? '・信件沒寫付款狀態' : '');
+        cur = { ...cur, orders: (await createFromNewSource(cur, c, concerts, note)).orders };
+    }
+    return { orders: cur.orders };
 }
 
 },
@@ -14839,7 +14952,7 @@ window.FANAXY_RELEASE_CONFIG={
  google:{clientId:'572542517903-838346ubpiappoibgm0o5632mr74qplq.apps.googleusercontent.com',emailSha256:'52f55def066a34e70692fd1aff6db13f92a6ded949661c53602761290d716ccf',book:'1wg8vLcBEscfiEC6Cz7CElodBLsHEpFD78Cdzec0czC0',title:'Fanaxy｜受控資料移轉 v2.2.5 測試副本',archiveSheetId:1290947824}
 };
 
-</script><script>// Fanaxy v2.3.88 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
+</script><script>// Fanaxy v2.3.89 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
 // Microsoft: MSAL 4.x redirect login, token cache in localStorage, engine auth session
 // (approved account + drive only). Data: shared browser runtime (OneDrive version chain).
 // Google: optional click-to-connect, open-time source import (read-only, no Gmail scope).
@@ -14853,6 +14966,9 @@ window.FANAXY_RELEASE_CONFIG={
 // the timing panel shows why a device store failed; the Microsoft identity check is remembered per
 // sign-in token (hash only, at most 1 h); the engine checks and lists at the same time and skips the
 // second folder list when nothing was downloaded; cover photos (originals up to 8 MB) are kept too.
+// v2.3.89: new purchase mails become orders by themselves right after the open-time Gmail check (marked
+// 「自動」 in the list); the screen is never rebuilt after it was shown (the frame reads again in place,
+// keeping the list where the finger is); sync progress is a small floating line that blocks nothing.
 (function(){
 'use strict';
 const E=window.FanaxyBrowserEngine,VARIANT='v2';let C=null;
@@ -14861,7 +14977,7 @@ const SCOPES=['https://graph.microsoft.com/User.Read','https://graph.microsoft.c
 const $=id=>document.getElementById(id);
 // v2.3.87: the version, from this file's first line, is shown at the top of the timing panel and (via the build) at
 // the bottom of the home page inside the UI frame.
-const FX_VERSION='v2.3.88';
+const FX_VERSION='v2.3.89';
 // ---- v2.3.77 (A) timing ----
 // ?timing=1 turns the panel on for this device, ?timing=0 off (kept in localStorage because the
 // Microsoft sign-in redirect drops the address query). Times are ms since the page started loading.
@@ -14898,16 +15014,55 @@ const TEXT={
  READY:'',REAUTH:'Microsoft 登入已過期，請按「重新登入」。',
  BLOCKED:'資料檢查沒有通過，為了安全先停止。請截圖這一行給 Claude：',
  GOOGLE_CONNECT_NEEDED:'超過 1 天沒有同步 Gmail 新訂單，請按「連 Google」。',
- SYNCING:'正在檢查 Gmail 新訂單…',UP_TO_DATE:'Gmail 新訂單：已是最新。',
+ SYNCING:'同步中…',UP_TO_DATE:'Gmail 新訂單：已是最新。',
  LATER:'你有尚未確認的修改，Gmail 新訂單稍後再同步。',
  GOOGLE_NOT_CONNECTED:'沒有連上 Google，Gmail 新訂單這次不同步。',
  SOURCE_BLOCKED:'Gmail 新訂單檢查沒有通過，這次不加入。代碼：',
- CHECKING:'正在確認最新資料…（先顯示上次的資料）',LATEST:'已是最新資料',UPDATED:'已更新為最新資料',
+ AUTO_FAILED:'Gmail 新訂單這次沒有自動建立（沒有寫入），可以到「Gmail 同步來源」按「建立訂單」。代碼：',
+ CHECKING:'同步中…',LATEST:'已是最新資料',UPDATED:'已更新為最新資料',
  RELAY_STALE:'背景同步超過 6 小時沒有回報，Gmail 新訂單可能不是最新。可以按「連 Google」手動同步。',
  RELAY_PROBLEM:'背景同步的資料這次沒有通過檢查，沒有加入。可以按「連 Google」手動同步。代碼：'
 };
 const state={msal:null,account:null,auth:null,runtime:null,rpc:null,google:null,openSync:null,mounted:false,photos:null};
 function show(text,buttons=[],detail=''){const s=$('fx-status');s.textContent=text+(detail?' '+detail:'');const b=$('fx-actions');b.replaceChildren(...buttons.map(([label,fn])=>{const x=document.createElement('button');x.type='button';x.textContent=label;x.onclick=()=>{x.disabled=true;Promise.resolve().then(fn).finally(()=>{x.disabled=false;});};return x;}));$('fx-bar').hidden=!text&&!buttons.length;}
+// ---- v2.3.89 floating sync line and in-place frame refresh ----
+// Progress ("同步中…") is a small line floating over the top of the screen: it takes no space and lets
+// every touch through, so the list never moves when it appears or goes. Problems still use the bar above.
+function pill(text){let p=$('fx-pill');if(!text){if(p)p.hidden=true;return;}if(!p){p=document.createElement('div');p.id='fx-pill';p.setAttribute('role','status');p.setAttribute('aria-live','polite');
+ p.style.cssText='position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 6px);transform:translateX(-50%);z-index:2147483000;pointer-events:none;padding:3px 12px;border-radius:999px;background:rgba(30,38,56,.78);color:#fff;font:12px/1.5 -apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif;white-space:nowrap';document.body.append(p);}
+ p.textContent=text;p.hidden=false;}
+let askNo=0;const asks=new Map();
+function frameAsk(type,extra,ms){const f=document.querySelector('iframe');if(!f?.contentWindow)return Promise.resolve(null);const id=++askNo;
+ return new Promise(z=>{asks.set(id,z);f.contentWindow.postMessage({type,id,...extra},'*');setTimeout(()=>{if(asks.delete(id))z(null);},ms);});}
+addEventListener('message',e=>{const f=document.querySelector('iframe'),m=e.data;if(!f||e.source!==f.contentWindow||!m||typeof m.type!=='string')return;
+ if((m.type==='FX_REFRESH_DONE'||m.type==='FX_IDLE_A')&&asks.has(m.id)){const z=asks.get(m.id);asks.delete(m.id);z(m);}
+ else if(m.type==='FX_AUTO_SEEN'&&Array.isArray(m.ids))autoSeen(m.ids.filter(Number.isSafeInteger));});
+// The frame reads the verified data again and redraws in place (it waits while a form, sheet or touch is
+// in progress). Only when it says the read failed is the frame rebuilt.
+async function refreshFrame(ms=15000){const a=await frameAsk('FX_REFRESH',{},ms);if(a&&!a.ok)mount();return a;}
+// ---- v2.3.89 automatic orders from new purchase mails ----
+const AUTO_SEEN_KEY='fanaxy.auto.seen.v2389';
+function autoSeenList(){try{const v=JSON.parse(localStorage.getItem(AUTO_SEEN_KEY)||'[]');return Array.isArray(v)?v.filter(Number.isSafeInteger):[];}catch{return [];}}
+function autoSeen(ids){try{localStorage.setItem(AUTO_SEEN_KEY,JSON.stringify([...new Set([...autoSeenList(),...ids])].slice(-500)));}catch{}}
+// Tell the frame which automatically made orders this device has not looked at yet (「自動新增 N 筆」).
+function offerAuto(r){try{const seenIds=new Set(autoSeenList()),ids=(r?.records??[]).filter(d=>typeof d.note==='string'&&d.note.startsWith(E.AUTO_NOTE)&&!seenIds.has(d.id)).map(d=>d.id);if(ids.length)frameAsk('FX_AUTO',{ids},1000);}catch{}}
+async function frameIdle(maxMs){const end=Date.now()+maxMs;for(;;){const a=await frameAsk('FX_IDLE_Q',{},3000);if(a?.idle)return true;if(Date.now()>end)return false;await new Promise(z=>setTimeout(z,1500));}}
+let autoRunning=false;
+async function autoCreate(){if(autoRunning||!E.autoSourceCandidates)return;autoRunning=true;const rt=patient(state.runtime);
+ try{let r=await rt.read(VARIANT);if(r?.status!=='READY')return;let creates=E.autoSourceCandidates(r.state);
+  if(creates.length){
+   // Never write while the user is in the middle of something; try again on the next open otherwise.
+   if(!await frameIdle(120000)){mark('自動建立：畫面一直在使用中，下次開啟再建');return offerAuto(r);}
+   r=await rt.read(VARIANT);if(r?.status!=='READY')return;creates=E.autoSourceCandidates(r.state);if(!creates.length)return offerAuto(r);
+   let plan;try{plan=await rt.prepare({kind:'source-new-auto',creates},r.head);}catch(e){mark('自動建立：沒有通過檢查',code(e));return show(TEXT.AUTO_FAILED,[],code(e));}
+   if(plan?.status!=='REVIEW_REQUIRED'){if(plan?.planId)await rt.cancel(plan.planId).catch(()=>{});mark('自動建立：沒有寫入',String(plan?.status));return;}
+   let w;try{w=await tracked(state.runtime).confirm(plan.planId,true);}catch(e){return show(TEXT.AUTO_FAILED,[],code(e));}
+   if(w?.status!=='VERIFIED')return show(TEXT.AUTO_FAILED,[],String(w?.status??'UNKNOWN'));
+   mark('自動建立 '+creates.length+' 筆');if(T)T.lastAuto={count:creates.length,head:w.head};
+   await refreshFrame(60000);r=await rt.read(VARIANT);}
+  offerAuto(r);}
+ catch(e){mark('自動建立：沒有完成',code(e));}
+ finally{autoRunning=false;}}
 function code(e){const m=String(e?.message||'');return /^[A-Z0-9_]{2,80}$/.test(m)?m:'UNKNOWN';}
 const placeholder=v=>typeof v!=='string'||!v||v.startsWith('FILL_');
 function configured(){try{return C&&!['msalClientId','reviewSha256','approvedBinding'].some(k=>placeholder(C[k]))&&C.approvedAccount&&!Object.values(C.approvedAccount).some(placeholder)&&C.approvedDrive&&!Object.values(C.approvedDrive).some(placeholder)&&C.identity&&!Object.values(C.identity).some(placeholder)&&C.trust;}catch{return false;}}
@@ -15005,14 +15160,17 @@ function startPhotos(){state.photos=E.createPhotoService({approvedDrive:C.approv
 function mount(){const tpl=$('fx-ui-template'),old=document.querySelector('iframe');if(old)old.remove();state.rpc=E.connectExistingUI(tracked(gated(state.runtime)),VARIANT);window.fxSyntheticMutation=q=>state.rpc(q);const f=tpl.content.firstElementChild.cloneNode(true);document.body.append(f);state.mounted=true;}
 async function open(){
  const warm=verified?null:await snapGet();
- if(warm?.result?.status==='READY'&&warm.result.head&&warm.result.state&&warm.result.projection){state.warm=warm.result;mount();show(TEXT.CHECKING);mark('先顯示這台裝置上的畫面');}else show(TEXT.OPENING);let r;
+ if(warm?.result?.status==='READY'&&warm.result.head&&warm.result.state&&warm.result.projection){state.warm=warm.result;mount();show('');pill(TEXT.CHECKING);mark('先顯示這台裝置上的畫面');}else show(TEXT.OPENING);let r;
  const ck=verified?{used:false,why:'已驗證'}:await ckptRestore();mark(ck.used?'用這台裝置上已驗證的 '+ck.records+' 筆':'這次完整驗證',ck.used?'':ck.why);
- try{r=await state.runtime.read(VARIANT);}catch(e){unmount();const c=code(e);if(c==='ATTACH_REQUIRED')return show(TEXT.ATTACH,[['連接資料',attach]]);if(c==='REAUTH_REQUIRED'||c==='INSUFFICIENT_TOKEN_VALIDITY')return show(TEXT.REAUTH,[['重新登入',()=>state.auth.reconnect()]]);return show(TEXT.BLOCKED,[['重新整理',()=>location.reload()]],c);}
- if(r.status==='BUSY'){unmount();return show('另一個 Fanaxy 分頁正在儲存，請稍候再按重新整理。',[['重新整理',()=>location.reload()]]);}
- if(!['READY','PENDING','ATTACHMENTS_PENDING'].includes(r.status)){unmount();return show(TEXT.BLOCKED,[['重新整理',()=>location.reload()]],r.status);}
+ try{r=await state.runtime.read(VARIANT);}catch(e){pill('');unmount();const c=code(e);if(c==='ATTACH_REQUIRED')return show(TEXT.ATTACH,[['連接資料',attach]]);if(c==='REAUTH_REQUIRED'||c==='INSUFFICIENT_TOKEN_VALIDITY')return show(TEXT.REAUTH,[['重新登入',()=>state.auth.reconnect()]]);return show(TEXT.BLOCKED,[['重新整理',()=>location.reload()]],c);}
+ if(r.status==='BUSY'){pill('');unmount();return show('另一個 Fanaxy 分頁正在儲存，請稍候再按重新整理。',[['重新整理',()=>location.reload()]]);}
+ if(!['READY','PENDING','ATTACHMENTS_PENDING'].includes(r.status)){pill('');unmount();return show(TEXT.BLOCKED,[['重新整理',()=>location.reload()]],r.status);}
  const same0=!!state.warm&&state.mounted&&state.warm.status===r.status&&JSON.stringify(state.warm.head)===JSON.stringify(r.head);
  const vl=E.takeVerifyLog?.()??[];if(vl.length){const reused=vl.some(x=>x.reused>0);if(!ckptFullAt)ckptFullAt=reused&&ck.used?ck.fullAt:Date.now();mark('OneDrive 驗證完成',vl.map(x=>x.ms+' ms／'+x.records+' 筆（沿用 '+x.reused+'）').join('，'));}else{if(!ckptFullAt&&ck.used)ckptFullAt=ck.fullAt;mark('OneDrive 驗證完成');}
- state.warm=null;verified=true;verifiedDone();if(T)T.verifiedAt=performance.now();const hadWarm=!!state.mounted;seen(r);if(!same0)mount();linkOffer(r);createOffer(r);brief(hadWarm?(same0?TEXT.LATEST:TEXT.UPDATED):TEXT.READY);ckptSave();if(r.status==='READY'){await Promise.race([uiRead,new Promise(z=>setTimeout(z,30000))]);mark('畫面第一次讀取完成');await syncOnOpen();mark('Gmail 檢查完成');}}
+ state.warm=null;verified=true;verifiedDone();if(T)T.verifiedAt=performance.now();const hadWarm=!!state.mounted;seen(r);
+ // v2.3.89: a screen already shown from this device is read again in place, never rebuilt (no jump).
+ if(!same0){if(hadWarm&&r.status==='READY'&&warm?.result?.status==='READY'){await refreshFrame();mark('畫面就地更新');}else mount();}
+ linkOffer(r);createOffer(r);show('');ckptSave();if(r.status==='READY'){pill(TEXT.CHECKING);await Promise.race([uiRead,new Promise(z=>setTimeout(z,30000))]);mark('畫面第一次讀取完成');await syncOnOpen();mark('Gmail 檢查完成');await autoCreate();}pill('');}
 async function attach(){if(!confirm('要讓這台裝置連接 OneDrive 上的 Fanaxy 新版資料嗎？\n\n只會讀取並驗證資料，不會修改。'))return;show(TEXT.OPENING);try{await state.runtime.attach(true);}catch(e){const c=code(e);if(['CHAIN_CAPACITY','ANCHOR_MISMATCH','ENTRY_INVALID'].includes(c))return show(TEXT.SETUP,[['建立資料',setup]]);return show(TEXT.BLOCKED,[['重新整理',()=>location.reload()]],c);}return open();}
 function setup(){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{try{const f=i.files[0];if(!f)return;const bytes=new Uint8Array(await f.arrayBuffer());if(!confirm('要在 OneDrive 建立 Fanaxy 新版資料嗎？\n\n檔案：'+f.name+'\n這一步只做一次，會在 Fanaxy 資料夾寫入第一筆紀錄。舊的 Excel 不會被修改。'))return;show(TEXT.OPENING);const r=await state.runtime.initialize({reviewBytes:bytes,expectedSha256:C.reviewSha256,confirmed:true});if(r.status!=='READY')return show(TEXT.BLOCKED,[],r.status);await open();}catch(e){show(TEXT.BLOCKED,[['重新整理',()=>location.reload()]],code(e)==='GENESIS_APPROVAL_REQUIRED'?'選的不是核准的私人起始資料檔':code(e));}finally{res();}};i.click();});}
 // ---- Google (optional) ----
@@ -15022,19 +15180,20 @@ function loadGis(){if(T?.google)return Promise.resolve(T.google);return new Prom
 const SYNC_KEY='fanaxy.gmail.lastSync.v2370',DAY=86400000;
 function syncedRecently(){try{const v=Number(localStorage.getItem(SYNC_KEY));return Number.isFinite(v)&&v>0&&Date.now()-v<DAY;}catch{return false;}}
 function markSynced(){try{localStorage.setItem(SYNC_KEY,String(Date.now()));}catch{}}
-function gmailButton(on){let b=document.getElementById('fx-gmail');if(!on){if(b)b.remove();return;}if(!b){b=document.createElement('button');b.id='fx-gmail';b.type='button';b.textContent='連 Google';b.title='同步 Gmail 新訂單';b.onclick=()=>{b.disabled=true;gmailButton(false);show(TEXT.SYNCING);state.openSync.connectAndSync().then(sourceStatus,()=>sourceStatus({status:'GOOGLE_NOT_CONNECTED'}));};document.body.append(b);}}
-const connectButton=()=>['連 Google',()=>state.openSync.connectAndSync().then(sourceStatus)];
+function gmailButton(on){let b=document.getElementById('fx-gmail');if(!on){if(b)b.remove();return;}if(!b){b=document.createElement('button');b.id='fx-gmail';b.type='button';b.textContent='連 Google';b.title='同步 Gmail 新訂單';b.onclick=()=>{b.disabled=true;gmailButton(false);pill(TEXT.SYNCING);state.openSync.connectAndSync().then(sourceStatus,()=>sourceStatus({status:'GOOGLE_NOT_CONNECTED'})).then(autoCreate).finally(()=>pill(''));};document.body.append(b);}}
+const connectButton=()=>['連 Google',()=>{show('');pill(TEXT.SYNCING);return state.openSync.connectAndSync().then(sourceStatus).then(autoCreate).finally(()=>pill(''));}];
 // v2.3.71: with the OneDrive relay working, nothing is shown and no Google button appears. Only a
 // stale relay (no report for 6 hours) or a relay read that failed its checks shows a line + button.
-function relayNote(r){if(r.via==='relay'&&r.stale)show(TEXT.RELAY_STALE,[connectButton()]);else if(![TEXT.LATEST,TEXT.UPDATED].includes($('fx-status').textContent))show('');}
+function relayNote(r){if(r.via==='relay'&&r.stale)show(TEXT.RELAY_STALE,[connectButton()]);else show('');}
 function sourceStatus(r){
  if(T)T.lastSource=r;
  gmailButton(false);if(['IMPORTED','UP_TO_DATE'].includes(r.status))markSynced();
- if(r.status==='IMPORTED'){mount();show('已加入 '+r.newNotices+' 筆 Gmail 新通知（到「來源待確認」查看）。');setTimeout(()=>relayNote(r),8000);return;}
+ // v2.3.89: new notices are read into the screen in place (no rebuild, no line); orders follow in autoCreate.
+ if(r.status==='IMPORTED'){refreshFrame(60000);mark('加入 '+r.newNotices+' 筆 Gmail 新通知');return relayNote(r);}
  if(r.relayProblem&&(r.status==='GOOGLE_CONNECT_NEEDED'||r.status==='GOOGLE_NOT_CONNECTED'))return show(TEXT.RELAY_PROBLEM,[connectButton()],r.relayProblem);
  if(r.status==='GOOGLE_CONNECT_NEEDED'||r.status==='GOOGLE_NOT_CONNECTED'){if(syncedRecently()){show('');return gmailButton(true);}return show(TEXT.GOOGLE_CONNECT_NEEDED,[connectButton()]);}
  if(r.status==='UP_TO_DATE'&&r.via==='relay')return relayNote(r);
- if(r.status==='UP_TO_DATE'){show(TEXT.UP_TO_DATE);setTimeout(()=>{if($('fx-status').textContent===TEXT.UP_TO_DATE)show('');},4000);return;}
+ if(r.status==='UP_TO_DATE'){show('');return;}
  if(r.status==='SOURCE_BLOCKED')return show(TEXT.SOURCE_BLOCKED,[],r.reason);
  if(r.status==='LATER')return show(TEXT.LATER);
  show('');}
@@ -15046,7 +15205,7 @@ function lazyGoogle(){let real=state.google;const ready=real?Promise.resolve(rea
 async function syncOnOpen(){if(!C.google||placeholder(C.google.clientId))return;const relay=relayOn(),lg=lazyGoogle();if(!relay&&!await lg.ready)return;
  try{state.openSync=E.createOpenSync({runtime:patient(state.runtime),google:lg.src,enabled:true,
   relayBase:()=>state.lastArchive??null,relay:relay?E.createRelaySource({approvedDrive:C.approvedDrive,relay:{folderId:C.relay.folderId,book:C.google.book,...(C.relay.appId?{appId:C.relay.appId}:{})},tokenSource:msToken,...netFetcher()}):null,source:{approvedEmailSha256:C.google.emailSha256,approvedBook:C.google.book,approvedTitle:C.google.title,approvedArchiveSheetId:C.google.archiveSheetId,...(T?.sheetsFetcher?{fetcher:T.sheetsFetcher}:{})}});}catch{return;}
- if(!relay&&!syncedRecently())show(TEXT.SYNCING);sourceStatus(await state.openSync.onOpen());}
+ pill(TEXT.SYNCING);sourceStatus(await state.openSync.onOpen());}
 // ---- v2.3.75 one-time historical source link ----
 // Rows the user still has to review (an old Gmail order source -> an existing APP order) are listed from
 // the freshly verified data. Linking only marks the source as belonging to that order: order contents,
