@@ -9379,7 +9379,7 @@ const fxWhy=r=&gt;['STALE_HEAD','STALE_CONCERT_HEAD'].includes(r.reason)?'資料
   else if(m.type==='FX_REFRESH')refresh(function(ok){parent.postMessage({type:'FX_REFRESH_DONE',id:m.id,ok:ok},'*');});
   else if(m.type==='FX_AUTO'&amp;&amp;Array.isArray(m.ids)){var ids=m.ids.filter(function(i){return Number.isSafeInteger(i)&amp;&amp;isAuto(byId(i));});if(ids.length)showChip(ids);}});
 })();
-&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.93&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
+&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.94&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
 &lt;/html&gt;"></iframe></template><script>const fxVariant="v2";// This parent persists only the isolated synthetic route, never tokens or business data.
 const fxKey='fanaxy.synthetic.ui.v2329.'+fxVariant;
 window.addEventListener('message',e=>{
@@ -13601,10 +13601,11 @@ async function liveGraph({ identity, trust, approvedBinding, tokenProvider, stor
         lastUp = null;
         return code;
     }
-    async function initialize(entry, confirmed) { need(enableWrites === true && confirmed === true && entry.name === filename(0), 'INITIALIZE_CONFIRMATION_REQUIRED'); const a = { seq: 0, hash: t.genesisHash }; await (0, history_mjs_1.readHistory)({ ...t, trusted: a, entries: [entry] }); const d = (0, codec_mjs_1.detach)(entry.raw); need(d.blobs.length === 0, 'INITIAL_GENESIS_BLOB_REVIEW'); const k = 'fanaxy.structured.isolated.preview.v2347.' + await (0, Fanaxy_VersionStore_v2_3_5_preview_mjs_1.digest)({ schema: 'fanaxy-live-genesis-intent/1', approvedBinding, ...(S ? { segment: S.n, genesisHash: t.genesisHash } : {}) }); return locks.request(k, { mode: 'exclusive', ifAvailable: true }, async (lock) => { need(lock, 'INITIALIZE_BUSY'); const current = await collect(a, true); if (current.entries.length) {
+    async function initialize(entry, confirmed) { need(enableWrites === true && confirmed === true && entry.name === filename(0), 'INITIALIZE_CONFIRMATION_REQUIRED'); const a = { seq: 0, hash: t.genesisHash }; await (0, history_mjs_1.readHistory)({ ...t, trusted: a, entries: [entry] }); const d = (0, codec_mjs_1.detach)(entry.raw); /*v2.3.94: a new segment's start carries the data's small inline pictures as fx-blob files (already in the media folder from the saves that added them); only the very first start from the review file must have none*/ /*v2.3.94: a new segment's start carries the data's small inline pictures as fx-blob files (already in the media folder from the saves that added them); only the very first start from the review file must have none*/ need(S || d.blobs.length === 0, 'INITIAL_GENESIS_BLOB_REVIEW'); const k = 'fanaxy.structured.isolated.preview.v2347.' + await (0, Fanaxy_VersionStore_v2_3_5_preview_mjs_1.digest)({ schema: 'fanaxy-live-genesis-intent/1', approvedBinding, ...(S ? { segment: S.n, genesisHash: t.genesisHash } : {}) }); return locks.request(k, { mode: 'exclusive', ifAvailable: true }, async (lock) => { need(lock, 'INITIALIZE_BUSY'); const current = await collect(a, true); if (current.entries.length) {
         need(current.entries.length === 1 && current.entries[0].raw === entry.raw, 'EXISTING_CHAIN_REVIEW');
         return { status: 'GENESIS_VERIFIED', head: a };
-    } need(storage.getItem(k) === null, 'GENESIS_PENDING_NO_RETRY'); const raw = (0, Fanaxy_VersionStore_v2_3_5_preview_mjs_1.canonical)({ schema: 'fanaxy-live-genesis-pending/1', approvedBinding, hash: t.genesisHash }); storage.setItem(k, raw); need(storage.getItem(k) === raw, 'JOURNAL_PERSIST_FAILED'); await upload(folder, DF, entry.name, compat_mjs_1.Buffer.from(d.raw), MAX); const after = await collect(a); need(after.entries.length === 1 && after.entries[0].raw === entry.raw, 'GENESIS_READBACK'); return { status: 'GENESIS_VERIFIED', head: a }; }); }
+    } need(storage.getItem(k) === null, 'GENESIS_PENDING_NO_RETRY'); const raw = (0, Fanaxy_VersionStore_v2_3_5_preview_mjs_1.canonical)({ schema: 'fanaxy-live-genesis-pending/1', approvedBinding, hash: t.genesisHash }); for (const b of d.blobs)
+        await stageBlob(b.ref, b.bytes); need(await (0, codec_mjs_1.hydrate)(d.raw, getBlob) === entry.raw, 'ATTACHMENT_READBACK'); storage.setItem(k, raw); need(storage.getItem(k) === raw, 'JOURNAL_PERSIST_FAILED'); await upload(folder, DF, entry.name, compat_mjs_1.Buffer.from(d.raw), MAX); const after = await collect(a); need(after.entries.length === 1 && after.entries[0].raw === entry.raw, 'GENESIS_READBACK'); return { status: 'GENESIS_VERIFIED', head: a }; }); }
     // v2.3.68: list / read the starting record of / delete (to the OneDrive recycle bin) older segments.
     async function listSegments() { let p = main + '/children?$top=200', out = [], seen = new Set(); while (p) {
         need(!seen.has(p) && seen.size < 50, 'PAGINATION_LOOP');
@@ -15161,7 +15162,7 @@ window.FANAXY_RELEASE_CONFIG={
  google:{clientId:'572542517903-838346ubpiappoibgm0o5632mr74qplq.apps.googleusercontent.com',emailSha256:'52f55def066a34e70692fd1aff6db13f92a6ded949661c53602761290d716ccf',book:'1wg8vLcBEscfiEC6Cz7CElodBLsHEpFD78Cdzec0czC0',title:'Fanaxy｜受控資料移轉 v2.2.5 測試副本',archiveSheetId:1290947824}
 };
 
-</script><script>// Fanaxy v2.3.93 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
+</script><script>// Fanaxy v2.3.94 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
 // Microsoft: MSAL 4.x redirect login, token cache in localStorage, engine auth session
 // (approved account + drive only). Data: shared browser runtime (OneDrive version chain).
 // Google: optional click-to-connect, open-time source import (read-only, no Gmail scope).
@@ -15186,7 +15187,7 @@ const SCOPES=['https://graph.microsoft.com/User.Read','https://graph.microsoft.c
 const $=id=>document.getElementById(id);
 // v2.3.87: the version, from this file's first line, is shown at the top of the timing panel and (via the build) at
 // the bottom of the home page inside the UI frame.
-const FX_VERSION='v2.3.93';
+const FX_VERSION='v2.3.94';
 // ---- v2.3.77 (A) timing ----
 // ?timing=1 turns the panel on for this device, ?timing=0 off (kept in localStorage because the
 // Microsoft sign-in redirect drops the address query). Times are ms since the page started loading.
