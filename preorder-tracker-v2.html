@@ -5141,7 +5141,7 @@ function syncMenuFrom(cb){
 }
 
 var _fxToastT = null;
-function showToast(msg){
+function showToast(msg){if(/^(已新增「|已刪除「|已回復預設選單|已入場 ✓|線上應援 ✓|已記錄未參與)/.test(String(msg)))return;
   var el = document.getElementById('fxToast');
   if (!el) {
     el = document.createElement('div');
@@ -8860,20 +8860,54 @@ const fxPreviewPayload={&quot;variant&quot;:&quot;v2&quot;,&quot;records&quot;:[
  document.addEventListener('click',fxCapSoon,{passive:true});window.addEventListener('scroll',fxCapSoon,{passive:true});for(const id of ['preorderView','concertView'])document.getElementById(id).addEventListener('scroll',fxCapSoon,{passive:true});
  if(themes.length){const set=window.fxSetPalette;window.fxSetPalette=function(v){set(v);capture();};}
  function restore(){let first=states.restoreRoute();const raw=sessionStorage.getItem(routeKey);let sec;try{sec=JSON.parse(raw)?.route?.section}catch{}const r=states.restoreRoute({knownIds:sec==='concert'?cids:ids}).route;if(!r)return;restoring=true;try{if(document.getElementById('preorderView').classList.contains('show'))originalClose();if(document.getElementById('concertView').classList.contains('show'))originalConcertClose();if(themes.includes(r.theme))fxSetPalette(r.theme);originalSwitch(raw?r.section:'home');document.getElementById('fabBtn').style.display=(currentTab!=='home'&amp;&amp;backendReady)?'flex':'none';if(r.section==='preorder'){document.getElementById('searchInput').value=r.search;document.getElementById('filterStatus').value=r.filter;document.getElementById('preorderSort').value=r.sort;if(typeof fxpoOpenCards!=='undefined'){fxpoOpenCards=Object.create(null);r.expanded.forEach(k=&gt;fxpoOpenCards[k]=true);}render();if(r.mode==='detail')window.openPreorderView(Number(r.recordId));}if(r.section==='concert'){document.getElementById('concertSearch').value=r.search;document.getElementById('concertFilterSel').value=r.filter||'all';concertFilter=r.filter||'all';document.getElementById('concertSort').value=r.sort||'default';renderConcerts();if(r.mode==='detail')originalConcert(Number(r.recordId));}if(r.mode==='detail')document.getElementById(r.section==='concert'?'concertView':'preorderView').scrollTop=r.scroll;else window.scrollTo(0,r.scroll);}finally{restoring=false;}}
- let recoveryEvidence=null;
- function showRecovery(){unknown=true;backendReady=false;recoveryEvidence=null;block('儲存結果待確認，請勿重送。',false);recovery.hidden=false;recovery.textContent='確認儲存結果';}
- recovery.onclick=async()=&gt;{if(authBusy||!unknown)return;authBusy=true;recovery.disabled=true;try{
-  if(!recoveryEvidence){const r=await auth.run(()=&gt;rawRpc({action:'inspectRecovery'}));if(r.status!=='READY')throw Error('AUTH');const e=r.value;
-   if(e.attachmentPending===true){recoveryEvidence={kind:'attachment'};msg.textContent='圖片儲存待確認。只讀回驗證，不重新上傳；成功後請重新確認原操作。';}
-   else if(e.status==='PENDING'&amp;&amp;['CANDIDATE_PRESENT_REVIEW','COMPETING_VERSION_REVIEW'].includes(e.evidence)){recoveryEvidence={kind:'version',approval:{confirmed:true,pending:e.pending,head:e.head,evidence:e.evidence}};msg.textContent=e.evidence==='CANDIDATE_PRESENT_REVIEW'?'已讀回完整版本。確認後恢復畫面，不重送。':'已讀回競爭版本。確認後載入目前資料，不重送。';}
-   else if(e.status==='READY'){recoveryEvidence={kind:'read'};msg.textContent='目前沒有待確認版本。確認後重新讀取完整資料，不重送。';}
-   else {msg.textContent='目前無法確認儲存結果，保留待確認狀態，不重送。';return;}
-   recovery.textContent='確認讀回並恢復';return;}
-  const e=recoveryEvidence;let result={status:'READY'};
-  if(e.kind!=='read'){const r=await auth.run(()=&gt;rawRpc(e.kind==='attachment'?{action:'recoverAttachments',confirmed:true}:{action:'confirmRecovery',confirmed:true,approval:e.approval}));if(r.status!=='READY')throw Error('AUTH');result=r.value;}
-  if(!['READY','RECOVERED','CONFLICT_ACKNOWLEDGED','REVIEW_AGAIN'].includes(result.status))throw Error('STILL_PENDING');
-  const r=await auth.run(()=&gt;rawRpc({action:'read'}));if(r.status!=='READY'||r.value?.status!=='READY')throw Error('NOT_READY');apply(r.value);unknown=false;authorized=true;originalModalClose();originalConcertModalClose();for(const id of ['fx-crud-review','fx-concert-review']){const el=document.getElementById(id);if(el)el.hidden=true;}restore();ready=true;document.body.classList.remove('fx-session-blocked');notice.hidden=true;recoveryEvidence=null;capture();
- }catch{recoveryEvidence=null;msg.textContent='仍無法確認儲存結果，請勿重送。';recovery.textContent='確認儲存結果';}finally{authBusy=false;recovery.disabled=false;}};
+ // v2.3.97: a save whose answer never came back (TP, iPhone, v2.3.96, 18:01: the whole page went blank except
+// 「目前無法確認儲存結果，保留待確認狀態，不重送。」, and pressing 「確認儲存結果」 seemed to do nothing).
+// Before: the page hid everything, waited for a press, and if the record had never reached OneDrive there was
+// no way out at all. TP then (18:11): &quot;沒關係 沒存到就沒存到 不要跳通知 希望把通知量降到最低&quot;.
+// Now the page settles it by itself, without any box or note: it checks at once, every few seconds, when the
+// phone wakes up and when the network returns. Record there: carry on. Another device saved first: load that.
+// Record missing: release the mark (the engine checks again and writes nothing) and show the current data.
+// Nothing is ever re-sent. While this runs, a page that was on screen stays as it is and order taps wait in
+// line; only on opening the app (nothing shown yet) does the usual 「正在確認帳號…」 stay up a moment longer.
+ let recoveryEvidence=null,fxRecSince=0,fxRecT=0,fxRecQuiet=false;
+ // A record from an earlier page (found on opening) can't still be on its way; one that just failed here may
+ // still land for a few seconds, so wait that long before treating it as not saved.
+ const FX_REC_WAIT=8000;
+ function showRecovery(){if(unknown){if(!fxRecT)fxRecSoon(300);return;}
+  const shown=ready&amp;&amp;authorized&amp;&amp;!document.body.classList.contains('fx-session-blocked');unknown=true;backendReady=false;recoveryEvidence=null;fxRecQuiet=shown;fxRecSince=shown?Date.now():-1;
+  if(!shown){block('正在確認帳號…',false);}fxRecSoon(shown?400:0);}
+ function fxRecSoon(ms){clearTimeout(fxRecT);fxRecT=setTimeout(()=&gt;{fxRecT=0;fxRecCheck();},ms);}
+ document.addEventListener('visibilitychange',()=&gt;{if(!document.hidden&amp;&amp;unknown)fxRecSoon(500);});
+ window.addEventListener('online',()=&gt;{if(unknown)fxRecSoon(500);});
+ window.addEventListener('focus',()=&gt;{if(unknown&amp;&amp;!fxRecT)fxRecSoon(500);});
+ async function fxRecFinish(){const r=await auth.run(()=&gt;rawRpc({action:'read'}));if(r.status!=='READY'||r.value?.status!=='READY')throw Error('NOT_READY');
+  apply(r.value);unknown=false;recoveryEvidence=null;fxRecSince=0;clearTimeout(fxRecT);fxRecT=0;
+  if(fxRecQuiet&amp;&amp;authorized&amp;&amp;!document.body.classList.contains('fx-session-blocked')){fxRecQuiet=false;try{fxQReapply();fxQuietRedraw();}catch(e){}return;}
+  fxRecQuiet=false;authorized=true;originalModalClose();originalConcertModalClose();for(const id of ['fx-crud-review','fx-concert-review']){const el=document.getElementById(id);if(el)el.hidden=true;}restore();ready=true;document.body.classList.remove('fx-session-blocked');notice.hidden=true;recovery.hidden=true;capture();}
+ function fxRecShowBox(text,btn){if(fxRecQuiet){fxRecQuiet=false;block(text,false);}else msg.textContent=text;recovery.hidden=!btn;if(btn)recovery.textContent=btn;}
+ async function fxRecCheck(){if(!unknown)return;if(authBusy){fxRecSoon(1500);return;}authBusy=true;recovery.disabled=true;let next=0;try{
+  const r=await auth.run(()=&gt;rawRpc({action:'inspectRecovery'}));if(r.status!=='READY')throw Error('AUTH');const e=r.value||{};
+  // Pictures half-sent: the one case that still needs a look (old flow, rare).
+  if(e.attachmentPending===true){recoveryEvidence={kind:'attachment'};fxRecShowBox('圖片儲存待確認。只讀回驗證，不重新上傳；成功後請重新確認原操作。','確認讀回並恢復');return;}
+  if(e.status==='READY'){await fxRecFinish();return;}
+  if(e.status==='PENDING'&amp;&amp;['CANDIDATE_PRESENT_REVIEW','COMPETING_VERSION_REVIEW'].includes(e.evidence)){
+   const c=await auth.run(()=&gt;rawRpc({action:'confirmRecovery',confirmed:true,approval:{confirmed:true,pending:e.pending,head:e.head,evidence:e.evidence}}));
+   if(c.status!=='READY'||!['RECOVERED','CONFLICT_ACKNOWLEDGED'].includes(c.value?.status))throw Error('STILL_PENDING');
+   await fxRecFinish();return;}
+  if(e.status==='PENDING'&amp;&amp;e.evidence==='UNKNOWN_NO_RESEND'){
+   const left=fxRecSince&gt;0?FX_REC_WAIT-(Date.now()-fxRecSince):0;if(left&gt;0){next=left+200;return;}
+   const d=await auth.run(()=&gt;rawRpc({action:'discardRecovery',confirmed:true,approval:{confirmed:true,pending:e.pending}}));
+   if(d.status!=='READY'||d.value?.status!=='NOT_SAVED')throw Error('STILL_PENDING');
+   await fxRecFinish();return;}
+  next=5000;
+ }catch{if(unknown)next=5000;}finally{authBusy=false;recovery.disabled=false;
+  // Opening the app with no connection: the page has nothing to show yet, so say why it waits.
+  if(unknown&amp;&amp;next&amp;&amp;!fxRecQuiet&amp;&amp;!recoveryEvidence)msg.textContent='連不上 OneDrive，網路恢復後會自動再試。';
+  if(next&amp;&amp;unknown&amp;&amp;!document.hidden)fxRecSoon(next);}}
+ recovery.onclick=async()=&gt;{if(authBusy||!unknown)return;
+  if(recoveryEvidence?.kind!=='attachment'){clearTimeout(fxRecT);fxRecT=0;return fxRecCheck();}
+  authBusy=true;recovery.disabled=true;try{const r=await auth.run(()=&gt;rawRpc({action:'recoverAttachments',confirmed:true}));if(r.status!=='READY')throw Error('AUTH');if(!['READY','RECOVERED','CONFLICT_ACKNOWLEDGED','REVIEW_AGAIN'].includes(r.value?.status))throw Error('STILL_PENDING');authBusy=false;await fxRecFinish();}
+  catch{recoveryEvidence=null;msg.textContent='仍無法確認儲存結果，不會重送。';recovery.textContent='再查一次';}finally{authBusy=false;recovery.disabled=false;}};
  function authFailure(r){const status=r.authStatus||r.status;block(r.status==='UNKNOWN'?'交易結果尚未確認，停止寫入，請勿重送。':status==='REAUTH_REQUIRED'?'OneDrive 授權已失效，保留原頁面，請重新連線。':'無法確認原帳號或資料，已暫停資料顯示。',!unknown&amp;&amp;status==='REAUTH_REQUIRED');}
  async function authorize(){if(authBusy||unknown)return;authBusy=true;block('正在確認帳號…',false);try{const r=await auth.run(()=&gt;rawRpc({action:'read'}));if(r.status!=='READY'){authFailure(r);return;}if(['PENDING','ATTACHMENTS_PENDING'].includes(r.value?.status)){showRecovery();return;}if(r.value?.status!=='READY')throw Error('BACKEND_NOT_READY');apply(r.value);authorized=true;restore();ready=true;document.body.classList.remove('fx-session-blocked');notice.hidden=true;capture();}catch{backendReady=false;block('資料未完成驗證，已暫停顯示。',false);}finally{authBusy=false;}}
  button.onclick=async()=&gt;{button.disabled=true;try{const r=await auth.reconnect({confirmed:true});if(r.status!=='REDIRECT_REQUESTED')throw Error('RECONNECT');await authorize();}catch{block('重新連線失敗',true);}finally{button.disabled=false;}};
@@ -8971,6 +9005,8 @@ const fxWhy=r=&gt;['STALE_HEAD','STALE_CONCERT_HEAD'].includes(r.reason)?'資料
   const lists=()=&gt;{try{if(currentTab==='preorder')render();else if(currentTab==='home')renderHome();se.scrollTop=wy;}catch(e){}};
   if(open)setTimeout(lists,0);else lists();}catch(e){}}
  function fxQFail(){const s=fxQSnap;fxQSnap=new Map();fxQ=[];for(const [id,snap] of s){const i=data.findIndex(x=&gt;x.id===id);if(i&gt;=0)data[i]=snap;}for(const id of s.keys())fxQPaint(id);}
+ // v2.3.97: after fresh data replaces the list (a lost save settled), taps still waiting stay shown.
+ function fxQReapply(){fxQSnap=new Map();for(const j of fxQ){if(!j.opt)continue;const d=data.find(x=&gt;x.id===j.id),f=d&amp;&amp;fxQF(d,j.operation);if(!f)continue;if(!fxQSnap.has(j.id))fxQSnap.set(j.id,structuredClone(d));Object.assign(d,f);}}
  function fxQSettle(job,c){const ids=new Set([job.id,...fxQ.map(j=&gt;j.id)]),before=new Map([...ids].map(i=&gt;[i,fxShownJ(data,i)]));
   if(c)apply(c);
   for(const id of [...fxQSnap.keys()]){const rest=fxQ.filter(j=&gt;j.id===id&amp;&amp;j.opt),d=data.find(x=&gt;x.id===id);if(!rest.length||!d){fxQSnap.delete(id);continue;}fxQSnap.set(id,structuredClone(d));for(const j of rest){const f=fxQF(d,j.operation);if(f)Object.assign(d,f);}}
@@ -8981,18 +9017,19 @@ const fxWhy=r=&gt;['STALE_HEAD','STALE_CONCERT_HEAD'].includes(r.reason)?'資料
   if(r.status==='NO_CHANGE'){fxQ.shift();fxQSettle(job,null);return true;}
   if(r.status!=='REVIEW_REQUIRED'){fxQFail();if(fxLost(r)){fxReread();say(fxLostMsg);}else say('未儲存：'+fxWhy(r));return false;}
   const c=await rpc({action:'confirm',planId:r.planId,confirmed:true});
-  if(c.status!=='VERIFIED'){fxQFail();if(fxLost(c)){fxReread();say(fxLostMsg);}else{backendReady=false;say('未確認儲存：'+(c.reason||c.status)+'。請勿重送。');}return false;}
+  if(c.status!=='VERIFIED'){fxQFail();if(fxLost(c)){fxReread();say(fxLostMsg);}else{backendReady=false;if(!unknown)say('未確認儲存：'+(c.reason||c.status)+'。請勿重送。');}return false;}
   fxQ.shift();fxQSettle(job,c);capture();return true;
- }catch(e){fxQFail();fxReread();say('這次可能沒有存到，畫面已換成目前的內容。');return false;}finally{working=false;}}
+ }catch(e){fxQFail();if(unknown)return false;fxReread();say('這次可能沒有存到，畫面已換成目前的內容。');return false;}finally{working=false;}}
  async function fxQPump(){if(fxQRun)return;fxQRun=true;let waited=0;try{while(fxQ.length){
-  if(!authorized||!backendReady){fxQFail();say('目前無法儲存，畫面已回到儲存前。');break;}
+  // v2.3.97: while a lost save is being settled (unknown), taps wait in line instead of failing.
+  if(!authorized||(!backendReady&amp;&amp;!unknown)){fxQFail();if(!unknown)say('目前無法儲存，畫面已回到儲存前。');break;}
   if(!permit()){if((waited+=150)&gt;60000){fxQFail();say('目前無法儲存，畫面已回到儲存前。');break;}await new Promise(r=&gt;setTimeout(r,150));continue;}
   waited=0;if(!await fxQOne(fxQ[0]))break;}}finally{fxQRun=false;}}
- function quick(operation,id){if(!editable.has(id))return say('平台關聯或待確認訂單不可修改。');if(!authorized||!backendReady||document.getElementById('sheetOverlay').classList.contains('show')||(!fxQRun&amp;&amp;!fxQ.length&amp;&amp;!permit()))return say('目前無法儲存，請稍候再試。');if(fxQ.length&gt;=6){fxBusy();return;}
+ function quick(operation,id){if(!editable.has(id))return say('平台關聯或待確認訂單不可修改。');if(!authorized||(!backendReady&amp;&amp;!unknown)||document.getElementById('sheetOverlay').classList.contains('show')||(!fxQRun&amp;&amp;!fxQ.length&amp;&amp;!permit()&amp;&amp;!unknown))return say('目前無法儲存，請稍候再試。');if(fxQ.length&gt;=6){fxBusy();return;}
   const d=data.find(x=&gt;x.id===id),f=fxQF(d,operation);
   if(f){if(!fxQSnap.has(id))fxQSnap.set(id,structuredClone(d));if(f.status&amp;&amp;(f.status==='done'||f.status==='archived')&amp;&amp;!(d.status==='done'||d.status==='archived'))fxQPrev.set(id,d.status);Object.assign(d,f);fxQPaint(id);}
   fxQ.push({operation,id,opt:!!f});fxQPump();return true;}
- function fxQArchAnim(cell,id){const d=data.find(x=&gt;x.id===id),fg=cell&amp;&amp;cell.querySelector&amp;&amp;cell.querySelector('.swipe-fg');if(!fg||!editable.has(id)||!authorized||!backendReady||!fxQF(d,'archive')||(!fxQRun&amp;&amp;!fxQ.length&amp;&amp;!permit()))return quick('archive',id);
+ function fxQArchAnim(cell,id){const d=data.find(x=&gt;x.id===id),fg=cell&amp;&amp;cell.querySelector&amp;&amp;cell.querySelector('.swipe-fg');if(!fg||!editable.has(id)||!authorized||(!backendReady&amp;&amp;!unknown)||!fxQF(d,'archive')||(!fxQRun&amp;&amp;!fxQ.length&amp;&amp;!permit()&amp;&amp;!unknown))return quick('archive',id);
   const h=cell.querySelector('.swipe-hint');if(h)h.style.opacity=1;const hgt=cell.offsetHeight;fg.style.transition='transform .26s ease, opacity .26s ease';fg.style.transform='translateX(105%)';fg.style.opacity='0';cell.style.overflow='hidden';cell.style.height=hgt+'px';void cell.offsetHeight;cell.style.transition='height .26s ease .06s, opacity .26s ease .06s, margin-top .26s ease .06s';requestAnimationFrame(()=&gt;{cell.style.height='0px';cell.style.opacity='0';cell.style.marginTop='-14px';});
   setTimeout(()=&gt;{if(quick('archive',id)!==true)try{render();}catch(e){}},340);}
 
@@ -9113,7 +9150,11 @@ const fxWhy=r=&gt;['STALE_HEAD','STALE_CONCERT_HEAD'].includes(r.reason)?'資料
 })();
 &lt;/script&gt;&lt;style id=&quot;fx-fast&quot;&gt;:where(html,body,a,button,input,select,textarea,label,summary,[onclick],[role=&quot;button&quot;]){touch-action:manipulation}&lt;/style&gt;&lt;script&gt;// v2.3.96: a message that needs no answer (a save that did not go through, an action that can't run now) shows
 // as a small note at the top that goes away by itself or on a tap, instead of the bar with buttons at the bottom.
-window.fxNote=function(t){var e=document.getElementById('fx-note');if(!e){e=document.createElement('div');e.id='fx-note';e.setAttribute('role','status');e.style.cssText='position:fixed;z-index:2147483646;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;padding:7px 14px;border-radius:14px;font-size:13px;line-height:1.4;background:rgba(30,40,60,.9);color:#fff;text-align:center;cursor:pointer';e.onclick=function(){e.hidden=true;};document.body.appendChild(e);}e.textContent=String(t);e.hidden=false;clearTimeout(e._h);e._h=setTimeout(function(){e.hidden=true;},Math.max(4000,Math.min(9000,String(t).length*180)));};
+// v2.3.97: TP 18:11 &quot;希望把通知量降到最低&quot;. Only a note that answers a tap which otherwise did nothing is shown
+// (why it can't be done right now, or a picture that could not be used). Results after a save, failed or not,
+// show nothing: the screen itself shows what is saved.
+window.fxNoteKeep=['平台關聯或待確認訂單不可','此訂單已有平台關聯或待確認','這場目前不能修改','金額或幣別待確認','目前無法儲存，請稍候再試','這個操作目前還不能用','圖片未變更','封面未變更','照片未新增','相簿最多','請先上傳封面圖','資料已更新，無法復原舊撕票'];
+window.fxNote=function(t){if(document.body.classList.contains('fx-session-blocked'))return;if(!window.fxNoteKeep.some(function(k){return String(t).indexOf(k)===0;}))return;var e=document.getElementById('fx-note');if(!e){e=document.createElement('div');e.id='fx-note';e.setAttribute('role','status');e.style.cssText='position:fixed;z-index:2147483646;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;padding:7px 14px;border-radius:14px;font-size:13px;line-height:1.4;background:rgba(30,40,60,.9);color:#fff;text-align:center;cursor:pointer';e.onclick=function(){e.hidden=true;};document.body.appendChild(e);}e.textContent=String(t);e.hidden=false;clearTimeout(e._h);e._h=setTimeout(function(){e.hidden=true;},Math.max(4000,Math.min(9000,String(t).length*180)));};
 &lt;/script&gt;&lt;style id=&quot;fx-lift&quot;&gt;.tabbar{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 18px)!important}html[data-tabbar=&quot;float&quot;] .tabbar,html[data-tabbar=&quot;glass&quot;] .tabbar{bottom:calc(env(safe-area-inset-bottom,0px) + 24px)!important}#homePage,#concertPage,#mainContent{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 60px)!important}html[data-tabbar=&quot;float&quot;] #homePage,html[data-tabbar=&quot;float&quot;] #concertPage,html[data-tabbar=&quot;float&quot;] #mainContent,html[data-tabbar=&quot;glass&quot;] #homePage,html[data-tabbar=&quot;glass&quot;] #concertPage,html[data-tabbar=&quot;glass&quot;] #mainContent{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 102px)!important}.fab{bottom:calc(env(safe-area-inset-bottom,0px) + 74px)!important}html[data-tabbar=&quot;float&quot;] .fab,html[data-tabbar=&quot;glass&quot;] .fab{bottom:calc(env(safe-area-inset-bottom,0px) + 96px)!important}#fxToast{bottom:calc(env(safe-area-inset-bottom,0px) + 104px)!important}#undoBar{bottom:calc(env(safe-area-inset-bottom,0px) + 142px)!important}&lt;/style&gt;&lt;style id=&quot;fx-saving&quot;&gt;#sheetOverlay.fx-saving,#concertSheetOverlay.fx-saving{display:none!important}&lt;/style&gt;&lt;script&gt;window.fxHideForm=function(id){var e=document.getElementById(id);if(!e)return;var a=document.activeElement;if(a&amp;&amp;e.contains(a)&amp;&amp;a.blur)a.blur();e.classList.add(&quot;fx-saving&quot;);};window.fxShowForm=function(id){var e=document.getElementById(id);if(e)e.classList.remove(&quot;fx-saving&quot;);};&lt;/script&gt;&lt;script&gt;// v2.3.67 photo bridge inside the sandboxed UI frame (no network here). The original UI asks
 // resolveThumb/resolveUrl for 'onedrive:&lt;id&gt;' photos; the parent page loads the verified bytes and
 // returns them; the frame shows them as local blob: URLs (allowed by its own CSP).
@@ -9538,7 +9579,7 @@ window.fxNote=function(t){var e=document.getElementById('fx-note');if(!e){e=docu
   else if(m.type==='FX_REFRESH')refresh(function(ok){parent.postMessage({type:'FX_REFRESH_DONE',id:m.id,ok:ok},'*');});
   else if(m.type==='FX_AUTO'&amp;&amp;Array.isArray(m.ids)){var ids=m.ids.filter(function(i){return Number.isSafeInteger(i)&amp;&amp;isAuto(byId(i));});if(ids.length)showChip(ids);}});
 })();
-&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.96&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
+&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.97&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
 &lt;/html&gt;"></iframe></template><script>const fxVariant="v2";// This parent persists only the isolated synthetic route, never tokens or business data.
 const fxKey='fanaxy.synthetic.ui.v2329.'+fxVariant;
 window.addEventListener('message',e=>{
@@ -9944,6 +9985,7 @@ async function createBrowserRuntime({ identity, trust, approvedBinding, withGrap
             return v; const intent = await propose(v, { kind: 'gmail-delta', collected: await collector(v) }); return intent ? save(intent) : { status: 'NO_CHANGE', head: v.head }; }),
         inspectRecovery: () => serial(() => operate(o => o.s.inspectPending())),
         confirmRecovery: a => serial(() => operate(o => o.s.confirmPending(a))),
+        discardRecovery: a => serial(() => operate(o => o.s.discardPending(a))), /*v2.3.97*/
         // Read only against the freshly verified state, not an arbitrary iframe path.
         readPhoto: ref => serial(() => operate(async (o, lease) => { const v = await readNow(o, lease); need(v.status === 'READY', 'STATE_NOT_READY'); return (0, legacy_photos_mjs_1.legacyPhotoReader)({ approvedDrive: I, verifiedState: v.state, tokenProvider: lease.tokenProvider, fetcher })(ref); })),
         segment: () => pointer()?.n ?? 0,
@@ -13560,7 +13602,9 @@ async function createStructuredSession({ trust, transport, storage, locks }) {
         return result('PENDING', { evidence: 'UNVERIFIED', pending: j.state.pending, attempts: 0 });
     } }); }
     async function confirmPending(approval) { const a = cp(approval); return run(async () => { const j = await required(); need(j.state.pending && exact(a, ['confirmed', 'pending', 'head', 'evidence']) && a.confirmed === true && eq(a.pending, j.state.pending) && ref(a.head) && ['CANDIDATE_PRESENT_REVIEW', 'COMPETING_VERSION_REVIEW'].includes(a.evidence), 'RECOVERY_CONFIRMATION_REQUIRED'); const { args } = await snapshot(j.state.anchor); const e = await (0, history_mjs_1.inspectIntent)(args, j.state.pending.candidate); need(e.status === a.evidence && eq(e.head, a.head), 'RECOVERY_EVIDENCE_CHANGED'); await persist(make(e.head), j); return result(e.status === 'CANDIDATE_PRESENT_REVIEW' ? 'RECOVERED' : 'CONFLICT_ACKNOWLEDGED', { head: e.head, attempts: 0 }); }); }
-    return Object.freeze({ attach, read, save, inspectPending, confirmPending });
+    // v2.3.97: release a pending mark only when its record is verifiably absent (see patch_v2397.py).
+    async function discardPending(approval) { const a = cp(approval); return run(async () => { const j = await required(); need(j.state.pending && exact(a, ['confirmed', 'pending']) && a.confirmed === true && eq(a.pending, j.state.pending), 'RECOVERY_CONFIRMATION_REQUIRED'); const { args } = await snapshot(j.state.anchor); const e = await (0, history_mjs_1.inspectIntent)(args, j.state.pending.candidate); need(e.status === 'UNKNOWN_NO_RESEND' && ref(e.head), 'RECOVERY_EVIDENCE_CHANGED'); await persist(make(e.head), j); return result('NOT_SAVED', { head: e.head, attempts: 0 }); }); }
+    return Object.freeze({ attach, read, save, inspectPending, confirmPending, discardPending });
 }
 
 },
@@ -14173,6 +14217,8 @@ function connectExistingUI(local, variant) {
             return local.inspectRecovery();
         if (q.action === 'confirmRecovery')
             return local.confirmRecovery(q.approval);
+        if (q.action === 'discardRecovery')
+            return local.discardRecovery(q.approval); /*v2.3.97*/
         if (q.action === 'recoverAttachments')
             return { status: 'BLOCKED', reason: 'ATTACHMENT_RECOVERY_REVIEW_REQUIRED' };
         if (q.action === 'prepare') {
@@ -15321,7 +15367,7 @@ window.FANAXY_RELEASE_CONFIG={
  google:{clientId:'572542517903-838346ubpiappoibgm0o5632mr74qplq.apps.googleusercontent.com',emailSha256:'52f55def066a34e70692fd1aff6db13f92a6ded949661c53602761290d716ccf',book:'1wg8vLcBEscfiEC6Cz7CElodBLsHEpFD78Cdzec0czC0',title:'Fanaxy｜受控資料移轉 v2.2.5 測試副本',archiveSheetId:1290947824}
 };
 
-</script><script>// Fanaxy v2.3.96 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
+</script><script>// Fanaxy v2.3.97 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
 // Microsoft: MSAL 4.x redirect login, token cache in localStorage, engine auth session
 // (approved account + drive only). Data: shared browser runtime (OneDrive version chain).
 // Google: optional click-to-connect, open-time source import (read-only, no Gmail scope).
@@ -15346,7 +15392,7 @@ const SCOPES=['https://graph.microsoft.com/User.Read','https://graph.microsoft.c
 const $=id=>document.getElementById(id);
 // v2.3.87: the version, from this file's first line, is shown at the top of the timing panel and (via the build) at
 // the bottom of the home page inside the UI frame.
-const FX_VERSION='v2.3.96';
+const FX_VERSION='v2.3.97';
 // ---- v2.3.77 (A) timing ----
 // ?timing=1 turns the panel on for this device, ?timing=0 off (kept in localStorage because the
 // Microsoft sign-in redirect drops the address query). Times are ms since the page started loading.
