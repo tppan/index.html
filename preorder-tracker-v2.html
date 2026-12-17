@@ -4151,7 +4151,7 @@ function openConcertView(id) {
   function applyCvColor(col){
     var cc = col || '#3583CB';
     document.getElementById('concertView').style.setProperty('--cv-color', cc);
-    setGlassTint(cc); setThemeColor(cc);
+    setGlassTint(cc); setThemeColor(window.fxFlightLog?'#0B1228':cc);
   }
   function onCvExtracted(col){
     if (col &amp;&amp; col.toLowerCase() !== '#3583cb') { c.autoColor = col; saveConcertLocal(); }
@@ -4312,6 +4312,7 @@ function openConcertView(id) {
   bodyHtml += '&lt;div style=&quot;text-align:center;margin-top:16px&quot;&gt;&lt;button onclick=&quot;deleteConcertFromView()&quot; style=&quot;background:none;border:none;color:rgba(255,255,255,0.8);font-size:13px;cursor:pointer;font-family:var(--sans);text-decoration:underline&quot;&gt;刪除這場演唱會&lt;/button&gt;&lt;/div&gt;';
 
   document.getElementById('cvBody').innerHTML = bodyHtml;
+  if (window.fxFlightLog) { try { window.fxFlightLog(c); } catch (_fxl) { document.getElementById('concertView').classList.remove('fx-log'); document.getElementById('cvBody').innerHTML = bodyHtml; } }
   setTimeout(function(){ resolveGalleryImgs(c.id); }, 100);
   var cvEl = document.getElementById('concertView');
   cvEl.style.transition=''; cvEl.style.transform='';
@@ -9156,7 +9157,7 @@ const fxWhy=r=&gt;['STALE_HEAD','STALE_CONCERT_HEAD'].includes(r.reason)?'資料
 // show nothing: the screen itself shows what is saved.
 window.fxNoteKeep=['平台關聯或待確認訂單不可','此訂單已有平台關聯或待確認','這場目前不能修改','金額或幣別待確認','目前無法儲存，請稍候再試','這個操作目前還不能用','圖片未變更','封面未變更','照片未新增','相簿最多','請先上傳封面圖','資料已更新，無法復原舊撕票'];
 window.fxNote=function(t){if(document.body.classList.contains('fx-session-blocked'))return;if(!window.fxNoteKeep.some(function(k){return String(t).indexOf(k)===0;}))return;var e=document.getElementById('fx-note');if(!e){e=document.createElement('div');e.id='fx-note';e.setAttribute('role','status');e.style.cssText='position:fixed;z-index:2147483646;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;padding:7px 14px;border-radius:14px;font-size:13px;line-height:1.4;background:rgba(30,40,60,.9);color:#fff;text-align:center;cursor:pointer';e.onclick=function(){e.hidden=true;};document.body.appendChild(e);}e.textContent=String(t);e.hidden=false;clearTimeout(e._h);e._h=setTimeout(function(){e.hidden=true;},Math.max(4000,Math.min(9000,String(t).length*180)));};
-&lt;/script&gt;&lt;style id=&quot;fx-lift&quot;&gt;.tabbar{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 18px)!important}html[data-tabbar=&quot;float&quot;] .tabbar,html[data-tabbar=&quot;glass&quot;] .tabbar{bottom:calc(env(safe-area-inset-bottom,0px) + 24px)!important}#homePage,#concertPage,#mainContent{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 60px)!important}html[data-tabbar=&quot;float&quot;] #homePage,html[data-tabbar=&quot;float&quot;] #concertPage,html[data-tabbar=&quot;float&quot;] #mainContent,html[data-tabbar=&quot;glass&quot;] #homePage,html[data-tabbar=&quot;glass&quot;] #concertPage,html[data-tabbar=&quot;glass&quot;] #mainContent{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 102px)!important}.fab{bottom:calc(env(safe-area-inset-bottom,0px) + 74px)!important}html[data-tabbar=&quot;float&quot;] .fab,html[data-tabbar=&quot;glass&quot;] .fab{bottom:calc(env(safe-area-inset-bottom,0px) + 96px)!important}#fxToast{bottom:calc(env(safe-area-inset-bottom,0px) + 104px)!important}#undoBar{bottom:calc(env(safe-area-inset-bottom,0px) + 142px)!important}&lt;/style&gt;&lt;style id=&quot;fx-saving&quot;&gt;#sheetOverlay.fx-saving,#concertSheetOverlay.fx-saving{display:none!important}&lt;/style&gt;&lt;script&gt;window.fxHideForm=function(id){var e=document.getElementById(id);if(!e)return;var a=document.activeElement;if(a&amp;&amp;e.contains(a)&amp;&amp;a.blur)a.blur();e.classList.add(&quot;fx-saving&quot;);};window.fxShowForm=function(id){var e=document.getElementById(id);if(e)e.classList.remove(&quot;fx-saving&quot;);};&lt;/script&gt;&lt;script&gt;// v2.3.67 photo bridge inside the sandboxed UI frame (no network here). The original UI asks
+&lt;/script&gt;&lt;style id=&quot;fx-lift&quot;&gt;.tabbar{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 18px)!important}html[data-tabbar=&quot;float&quot;] .tabbar,html[data-tabbar=&quot;glass&quot;] .tabbar{bottom:calc(env(safe-area-inset-bottom,0px) + 24px)!important}#homePage,#concertPage,#mainContent{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 60px)!important}html[data-tabbar=&quot;float&quot;] #homePage,html[data-tabbar=&quot;float&quot;] #concertPage,html[data-tabbar=&quot;float&quot;] #mainContent,html[data-tabbar=&quot;glass&quot;] #homePage,html[data-tabbar=&quot;glass&quot;] #concertPage,html[data-tabbar=&quot;glass&quot;] #mainContent{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 102px)!important}.fab{bottom:calc(env(safe-area-inset-bottom,0px) + 74px)!important}html[data-tabbar=&quot;float&quot;] .fab,html[data-tabbar=&quot;glass&quot;] .fab{bottom:calc(env(safe-area-inset-bottom,0px) + 96px)!important}#fxToast{bottom:calc(env(safe-area-inset-bottom,0px) + 104px)!important}#undoBar{bottom:calc(env(safe-area-inset-bottom,0px) + 142px)!important}html[data-tabbar=&quot;float&quot;] #tabbar,html[data-tabbar=&quot;glass&quot;] #tabbar{padding:3px!important;height:56px!important}&lt;/style&gt;&lt;style id=&quot;fx-saving&quot;&gt;#sheetOverlay.fx-saving,#concertSheetOverlay.fx-saving{display:none!important}&lt;/style&gt;&lt;script&gt;window.fxHideForm=function(id){var e=document.getElementById(id);if(!e)return;var a=document.activeElement;if(a&amp;&amp;e.contains(a)&amp;&amp;a.blur)a.blur();e.classList.add(&quot;fx-saving&quot;);};window.fxShowForm=function(id){var e=document.getElementById(id);if(e)e.classList.remove(&quot;fx-saving&quot;);};&lt;/script&gt;&lt;script&gt;// v2.3.67 photo bridge inside the sandboxed UI frame (no network here). The original UI asks
 // resolveThumb/resolveUrl for 'onedrive:&lt;id&gt;' photos; the parent page loads the verified bytes and
 // returns them; the frame shows them as local blob: URLs (allowed by its own CSP).
 (function(){
@@ -9197,7 +9198,7 @@ window.fxNote=function(t){if(document.body.classList.contains('fx-session-blocke
  var CATS=['演唱會','周邊／專輯','會員會籍','其他','待分類'];
  var COLORS={'演唱會':'var(--accent,#3583CB)','周邊／專輯':'#7fb6e8','會員會籍':'#d79ab8','其他':'#9aa3b3','待分類':'#c9b26a'};
  var CUR_ORDER=['KRW','TWD'];
- var open=false,year=null;
+ var year=null;
  var css=document.createElement('style');css.id='fx-stats-style';
  css.textContent='#fxStatsCard{margin:0 0 14px}#fxStatsCard[hidden]{display:none}'
   +'#fxStatsCard .fxs-tiles{display:flex;gap:8px}#fxStatsCard .fxs-tile{flex:1;min-width:0;background:var(--surface2,#f2f2f2);border-radius:10px;padding:8px 10px}'
@@ -9225,6 +9226,79 @@ window.fxNote=function(t){if(document.body.classList.contains('fx-session-blocke
   return out;}
  function years(x){return Object.keys((x&amp;&amp;x.years)||{}).filter(function(y){return /^\d{4}$/.test(y);}).sort();}
  function bars(box,cur,o,max){CATS.forEach(function(cat){var n=o.cats[cat];if(!n)return;var r=el('div','fxs-row');r.append(el('span',null,cat));var b=el('div','fxs-bar'),i=el('i');i.style.width=Math.max(1,Math.round(n/max*100))+'%';i.style.background=COLORS[cat];b.append(i);r.append(b,el('em',null,fmt(n)));r.dataset.cat=cat;r.dataset.cur=cur;box.append(r);});}
+ // v2.3.99: TP: 「統計點進去要是獨立的一頁 不要只是卡片展開」. The home card always stays short; 「看明細 ›」 opens a page of
+ // its own (back arrow or swipe right to return). Same numbers as before, read-only; nothing is written.
+ var page=null,pageOpen=false;
+ css.textContent+='#fxStatsPage{position:fixed;inset:0;z-index:72;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--bg,#EEF0F1);display:none;font-family:var(--sans,-apple-system,sans-serif)}'
+  +'#fxStatsPage.show{display:block}#fxStatsPage .fxp-head{background:var(--statusbar-bg,#384E78);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 20px}'
+  +'#fxStatsPage .fxp-top{display:flex;align-items:center;gap:10px}#fxStatsPage .fxp-back{width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:18px;cursor:pointer;flex:none}'
+  +'#fxStatsPage .fxp-title{font-size:18px;font-weight:800}#fxStatsPage .fxp-years{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}'
+  +'#fxStatsPage .fxp-years button{min-height:34px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:transparent;font:inherit;font-size:13.5px;color:#EBEFF6;cursor:pointer}'
+  +'#fxStatsPage .fxp-years button[aria-pressed=&quot;true&quot;]{background:#FBFCFC;border-color:#FBFCFC;color:var(--statusbar-bg,#384E78);font-weight:700}'
+  +'#fxStatsPage .fxp-tiles{display:flex;gap:8px;margin-top:14px}#fxStatsPage .fxp-tile{flex:1;min-width:0;background:rgba(255,255,255,.12);border-radius:12px;padding:10px 12px}'
+  +'#fxStatsPage .fxp-tile small{display:block;font-size:12px;opacity:.85}#fxStatsPage .fxp-tile b{display:block;font-size:22px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}'
+  +'#fxStatsPage .fxp-body{padding:0 16px calc(env(safe-area-inset-bottom,0px) + 40px);max-width:680px;margin:0 auto}'
+  +'#fxStatsPage .fxp-card{background:var(--surface,#FBFCFC);border-radius:16px;padding:15px 16px;margin-top:12px}'
+  +'#fxStatsPage .fxp-ct{font-size:15px;font-weight:700;color:var(--text,#222B3C);margin-bottom:6px}'
+  +'#fxStatsPage .fxs-row{display:grid;grid-template-columns:78px minmax(0,1fr) auto;gap:8px;align-items:center;margin:8px 0;font-size:13.5px;color:var(--text,#222)}'
+  +'#fxStatsPage .fxs-bar{height:10px;border-radius:5px;background:var(--surface2,#E3E7EB);overflow:hidden}#fxStatsPage .fxs-bar i{display:block;height:100%;border-radius:5px;min-width:2px}'
+  +'#fxStatsPage .fxs-row em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;min-width:72px}'
+  +'#fxStatsPage .fxs-cur{font-size:11px;font-weight:600;letter-spacing:.05em;color:var(--text3,#999);margin:10px 0 2px}'
+  +'#fxStatsPage .fxp-line{width:100%;display:flex;align-items:center;gap:10px;min-height:48px;border:0;border-top:1px solid var(--border,#E3E7EB);background:transparent;font:inherit;font-size:14px;color:var(--text,#222B3C);text-align:left;padding:0}'
+  +'#fxStatsPage .fxp-line:first-of-type{border-top:0}#fxStatsPage button.fxp-line{cursor:pointer}#fxStatsPage .fxp-line span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+  +'#fxStatsPage .fxp-line .fxp-go{color:var(--accent,#384E78);font-weight:600;flex:none}#fxStatsPage .fxp-line .fxp-num{flex:none;font-variant-numeric:tabular-nums}'
+  +'#fxStatsPage .fxp-hint{font-size:12px;color:var(--text2,#667381);margin-top:6px;line-height:1.6}#fxStatsPage .fxp-note{font-size:12px;color:var(--text2,#667381);margin:12px 4px 0;line-height:1.6}'
+  +'body.fxs-open .tabbar,body.fxs-open #fabBtn{display:none!important}';
+ function shows(){try{return Array.isArray(concertData)?concertData:[];}catch(e){return [];}}
+ function counted(c){return c&amp;&amp;(c.status==='picked'||c.status==='pickup')&amp;&amp;typeof c.date==='string'&amp;&amp;c.date.slice(0,4)===year;}
+ function go(fn){closePage();setTimeout(function(){try{fn();}catch(e){}},0);}
+ function line(text,right,cls,onclick){var b=el(onclick?'button':'div','fxp-line');if(onclick){b.type='button';b.onclick=onclick;}b.append(el('span',null,text),el('span',cls,right));return b;}
+ function ensurePage(){
+  if(page)return page;
+  page=el('div');page.id='fxStatsPage';page.setAttribute('role','dialog');page.setAttribute('aria-label','花費統計');document.body.append(page);
+  try{if(typeof attachSwipeBack==='function')attachSwipeBack(page,function(){closePage();});}catch(e){}
+  return page;
+ }
+ function openPage(){ensurePage();pageOpen=true;renderPage();page.scrollTop=0;page.style.transform='';page.classList.add('show');document.body.classList.add('fxs-open');try{if(typeof setThemeColor==='function')setThemeColor(getComputedStyle(page.querySelector('.fxp-head')).backgroundColor||'#384E78');}catch(e){}}
+ function closePage(){if(!page)return;pageOpen=false;page.classList.remove('show');page.style.transform='';document.body.classList.remove('fxs-open');try{if(typeof setThemeColor==='function'&amp;&amp;typeof fxDefaultThemeColor==='function')setThemeColor(fxDefaultThemeColor());}catch(e){}render();}
+ function renderPage(){
+  if(!page||!pageOpen)return;
+  var x=snap(),ys=years(x);
+  if(!x||!ys.length){page.replaceChildren();var hd=el('div','fxp-head'),tp=el('div','fxp-top'),bk=el('button','fxp-back','←');bk.type='button';bk.setAttribute('aria-label','返回首頁');bk.onclick=closePage;tp.append(bk,el('div','fxp-title','花費統計'));hd.append(tp);page.append(hd);var b0=el('div','fxp-body');b0.append(el('div','fxp-note','還沒有花費資料。'));page.append(b0);return;}
+  if(!year||ys.indexOf(year)&lt;0)year=ys[ys.length-1];
+  var v=x.years[year]||{},view=yearView(v),cs=curs(view);
+  page.replaceChildren();
+  var head=el('div','fxp-head'),top=el('div','fxp-top'),back=el('button','fxp-back','←');back.type='button';back.setAttribute('aria-label','返回首頁');back.onclick=closePage;
+  top.append(back,el('div','fxp-title','花費統計'));head.append(top);
+  if(ys.length&gt;1){var yb=el('div','fxp-years');ys.slice().reverse().forEach(function(y){var b=el('button',null,y);b.type='button';b.setAttribute('aria-pressed',String(y===year));b.onclick=function(){year=y;renderPage();render();};yb.append(b);});head.append(yb);}
+  var tiles=el('div','fxp-tiles');
+  if(!cs.length)tiles.append(el('div','fxp-tile',year+' 年還沒有已認列的個人花費'));
+  cs.forEach(function(c){var d=el('div','fxp-tile');d.append(el('small',null,'個人 '+c),el('b',null,fmt(view[c].total)));d.dataset.cur=c;tiles.append(d);});
+  head.append(tiles);page.append(head);
+  var body=el('div','fxp-body');page.append(body);
+  // Categories, one block per currency.
+  if(cs.length){var cat=el('div','fxp-card');cat.append(el('div','fxp-ct','分類'));cs.forEach(function(c){if(cs.length&gt;1)cat.append(el('div','fxs-cur',c));bars(cat,c,view[c],view[c].total);});body.append(cat);}
+  // Shows with the highest ticket price this year; a tap opens that show.
+  var top5=shows().filter(function(c){return counted(c)&amp;&amp;typeof c.price==='number'&amp;&amp;c.price&gt;0;}).sort(function(a,b){return b.price-a.price;}).slice(0,5);
+  if(top5.length){var tc=el('div','fxp-card');tc.append(el('div','fxp-ct','票價最高的場次'));top5.forEach(function(c){var r=line(c.name||'未命名演出',(c.currency||'')+' '+fmt(c.price),'fxp-num',function(){go(function(){window.openConcertView(c.id);});});r.dataset.id=c.id;tc.append(r);});tc.append(el('div','fxp-hint','點一場會開那場的詳細頁'));body.append(tc);}
+  // Year comparison, each currency separately.
+  var all={};ys.forEach(function(y){var w=yearView(x.years[y]);Object.keys(w).forEach(function(c){all[c]=true;});});
+  var yc=el('div','fxp-card');yc.append(el('div','fxp-ct','歷年比較'));
+  curs(all).forEach(function(c){var max=0,list=ys.map(function(y){var w=yearView(x.years[y]);var n=w[c]?w[c].total:0;if(n&gt;max)max=n;return [y,n];});
+   yc.append(el('div','fxs-cur',c));list.reverse().forEach(function(p){var r=el('div','fxs-row');r.append(el('span',null,p[0]));var b=el('div','fxs-bar'),i=el('i');i.style.width=(max?Math.max(1,Math.round(p[1]/max*100)):0)+'%';i.style.background=COLORS['演唱會'];b.append(i);r.append(b,el('em',null,fmt(p[1])));r.dataset.year=p[0];r.dataset.cur=c;yc.append(r);});});
+  body.append(yc);
+  // Not counted yet.
+  var pc=el('div','fxp-card');pc.append(el('div','fxp-ct','還沒算進去的'));
+  if(v.pendingOrders)pc.append(line(v.pendingOrders+' 筆訂單還沒分類','去分類 ›','fxp-go',function(){go(function(){window.switchTab('preorder');});}));
+  var nofee=shows().filter(function(c){return counted(c)&amp;&amp;c.shipFee==null;});
+  if(v.missingFees&amp;&amp;nofee.length===v.missingFees)nofee.forEach(function(c){var r=line((c.name||'未命名演出')+' 沒填寄送費','去填 ›','fxp-go',function(){go(function(){window.openConcertModal(c.id);});});r.dataset.id=c.id;pc.append(r);});
+  else if(v.missingFees)pc.append(line(v.missingFees+' 場演唱會沒填寄送費','去看 ›','fxp-go',function(){go(function(){window.switchTab('concert');});}));
+  if(x.pendingSources)pc.append(line('舊訂單來源待確認 '+x.pendingSources+' 筆','',null,null));
+  if(x.staleLinks)pc.append(line('演唱會關聯待重新確認 '+x.staleLinks+' 筆','',null,null));
+  if(pc.children.length===1)pc.append(line('沒有待處理項目','',null,null));
+  body.append(pc);
+  body.append(el('div','fxp-note','個人花費＝已取票／待取票場次的票價（不含已改算周邊的運費）＋已分類的個人訂單；不含代買。各幣別分開計算，不換匯。'));
+ }
  function render(){
   var home=document.getElementById('homePage'),anchor=document.getElementById('homeAsk');if(!home||!anchor)return;
   var card=document.getElementById('fxStatsCard');
@@ -9235,41 +9309,26 @@ window.fxNote=function(t){if(document.body.classList.contains('fx-session-blocke
   if(!year||ys.indexOf(year)&lt;0)year=ys.indexOf(now)&gt;=0?now:ys[ys.length-1];
   var v=x.years[year]||{},view=yearView(v),cs=curs(view);
   card.hidden=false;card.replaceChildren();
-  var head=el('div','home-section-head'),t=el('span','home-section-title','花費統計 '+year),more=el('button','home-section-more',open?'收起 ‹':'看明細 ›');
-  more.type='button';more.setAttribute('aria-expanded',String(open));more.onclick=function(){open=!open;render();};head.append(t,more);card.append(head);
-  if(open&amp;&amp;ys.length&gt;1){var yb=el('div','fxs-years');ys.slice().reverse().forEach(function(y){var b=el('button',null,y);b.type='button';b.setAttribute('aria-pressed',String(y===year));b.onclick=function(){year=y;render();};yb.append(b);});card.append(yb);}
+  var head=el('div','home-section-head'),t=el('span','home-section-title','花費統計 '+year),more=el('button','home-section-more','看明細 ›');
+  more.type='button';more.setAttribute('aria-haspopup','dialog');more.onclick=openPage;head.append(t,more);card.append(head);
   var tiles=el('div','fxs-tiles');
   if(!cs.length)tiles.append(el('div','fxs-tile',year+' 年還沒有已認列的個人花費'));
   cs.forEach(function(c){var d=el('div','fxs-tile');d.append(el('small',null,'個人 '+c),el('b',null,fmt(view[c].total)));d.dataset.cur=c;tiles.append(d);});
   card.append(tiles);
   var rows=el('div','fxs-rows');
-  if(open){cs.forEach(function(c){rows.append(el('div','fxs-cur',c));bars(rows,c,view[c],view[c].total);});}
-  else if(cs.length){bars(rows,cs[0],view[cs[0]],view[cs[0]].total);}
+  if(cs.length)bars(rows,cs[0],view[cs[0]],view[cs[0]].total);
   card.append(rows);
   var prev=String(Number(year)-1),pv=yearView(x.years[prev]);
-  if(!open){var chips=el('div','fxs-chips');
-   if(v.pendingOrders)chips.append(el('span','warn','⚠ '+v.pendingOrders+' 筆訂單還沒分類'));
-   if(v.missingFees)chips.append(el('span','warn','⚠ '+v.missingFees+' 場未填運費'));
-   if(cs.length&amp;&amp;pv[cs[0]])chips.append(el('span',null,'去年 '+cs[0]+' '+fmt(pv[cs[0]].total)));
-   if(chips.children.length)card.append(chips);return;}
-  // Year comparison (each currency separately).
-  card.append(el('h4',null,'歷年比較'));
-  var all={};ys.forEach(function(y){var w=yearView(x.years[y]);Object.keys(w).forEach(function(c){all[c]=true;});});
-  curs(all).forEach(function(c){var max=0,list=ys.map(function(y){var w=yearView(x.years[y]);var n=w[c]?w[c].total:0;if(n&gt;max)max=n;return [y,n];});
-   card.append(el('div','fxs-cur',c));list.reverse().forEach(function(p){var r=el('div','fxs-row');r.append(el('span',null,p[0]));var b=el('div','fxs-bar'),i=el('i');i.style.width=(max?Math.max(1,Math.round(p[1]/max*100)):0)+'%';i.style.background=COLORS['演唱會'];b.append(i);r.append(b,el('em',null,fmt(p[1])));r.dataset.year=p[0];r.dataset.cur=c;card.append(r);});});
-  card.append(el('h4',null,'待處理（還沒算進花費）'));
-  var pend=[];
-  if(v.pendingOrders)pend.push(year+' 年有 '+v.pendingOrders+' 筆訂單還沒分類（個人／代買或分類未定）');
-  if(v.missingFees)pend.push(year+' 年有 '+v.missingFees+' 場演唱會沒填運費（目前以 0 計）');
-  if(x.pendingSources)pend.push('舊訂單來源待確認 '+x.pendingSources+' 筆');
-  if(x.staleLinks)pend.push('演唱會關聯待重新確認 '+x.staleLinks+' 筆');
-  if(!pend.length)pend.push('沒有待處理項目');
-  pend.forEach(function(s){card.append(el('div','fxs-pend',s));});
-  card.append(el('div','fxs-note','個人花費＝已取票／待取票場次的票價（不含已改算周邊的運費）＋已分類的個人訂單；不含代買。各幣別分開計算，不換匯。'));
+  var chips=el('div','fxs-chips');
+  if(v.pendingOrders)chips.append(el('span','warn','⚠ '+v.pendingOrders+' 筆訂單還沒分類'));
+  if(v.missingFees)chips.append(el('span','warn','⚠ '+v.missingFees+' 場未填運費'));
+  if(cs.length&amp;&amp;pv[cs[0]])chips.append(el('span',null,'去年 '+cs[0]+' '+fmt(pv[cs[0]].total)));
+  if(chips.children.length)card.append(chips);
+  if(pageOpen)renderPage();
  }
  var oldHome=window.renderHome;
  if(typeof oldHome==='function')window.renderHome=function(){var r=oldHome.apply(this,arguments);try{render();}catch(e){}return r;};
- window.fxStatsTest=Object.freeze({render:render,view:function(y){var x=snap();return x?yearView(x.years[y]):null;}});
+ window.fxStatsTest=Object.freeze({render:render,open:openPage,close:closePage,view:function(y){var x=snap();return x?yearView(x.years[y]):null;}});
 })();
 &lt;/script&gt;&lt;script&gt;// v2.3.83: concert list ticket stub (ADMIT ONE) fixes, inside the sandboxed UI frame. No data writes.
 // v2.3.84: 3. practice tear on a locked stub (see below).
@@ -9580,7 +9639,274 @@ window.fxNote=function(t){if(document.body.classList.contains('fx-session-blocke
   else if(m.type==='FX_REFRESH')refresh(function(ok){parent.postMessage({type:'FX_REFRESH_DONE',id:m.id,ok:ok},'*');});
   else if(m.type==='FX_AUTO'&amp;&amp;Array.isArray(m.ids)){var ids=m.ids.filter(function(i){return Number.isSafeInteger(i)&amp;&amp;isAuto(byId(i));});if(ids.length)showChip(ids);}});
 })();
-&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.98&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
+&lt;/script&gt;&lt;script&gt;// v2.3.99 concert page as 航行日誌 (flight log). TP chose this design on 2026-12-17: the whole page is a night sky, the
+// poster is shown whole (no text over it), and the show is a route of stops: 01 購票 → 02 日期地點 → 03 座位 →
+// 04 花費 → 05 照片 → 06 抵達. Buttons sit beside the stop they belong to; delete moved into the ⋯ menu at the top.
+// Display only. Every button calls the page's own functions (addToCalendar, editFromView, deleteConcertFromView,
+// setParticipationFromView, the photo gallery), so saving, deleting and photos work exactly as before.
+// openConcertView builds its normal page first and then calls window.fxFlightLog(c); if anything here throws, the
+// normal page stays.
+(function(){
+ var NAVY='#0B1228';
+ var css=document.createElement('style');css.id='fx-flightlog-style';
+ css.textContent=''
+  +'.concert-view.fx-log{background:'+NAVY+';background-image:radial-gradient(1px 1px at 22px 34px,rgba(205,221,226,.75),transparent 60%),radial-gradient(1.4px 1.4px at 120px 150px,rgba(205,221,226,.6),transparent 60%),radial-gradient(1px 1px at 190px 60px,rgba(205,221,226,.85),transparent 60%),radial-gradient(1.2px 1.2px at 70px 210px,rgba(246,217,168,.55),transparent 60%),radial-gradient(1px 1px at 160px 250px,rgba(205,221,226,.5),transparent 60%),linear-gradient(180deg,#0B1228 0%,#141D3A 35%,#1B2747 75%,#0E1630 100%);background-size:230px 280px,230px 280px,230px 280px,230px 280px,230px 280px,100% 100%;color:#fff}'
+  +'.concert-view.fx-log .cv-sb{background:'+NAVY+'}'
+  +'.concert-view.fx-log .cv-back,.concert-view.fx-log .cv-edit,.fxl-more{border:1px solid rgba(255,255,255,.25)!important;background:rgba(14,22,48,.55)!important;color:#fff!important}'
+  +'.concert-view.fx-log .cv-edit{right:62px}'
+  +'.fxl-more{position:fixed;top:12px;right:14px;z-index:82;width:38px;height:38px;border-radius:50%;font-size:20px;line-height:1;cursor:pointer;display:none;align-items:center;justify-content:center;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-family:inherit;padding:0}'
+  +'.concert-view.fx-log .fxl-more{display:flex}'
+  +'.fxl-menu{position:fixed;top:58px;right:14px;z-index:83;min-width:200px;border-radius:14px;background:#FBFCFC;box-shadow:0 14px 34px rgba(0,0,0,.35);padding:4px 0;overflow:hidden}'
+  +'.fxl-menu[hidden]{display:none}'
+  +'.fxl-menu button{display:flex;align-items:center;width:100%;min-height:46px;padding:0 16px;border:0;background:transparent;font:15px var(--sans,-apple-system,sans-serif);color:#222B3C;text-align:left;cursor:pointer}'
+  +'.fxl-menu hr{border:0;height:1px;background:#E3E7EB;margin:4px 0}'
+  +'.fxl-menu .fxl-danger{color:#B04A40}'
+  +'.concert-view.fx-log .cv-hero{aspect-ratio:auto;width:min(310px,80%);margin:0 auto;border-radius:6px;overflow:hidden;box-shadow:0 0 60px rgba(246,217,168,.25)}'
+  +'.concert-view.fx-log .cv-hero img{height:auto!important;object-fit:contain!important}'
+  +'.concert-view.fx-log .cv-hero-placeholder{aspect-ratio:4/5;height:auto}'
+  +'.concert-view.fx-log .cv-hero-gradient,.concert-view.fx-log .cv-hero-top-grad,.concert-view.fx-log .cv-hero-blur{display:none!important}'
+  +'.concert-view.fx-log .cv-body{background:transparent;padding:0 0 calc(env(safe-area-inset-bottom,0px) + 40px)}'
+  +'.fxl-title{text-align:center;padding:22px 24px 30px}'
+  +'.fxl-k{font-size:10.5px;font-weight:700;letter-spacing:.22em;color:#C8A24A}'
+  +'.fxl-big{font-size:19px;font-weight:800;color:#fff;line-height:1.3;word-break:break-word}'
+  +'.fxl-title .fxl-big{font-size:24px;margin-top:6px}'
+  +'.fxl-sm{font-size:13px;color:rgba(205,221,226,.82);line-height:1.55;margin-top:2px;word-break:break-word}'
+  +'.fxl-title .fxl-sm{margin-top:6px}'
+  +'.fxl-route{position:relative;padding-bottom:4px}'
+  +'.fxl-route:before{content:&quot;&quot;;position:absolute;left:33px;top:10px;bottom:24px;width:1.5px;background-image:linear-gradient(to bottom,rgba(200,162,74,.6) 40%,transparent 40%);background-size:1.5px 10px}'
+  +'.fxl-stop{position:relative;padding:0 22px 34px 62px}'
+  +'.fxl-dot{position:absolute;left:27px;top:3px;width:14px;height:14px;border-radius:50%;background:#CDDDE2}'
+  +'.fxl-stop.on .fxl-dot{background:#F6D9A8;box-shadow:0 0 18px rgba(246,217,168,.85)}'
+  +'.fxl-stop.dim .fxl-dot{background:rgba(205,221,226,.35)}'
+  +'.fxl-row{margin-top:10px}'
+  +'.fxl-lab{display:block;font-size:11px;font-weight:700;letter-spacing:.06em;color:rgba(205,221,226,.6)}'
+  +'.fxl-val{font-size:15px;font-weight:700;color:#fff;word-break:break-word}'
+  +'.fxl-mono{font-family:ui-monospace,Menlo,monospace;letter-spacing:.06em;-webkit-user-select:all;user-select:all}'
+  +'.fxl-acts{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:4px}'
+  +'.fxl-act{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 2px;border:0;background:transparent;font:700 13px var(--sans,-apple-system,sans-serif);color:#F6D9A8;cursor:pointer;text-decoration:none}'
+  +'.fxl-act svg{width:18px;height:18px;flex:none}'
+  +'.fxl-ticket{margin-top:8px;padding:12px 14px;border-radius:10px;background:#C8A24A;color:#1B2747;max-width:300px;position:relative}'
+  +'.fxl-ticket.off{background:rgba(205,221,226,.14);color:rgba(255,255,255,.85)}'
+  +'.fxl-ticket .fxl-adm{font-size:10px;font-weight:800;letter-spacing:.22em}'
+  +'.fxl-ticket .fxl-seat{font-size:18px;font-weight:900;margin-top:2px;word-break:break-word}'
+  +'.fxl-ticket .fxl-state{position:absolute;right:12px;top:10px;font-size:11px;font-weight:800;letter-spacing:.06em}'
+  +'.fxl-order{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:rgba(205,221,226,.9);padding:6px 0;border-top:1px dashed rgba(205,221,226,.2)}'
+  +'.fxl-order span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+  +'.fxl-order span:last-child{flex:none;font-variant-numeric:tabular-nums}'
+  +'.fxl-note{white-space:pre-wrap}'
+  +'.fxl-gallery{margin-top:8px}'
+  +'.fxl-gallery .cv-card-title{color:rgba(205,221,226,.6);font-size:11px;letter-spacing:.06em}'
+  +'.fxl-gallery .photo-sort-btn{background:transparent;border:1px solid rgba(246,217,168,.5);color:#F6D9A8}'
+  +'.fx-log .cv-participation{justify-content:flex-start;margin-top:8px}'
+  +'.fx-log .cv-adm-choice{background:transparent;border:1px solid rgba(246,217,168,.5);color:#F6D9A8;font-size:12px;padding:6px 10px}'
+  +'.fx-log .cv-participation .badge{background:rgba(246,217,168,.18);color:#F6D9A8}';
+ document.head.appendChild(css);
+
+ var ICON={
+  ticket:'&lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.7&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M3 8a2 2 0 0 0 0 4 2 2 0 0 1 0 4v2h18v-2a2 2 0 0 1 0-4 2 2 0 0 0 0-4V6H3z&quot;/&gt;&lt;path d=&quot;M14 6v12&quot; stroke-dasharray=&quot;2 2&quot;/&gt;&lt;/svg&gt;',
+  cal:'&lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.7&quot; aria-hidden=&quot;true&quot;&gt;&lt;rect x=&quot;3&quot; y=&quot;5&quot; width=&quot;18&quot; height=&quot;16&quot; rx=&quot;2&quot;/&gt;&lt;path d=&quot;M3 10h18M8 3v4M16 3v4&quot;/&gt;&lt;/svg&gt;',
+  pin:'&lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.7&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z&quot;/&gt;&lt;circle cx=&quot;12&quot; cy=&quot;9&quot; r=&quot;2.5&quot;/&gt;&lt;/svg&gt;',
+  copy:'&lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.7&quot; aria-hidden=&quot;true&quot;&gt;&lt;rect x=&quot;8&quot; y=&quot;8&quot; width=&quot;12&quot; height=&quot;12&quot; rx=&quot;2&quot;/&gt;&lt;path d=&quot;M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3&quot;/&gt;&lt;/svg&gt;',
+  edit:'&lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.7&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M4 20h4L19 9l-4-4L4 16z&quot;/&gt;&lt;/svg&gt;',
+  play:'&lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.7&quot; aria-hidden=&quot;true&quot;&gt;&lt;circle cx=&quot;12&quot; cy=&quot;12&quot; r=&quot;9&quot;/&gt;&lt;path d=&quot;M10 8.5v7l6-3.5z&quot;/&gt;&lt;/svg&gt;'
+ };
+ function e(s){return String(s==null?'':s).replace(/&amp;/g,'&amp;amp;').replace(/&lt;/g,'&amp;lt;').replace(/&gt;/g,'&amp;gt;').replace(/&quot;/g,'&amp;quot;').replace(/'/g,'&amp;#39;');}
+ function url(u){u=String(u||'').trim();return /^https?:\/\//i.test(u)?u:'';}
+ function link(u,label,ic){var h=url(u);return h?'&lt;a class=&quot;fxl-act&quot; href=&quot;'+e(h)+'&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;'+(ic||ICON.ticket)+e(label)+'&lt;/a&gt;':'';}
+ function act(js,label,ic){return '&lt;button type=&quot;button&quot; class=&quot;fxl-act&quot; onclick=&quot;'+e(js)+'&quot;&gt;'+(ic||'')+e(label)+'&lt;/button&gt;';}
+ function money(n,cur){return typeof fmtMoney==='function'?fmtMoney(n,cur):(cur||'TWD')+' '+Number(n||0).toLocaleString();}
+ function num(v){var n=Number(v);return isFinite(n)&amp;&amp;n&gt;0?n:0;}
+ function live(c){return typeof isLiveType==='function'&amp;&amp;isLiveType(c.type);}
+ function cmp(a,b){return String(a.date||'').localeCompare(String(b.date||''))||String(a.showTime||'').localeCompare(String(b.showTime||''))||(a.id-b.id);}
+ function mode(c){try{return typeof rcParticipation==='function'?rcParticipation(c,false):'';}catch(x){return '';}}
+ function dateText(c){if(!c.date)return '日期未定';var p=String(c.date).split('-');if(p.length!==3)return e(c.date);var d=new Date(+p[0],+p[1]-1,+p[2]);return p[0]+'.'+p[1]+'.'+p[2]+'（'+('日一二三四五六'[d.getDay()]||'')+'）'+(c.showTime?' '+e(c.showTime):'');}
+ function stop(no,kicker,inner,cls){return '&lt;div class=&quot;fxl-stop'+(cls?' '+cls:'')+'&quot; data-stop=&quot;'+no+'&quot;&gt;&lt;div class=&quot;fxl-dot&quot;&gt;&lt;/div&gt;&lt;div class=&quot;fxl-k&quot;&gt;'+no+' · '+kicker+'&lt;/div&gt;'+inner+'&lt;/div&gt;';}
+ function row(lab,val){return '&lt;div class=&quot;fxl-row&quot;&gt;&lt;span class=&quot;fxl-lab&quot;&gt;'+e(lab)+'&lt;/span&gt;&lt;div class=&quot;fxl-val&quot;&gt;'+val+'&lt;/div&gt;&lt;/div&gt;';}
+ function concerts(){try{return Array.isArray(concertData)?concertData:[];}catch(x){return [];}}
+ function orders(){try{return Array.isArray(data)?data:[];}catch(x){return [];}}
+ // Counts for the title and the last stop, worked out from the shows on this device (nothing is saved).
+ function counts(c){
+  var all=concerts().filter(function(x){return x&amp;&amp;x.date;}).slice().sort(cmp);
+  var had=all.filter(function(x){return x.status&amp;&amp;x.status!=='unpurchased';});
+  var i=had.indexOf(c),art=String(c.artist||'').trim(),same=0;
+  if(i&gt;=0&amp;&amp;art)for(var k=0;k&lt;=i;k++)if(String(had[k].artist||'').trim()===art)same++;
+  var stars=0;all.forEach(function(x){if(mode(x)&amp;&amp;cmp(x,c)&lt;=0)stars++;});
+  return {mission:i&gt;=0?i+1:0,same:same,stars:stars};
+ }
+ function linked(c){
+  var out=[];orders().forEach(function(d){if(!d||!Array.isArray(d.concertLinks)||d.concertLinksStale)return;d.concertLinks.forEach(function(l){var t=l&amp;&amp;(l.target?l.target.id:l.concertId);if(t===c.id)out.push({d:d,l:l});});});
+  return out;
+ }
+ function closeMenu(){var m=document.getElementById('fxlMenu');if(m)m.hidden=true;}
+ function ensureChrome(cv){
+  if(!document.getElementById('fxlMore')){
+   var b=document.createElement('button');b.type='button';b.id='fxlMore';b.className='fxl-more';b.setAttribute('aria-label','更多');b.setAttribute('aria-haspopup','menu');b.textContent='⋯';
+   b.onclick=function(ev){ev.stopPropagation();var m=document.getElementById('fxlMenu');if(m)m.hidden=!m.hidden;};
+   var m=document.createElement('div');m.id='fxlMenu';m.className='fxl-menu';m.setAttribute('role','menu');m.hidden=true;
+   m.addEventListener('click',function(ev){if(ev.target.closest('button'))closeMenu();});
+   cv.append(b,m);
+   document.addEventListener('click',function(ev){var mm=document.getElementById('fxlMenu');if(mm&amp;&amp;!mm.hidden&amp;&amp;!mm.contains(ev.target)&amp;&amp;ev.target.id!=='fxlMore')mm.hidden=true;},true);
+  }
+ }
+ window.fxFlightLogCopy=function(id){
+  var c=concerts().find(function(x){return x.id===id;});if(!c)return;
+  var t=String(c.pickupCode||c.pickupSeq||'');if(!t)return;
+  var done=false;
+  try{var ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;left:-9999px;top:0;opacity:0';document.body.append(ta);ta.select();ta.setSelectionRange(0,t.length);done=document.execCommand('copy');ta.remove();}catch(x){done=false;}
+  if(!done){try{if(navigator.clipboard&amp;&amp;navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){say('已複製取票號碼');},function(){say('這裡不能直接複製，長按號碼就能複製。');});return;}}catch(x){}}
+  say(done?'已複製取票號碼':'這裡不能直接複製，長按號碼就能複製。');
+ };
+ function say(t){try{if(window.fxNote)window.fxNote(t);else if(typeof showToast==='function')showToast(t);}catch(x){}}
+
+ window.fxFlightLog=function(c){
+  var cv=document.getElementById('concertView'),body=document.getElementById('cvBody');
+  if(!cv||!body||!c)return;
+  var id=Number(c.id);if(!Number.isSafeInteger(id))return;
+  var isLive=live(c),n=counts(c),cd=typeof calcCountdown==='function'?calcCountdown(c.date):null,m=mode(c);
+  var h='';
+  // Title
+  var kick=(n.mission?'MISSION '+(n.mission&lt;10?'0':'')+n.mission:'MISSION')+(c.artist?' · '+e(c.artist):'');
+  var line=[];
+  if(n.mission)line.push('你的第 '+n.mission+' 趟追星航程');else if(c.status==='unpurchased')line.push('還沒買票');
+  if(n.same&gt;1&amp;&amp;c.artist)line.push('第 '+n.same+' 次見到 '+e(c.artist));
+  if(cd){if(cd.passed)line.push(m?'已抵達':'演出已結束');else if(cd.soon)line.push(e(cd.text));else line.push('還有 '+cd.diff+' 天抵達');}
+  h+='&lt;div class=&quot;fxl-title&quot;&gt;&lt;div class=&quot;fxl-k&quot;&gt;'+kick+'&lt;/div&gt;&lt;div class=&quot;fxl-big&quot;&gt;'+e(c.name||'未命名演出')+'&lt;/div&gt;'+(line.length?'&lt;div class=&quot;fxl-sm&quot;&gt;'+line.join(' · ')+'&lt;/div&gt;':'')+'&lt;/div&gt;';
+  h+='&lt;div class=&quot;fxl-route&quot;&gt;';
+  // 01 購票
+  var s='';
+  if(!isLive){
+   var mStart=c.memberStart||(c.presaleDate?c.presaleDate+'T'+(c.presaleClock||'00:00'):''),mUrl=c.memberUrl||c.presaleUrl||'';
+   if(mStart||c.memberEnd||mUrl||c.presaleCode){s+=row('會員優先購',e(fmtRange(mStart,c.memberEnd)||'時間未填')+(c.presaleCode?'&lt;div class=&quot;fxl-sm&quot;&gt;預購碼 &lt;span class=&quot;fxl-mono&quot;&gt;'+e(c.presaleCode)+'&lt;/span&gt;&lt;/div&gt;':''));
+    s+='&lt;div class=&quot;fxl-acts&quot;&gt;'+link(mUrl,'開售票頁')+(mStart?act('addToCalendar('+id+&quot;,'member')&quot;,'加入行事曆',ICON.cal):'')+'&lt;/div&gt;';}
+   if(c.sponsorStart||c.sponsorEnd||c.sponsorUrl||c.sponsorElig||c.sponsorCode){s+=row('贊助商優先購',e(fmtRange(c.sponsorStart,c.sponsorEnd)||'時間未填')+(c.sponsorElig?'&lt;div class=&quot;fxl-sm&quot;&gt;資格：'+e(c.sponsorElig)+'&lt;/div&gt;':'')+(c.sponsorCode?'&lt;div class=&quot;fxl-sm&quot;&gt;預購碼 &lt;span class=&quot;fxl-mono&quot;&gt;'+e(c.sponsorCode)+'&lt;/span&gt;&lt;/div&gt;':''));
+    s+='&lt;div class=&quot;fxl-acts&quot;&gt;'+link(c.sponsorUrl,'開售票頁')+(c.sponsorStart?act('addToCalendar('+id+&quot;,'sponsor')&quot;,'加入行事曆',ICON.cal):'')+'&lt;/div&gt;';}
+  }
+  if(c.saleTime||c.ticketUrl){s+=row('一般售票',e(c.saleTime||'時間未填'));s+='&lt;div class=&quot;fxl-acts&quot;&gt;'+link(c.ticketUrl,'開售票頁')+(c.saleDate?act('addToCalendar('+id+&quot;,'sale')&quot;,'加入行事曆',ICON.cal):'')+'&lt;/div&gt;';}
+  if(c.ticketSite)s+='&lt;div class=&quot;fxl-sm&quot; style=&quot;margin-top:8px&quot;&gt;售票系統 '+e(c.ticketSite)+'&lt;/div&gt;';
+  if(!s)s='&lt;div class=&quot;fxl-sm&quot; style=&quot;margin-top:4px&quot;&gt;還沒填購票資訊&lt;/div&gt;&lt;div class=&quot;fxl-acts&quot;&gt;'+act('editFromView()','去填',ICON.edit)+'&lt;/div&gt;';
+  h+=stop('01','啟程 購票',s);
+  // 02 日期地點
+  s='&lt;div class=&quot;fxl-big&quot; style=&quot;margin-top:4px&quot;&gt;'+dateText(c)+'&lt;/div&gt;';
+  s+='&lt;div class=&quot;fxl-sm&quot;&gt;'+(c.venue?e(c.venue):'地點未填')+'&lt;/div&gt;';
+  var meta=[];if(c.type)meta.push(e(c.type));if(c.organizer)meta.push('主辦 '+e(c.organizer));
+  if(meta.length)s+='&lt;div class=&quot;fxl-sm&quot;&gt;'+meta.join(' · ')+'&lt;/div&gt;';
+  s+='&lt;div class=&quot;fxl-acts&quot;&gt;'+(c.date?act('addToCalendar('+id+&quot;,'show')&quot;,'加入行事曆',ICON.cal):'')+(c.venue&amp;&amp;!isLive?'&lt;a class=&quot;fxl-act&quot; href=&quot;https://www.google.com/maps/search/?api=1&amp;amp;query='+e(encodeURIComponent(c.venue))+'&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;'+ICON.pin+'地圖&lt;/a&gt;':'')+'&lt;/div&gt;';
+  h+=stop('02','降落座標',s);
+  // 03 座位
+  var st=(typeof CONCERT_STATUS!=='undefined'&amp;&amp;CONCERT_STATUS[c.status])||null,bought=c.status&amp;&amp;c.status!=='unpurchased';
+  if(isLive){
+   s='&lt;div class=&quot;fxl-ticket'+(bought?'':' off')+'&quot;&gt;&lt;div class=&quot;fxl-adm&quot;&gt;ONLINE PASS&lt;/div&gt;&lt;div class=&quot;fxl-seat&quot;&gt;'+(bought?'線上直播':'還沒買票')+'&lt;/div&gt;'+(st?'&lt;div class=&quot;fxl-state&quot;&gt;'+e(st[0])+'&lt;/div&gt;':'')+'&lt;/div&gt;';
+   s+='&lt;div class=&quot;fxl-acts&quot;&gt;'+link(c.liveUrl,'開直播頁',ICON.play)+'&lt;/div&gt;';
+  }else{
+   var seat=[c.ticketType,c.seat].filter(Boolean).map(e).join(' ');
+   s='&lt;div class=&quot;fxl-ticket'+(bought?'':' off')+'&quot;&gt;&lt;div class=&quot;fxl-adm&quot;&gt;ADMIT ONE&lt;/div&gt;&lt;div class=&quot;fxl-seat&quot;&gt;'+(seat||(bought?'座位待定':'還沒買票'))+'&lt;/div&gt;'+(st?'&lt;div class=&quot;fxl-state&quot;&gt;'+e(st[0])+'&lt;/div&gt;':'')+'&lt;/div&gt;';
+   var pk=[];if(c.pickup)pk.push(e(c.pickup));if(c.pickupSeq)pk.push('序號 &lt;span class=&quot;fxl-mono&quot;&gt;'+e(c.pickupSeq)+'&lt;/span&gt;');if(c.pickupCode)pk.push('號碼 &lt;span class=&quot;fxl-mono&quot;&gt;'+e(c.pickupCode)+'&lt;/span&gt;');
+   if(pk.length)s+='&lt;div class=&quot;fxl-sm&quot; style=&quot;margin-top:8px&quot;&gt;'+pk.join(' · ')+'&lt;/div&gt;';
+   if(c.pickupCode||c.pickupSeq)s+='&lt;div class=&quot;fxl-acts&quot;&gt;'+act('fxFlightLogCopy('+id+')',c.pickupCode?'複製取票號碼':'複製取票序號',ICON.copy)+'&lt;/div&gt;';
+  }
+  h+=stop('03','登艦證',s,bought?'':'dim');
+  // 04 花費
+  var price=num(c.price),ship=num(c.shipFee);
+  if(price||ship){s='&lt;div class=&quot;fxl-big&quot; style=&quot;margin-top:4px&quot;&gt;'+e(money(price+ship,c.currency))+'&lt;/div&gt;&lt;div class=&quot;fxl-sm&quot;&gt;票價 '+price.toLocaleString()+(ship?' · 寄送 '+ship.toLocaleString():'')+'&lt;/div&gt;';}
+  else s='&lt;div class=&quot;fxl-sm&quot; style=&quot;margin-top:4px&quot;&gt;還沒填票價&lt;/div&gt;&lt;div class=&quot;fxl-acts&quot;&gt;'+act('editFromView()','去填',ICON.edit)+'&lt;/div&gt;';
+  var ls=linked(c);
+  if(ls.length){s+='&lt;div class=&quot;fxl-row&quot;&gt;&lt;span class=&quot;fxl-lab&quot;&gt;關聯訂單&lt;/span&gt;&lt;/div&gt;';ls.slice(0,8).forEach(function(x){var nm=x.d.items||x.d.store||('訂單 #'+x.d.id);var amt=num(x.l.amount);s+='&lt;div class=&quot;fxl-order&quot;&gt;&lt;span&gt;'+e(nm)+'&lt;/span&gt;&lt;span&gt;'+(amt?e(money(amt,x.d.currency)):'')+'&lt;/span&gt;&lt;/div&gt;';});if(ls.length&gt;8)s+='&lt;div class=&quot;fxl-sm&quot;&gt;還有 '+(ls.length-8)+' 筆&lt;/div&gt;';}
+  h+=stop('04','補給 這場花費',s);
+  // 05 照片
+  s=(c.note?'&lt;div class=&quot;fxl-sm fxl-note&quot; style=&quot;margin-top:4px&quot;&gt;'+e(c.note)+'&lt;/div&gt;':'')+'&lt;div id=&quot;cvGallery&quot; class=&quot;fxl-gallery&quot;&gt;'+renderPhotoGallery(id)+'&lt;/div&gt;';
+  h+=stop('05','現場訊號 照片',s);
+  // 06 抵達
+  var passed=!!(cd&amp;&amp;(cd.passed||cd.diff===0));
+  if(m){s='&lt;div class=&quot;fxl-big&quot; style=&quot;margin-top:4px&quot;&gt;'+(m==='online'?'已在線上抵達':'已抵達')+'&lt;/div&gt;'+(n.stars?'&lt;div class=&quot;fxl-sm&quot;&gt;這是你星系裡的第 '+n.stars+' 顆星&lt;/div&gt;':'')+admitRowHtml(c);}
+  else if(passed){s='&lt;div class=&quot;fxl-big&quot; style=&quot;margin-top:4px&quot;&gt;這一站還沒亮&lt;/div&gt;&lt;div class=&quot;fxl-sm&quot;&gt;記下你有沒有參與，這一站就會亮起來&lt;/div&gt;'+admitRowHtml(c);}
+  else s='&lt;div class=&quot;fxl-big&quot; style=&quot;margin-top:4px&quot;&gt;演出那天，這一站會亮起來&lt;/div&gt;&lt;div class=&quot;fxl-sm&quot;&gt;到時在票根列表撕票，或在這裡記下參與&lt;/div&gt;';
+  h+=stop('06','抵達',s,m?'on':'');
+  h+='&lt;/div&gt;';
+  body.innerHTML=h;
+  cv.classList.add('fx-log');
+  ensureChrome(cv);
+  var menu=document.getElementById('fxlMenu'),mh='';
+  if(c.pickupCode||c.pickupSeq)mh+='&lt;button type=&quot;button&quot; role=&quot;menuitem&quot; onclick=&quot;fxFlightLogCopy('+id+')&quot;&gt;'+(c.pickupCode?'複製取票號碼':'複製取票序號')+'&lt;/button&gt;';
+  if(c.date)mh+='&lt;button type=&quot;button&quot; role=&quot;menuitem&quot; onclick=&quot;addToCalendar('+id+',\'show\')&quot;&gt;演出加入行事曆&lt;/button&gt;';
+  if(mh)mh+='&lt;hr&gt;';
+  mh+='&lt;button type=&quot;button&quot; role=&quot;menuitem&quot; class=&quot;fxl-danger&quot; onclick=&quot;deleteConcertFromView()&quot;&gt;刪除這場演唱會&lt;/button&gt;';
+  menu.innerHTML=mh;menu.hidden=true;
+  try{if(typeof setThemeColor==='function')setThemeColor(NAVY);}catch(x){}
+ };
+ var oldClose=window.closeConcertView;
+ if(typeof oldClose==='function')window.closeConcertView=function(){closeMenu();return oldClose.apply(this,arguments);};
+ window.fxFlightLogTest=Object.freeze({counts:counts,linked:linked});
+})();
+&lt;/script&gt;&lt;script&gt;// v2.3.99 edit forms in groups. TP: 「兩邊的編輯頁要重新規劃」. A bar at the top of the show form (基本 / 購票 / 票券 / 外觀)
+// and the order form (商品 / 訂單 / 到貨) shows one group of fields at a time. Only what is shown changes: every field,
+// its id and its value stay in the form, and 儲存 sends the whole form exactly as before. A form opens on its first
+// group; when 儲存 is pressed with a required field empty, the form jumps to the group that holds it.
+(function(){
+ var css=document.createElement('style');css.id='fx-editgroups-style';
+ css.textContent='.fxg-bar{position:sticky;top:0;z-index:5;display:flex;gap:4px;padding:4px 14px 0;background:var(--surface,#fff);border-bottom:1px solid var(--border,#E3E7EB)}'
+  +'.fxg-bar button{flex:1;min-height:40px;border:0;border-bottom:2px solid transparent;background:transparent;font:600 14px var(--sans,-apple-system,sans-serif);color:var(--text3,#7A8797);cursor:pointer;padding:0 4px}'
+  +'.fxg-bar button[aria-selected=&quot;true&quot;]{color:var(--text,#1B2747);border-bottom-color:var(--accent,#3583CB)}'
+  +['a','b','c','d'].map(function(g){return '.sheet-body[data-fxg-on=&quot;'+g+'&quot;] &gt; [data-fxg]:not([data-fxg=&quot;'+g+'&quot;])';}).join(',')+'{display:none!important}';
+ document.head.appendChild(css);
+ // Each form: its groups and, for each group, ids that put a field row in it. Rows matching no id follow the section
+ // label above them ('section'), or the row before them.
+ var FORMS={
+  concertSheetOverlay:{groups:[['a','基本'],['b','購票'],['c','票券'],['d','外觀']],
+   ids:{a:['c-note'],d:['c-cover','c-cover-color','c-acc2-color','c-acc-seg','c-acc-color']},
+   section:{'演出資訊':'a','購票資訊':'b','票券資訊':'c'},
+   required:{'c-name':'a','c-date':'a'}},
+  sheetOverlay:{groups:[['a','商品'],['b','訂單'],['c','到貨']],
+   ids:{a:['f-store','p-currency','itemRows','itemTotal','fx-order-discount'],b:['po-cover','po-cover-color','f-shop','f-date','pill-pending','pill-paid-no','f-note'],c:['f-delivery','f-place']},
+   section:{},
+   required:{'f-store':'a','f-date':'b'}}
+ };
+ function groupOf(row,f){
+  for(var g in f.ids)for(var i=0;i&lt;f.ids[g].length;i++){var id=f.ids[g][i];if(row.id===id||row.querySelector('#'+id))return g;}
+  if(row.classList.contains('item-total')||row.querySelector('.item-total'))return 'a';
+  if(row.classList.contains('form-section-label')){var t=row.textContent.trim();if(f.section[t])return f.section[t];}
+  return null;
+ }
+ function tag(id){
+  var ov=document.getElementById(id),f=FORMS[id];if(!ov||!f)return null;
+  var body=ov.querySelector('.sheet-body');if(!body)return null;
+  var bar=ov.querySelector('.fxg-bar');
+  if(!bar){
+   bar=document.createElement('div');bar.className='fxg-bar';bar.setAttribute('role','tablist');
+   f.groups.forEach(function(g){var b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.dataset.g=g[0];b.textContent=g[1];b.onclick=function(){show(id,g[0]);};bar.append(b);});
+   body.before(bar);
+  }
+  var cur=f.groups[0][0];
+  Array.prototype.forEach.call(body.children,function(row){
+   if(row.classList.contains('btn-save'))return;
+   var g=groupOf(row,f);if(g)cur=g;
+   row.dataset.fxg=g||cur;
+  });
+  return body;
+ }
+ function show(id,g){
+  var body=tag(id);if(!body)return;
+  body.dataset.fxgOn=g;
+  var ov=document.getElementById(id),sh=ov&amp;&amp;ov.querySelector('.sheet');
+  if(sh&amp;&amp;sh.scrollTop&gt;0){var bar=ov.querySelector('.fxg-bar');if(bar&amp;&amp;bar.offsetTop&lt;sh.scrollTop)sh.scrollTop=bar.offsetTop;}
+  Array.prototype.forEach.call(ov.querySelectorAll('.fxg-bar button'),function(b){b.setAttribute('aria-selected',String(b.dataset.g===g));});
+ }
+ function first(id){var f=FORMS[id];show(id,f.groups[0][0]);var ov=document.getElementById(id),sh=ov&amp;&amp;ov.querySelector('.sheet');if(sh)sh.scrollTop=0;}
+ function wrap(name,id){var o=window[name];if(typeof o!=='function')return;window[name]=function(){var r=o.apply(this,arguments);try{first(id);}catch(e){}return r;};}
+ wrap('openConcertModal','concertSheetOverlay');
+ wrap('openModal','sheetOverlay');
+ // 儲存 with a required field empty: show the group that holds it (the form's own check still answers).
+ Object.keys(FORMS).forEach(function(id){
+  var ov=document.getElementById(id);if(!ov)return;
+  ov.addEventListener('click',function(ev){
+   if(!ev.target.closest||!ev.target.closest('.btn-save'))return;
+   var req=FORMS[id].required;
+   for(var k in req){var el=document.getElementById(k);if(el&amp;&amp;!String(el.value||'').trim()){show(id,req[k]);break;}}
+  },true);
+ });
+ Object.keys(FORMS).forEach(function(id){try{show(id,FORMS[id].groups[0][0]);}catch(e){}});
+ window.fxEditGroupsTest=Object.freeze({show:show,tag:tag});
+})();
+&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.99&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
 &lt;/html&gt;"></iframe></template><script>const fxVariant="v2";// This parent persists only the isolated synthetic route, never tokens or business data.
 const fxKey='fanaxy.synthetic.ui.v2329.'+fxVariant;
 window.addEventListener('message',e=>{
@@ -15368,7 +15694,7 @@ window.FANAXY_RELEASE_CONFIG={
  google:{clientId:'572542517903-838346ubpiappoibgm0o5632mr74qplq.apps.googleusercontent.com',emailSha256:'52f55def066a34e70692fd1aff6db13f92a6ded949661c53602761290d716ccf',book:'1wg8vLcBEscfiEC6Cz7CElodBLsHEpFD78Cdzec0czC0',title:'Fanaxy｜受控資料移轉 v2.2.5 測試副本',archiveSheetId:1290947824}
 };
 
-</script><script>// Fanaxy v2.3.98 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
+</script><script>// Fanaxy v2.3.99 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
 // Microsoft: MSAL 4.x redirect login, token cache in localStorage, engine auth session
 // (approved account + drive only). Data: shared browser runtime (OneDrive version chain).
 // Google: optional click-to-connect, open-time source import (read-only, no Gmail scope).
@@ -15393,7 +15719,7 @@ const SCOPES=['https://graph.microsoft.com/User.Read','https://graph.microsoft.c
 const $=id=>document.getElementById(id);
 // v2.3.87: the version, from this file's first line, is shown at the top of the timing panel and (via the build) at
 // the bottom of the home page inside the UI frame.
-const FX_VERSION='v2.3.98';
+const FX_VERSION='v2.3.99';
 // ---- v2.3.77 (A) timing ----
 // ?timing=1 turns the panel on for this device, ?timing=0 off (kept in localStorage because the
 // Microsoft sign-in redirect drops the address query). Times are ms since the page started loading.
