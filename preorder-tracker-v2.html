@@ -9639,14 +9639,14 @@ window.fxNote=function(t){if(document.body.classList.contains('fx-session-blocke
   else if(m.type==='FX_REFRESH')refresh(function(ok){parent.postMessage({type:'FX_REFRESH_DONE',id:m.id,ok:ok},'*');});
   else if(m.type==='FX_AUTO'&amp;&amp;Array.isArray(m.ids)){var ids=m.ids.filter(function(i){return Number.isSafeInteger(i)&amp;&amp;isAuto(byId(i));});if(ids.length)showChip(ids);}});
 })();
-&lt;/script&gt;&lt;script&gt;// v2.3.104 concert page as 星際航程 (star route), tidied after TP's look at v2.3.103 on 2026-12-18. Left column: the date
-// and an English weekday (FRI, SUN), faded once that date is over. Middle: a dashed gold route. Right: what happens that
-// day. Sale dates are small star dots; none is marked as the one you bought (that is not recorded), and the ticket status
-// is the first line of the show card. Event text gives dates as 11/20 12:00, without a weekday. Body text is a little
-// smaller, with Latin letters and numbers in Arial; the gold English kickers and the date column stay in TASA. The title
-// keeps the star count and the times you have seen the artist on two separate lines. Show-card buttons keep their words
-// on one line. Today is a comet, the show is one card with a gold and deep-blue planet, and photos and memories
-// (STARDUST) stay folded under 「未來」 until the show is over.
+&lt;/script&gt;&lt;script&gt;// v2.3.105 concert page as 星際航程 (star route). Left column: the date and an English weekday (FRI, SUN), faded once that
+// date is over. Middle: a dashed gold route. Right: what happens that day. Sale dates are small star dots (none marked as
+// the one you bought); the ticket status is the first line of the show card, followed by seat, pickup method, pickup
+// number and pickup sequence number on their own labelled lines, then the ticket price (a delivery fee only for online
+// live shows). Event text gives dates as 11/20 12:00. Body text in Arial, kickers and dates in TASA. The title keeps the
+// star count and the times seen on one line, joined by a dot. Today is a comet, the show is one card with a gold and
+// deep-blue planet, and photos and memories (STARDUST) sit under 「未來」 before the show: folded when there are photos
+// or a note, a plain line that does not open when there is nothing yet.
 // Display only. Every button calls the page's own functions (addToCalendar, editFromView, deleteConcertFromView,
 // setParticipationFromView, the photo gallery), so saving, deleting and photos work exactly as before.
 // openConcertView builds its normal page first and then calls window.fxFlightLog(c); if anything here throws, the
@@ -9675,7 +9675,7 @@ window.fxNote=function(t){if(document.body.classList.contains('fx-session-blocke
   +'.fxl-art{font-size:13px;font-weight:700;color:#E7C98E;letter-spacing:.04em}'
   +'.fxl-name{font-size:22px;font-weight:800;color:#fff;line-height:1.3;margin-top:4px;word-break:break-word}'
   +'.fxl-title .fxl-sub{margin-top:6px}'
-  +'.fxl-title .fxl-sub+.fxl-sub{margin-top:1px}'
+  +'.fxs-row.quiet .fxs-ev{opacity:.6}'
   +'.fxl-sub{font-family:Arial,\'PingFang TC\',\'Noto Sans TC\',\'Microsoft JhengHei\',sans-serif;font-size:13px;color:rgba(205,221,226,.75);line-height:1.55;margin-top:3px;word-break:break-word}'
   +'.fxl-body{font-size:14px;color:#E8EEF0;line-height:1.5;margin-top:4px;word-break:break-word}'
   +'.fxl-mono{font-family:ui-monospace,Menlo,monospace;letter-spacing:.04em;-webkit-user-select:all;user-select:all}'
@@ -9843,10 +9843,10 @@ window.fxNote=function(t){if(document.body.classList.contains('fx-session-blocke
   var h='';
   // Title: artist, show name, and where this show sits in your galaxy.
   var sub=[];
-  // Two separate lines: where this show sits in your galaxy, then how many times you have seen this artist.
-  if(bought&amp;&amp;n.mission)sub.push('你星系裡的第 '+n.mission+' 顆星');else if(!bought)sub.push('還沒買票');
+  // One line: where this show sits in the galaxy · how many times you have seen this artist.
+  if(bought&amp;&amp;n.mission)sub.push('星系裡的第 '+n.mission+' 顆星');else if(!bought)sub.push('還沒買票');
   if(n.same&gt;1&amp;&amp;c.artist)sub.push('第 '+n.same+' 次見到 '+e(c.artist));
-  h+='&lt;div class=&quot;fxl-title&quot;&gt;'+(c.artist?'&lt;div class=&quot;fxl-art&quot;&gt;'+e(c.artist)+'&lt;/div&gt;':'')+'&lt;div class=&quot;fxl-name&quot;&gt;'+e(c.name||'未命名演出')+'&lt;/div&gt;'+sub.map(function(x){return '&lt;div class=&quot;fxl-sub&quot;&gt;'+x+'&lt;/div&gt;';}).join('')+'&lt;/div&gt;';
+  h+='&lt;div class=&quot;fxl-title&quot;&gt;'+(c.artist?'&lt;div class=&quot;fxl-art&quot;&gt;'+e(c.artist)+'&lt;/div&gt;':'')+'&lt;div class=&quot;fxl-name&quot;&gt;'+e(c.name||'未命名演出')+'&lt;/div&gt;'+(sub.length?'&lt;div class=&quot;fxl-sub&quot;&gt;'+sub.join(' · ')+'&lt;/div&gt;':'')+'&lt;/div&gt;';
   h+='&lt;div class=&quot;fxs-route&quot;&gt;&lt;div class=&quot;fxs-kk&quot;&gt;STAR ROUTE&lt;/div&gt;';
   var now=Date.now(),rows=[];
   // Sale dates, in time order. Before you have a ticket, the next one to open is gold and carries its buttons.
@@ -9895,10 +9895,14 @@ window.fxNote=function(t){if(document.body.classList.contains('fx-session-blocke
   // Ticket status lives here, at the top of the show card.
   d+=bought?'&lt;div class=&quot;fxs-kv tk&quot;&gt;&lt;span&gt;票券&lt;/span&gt;&lt;b&gt;'+e(st?st[0]:'已買到')+'&lt;/b&gt;&lt;/div&gt;':kv('票券','還沒買票',true);
   if(bought||seat)d+=kv('座位',seat||'座位待定',!seat);
-  if(!isLive&amp;&amp;(c.pickup||c.pickupCode))d+=kv('取票',[c.pickup?e(c.pickup):'',c.pickupCode?'&lt;span class=&quot;fxl-mono&quot;&gt;'+e(c.pickupCode)+'&lt;/span&gt;':''].filter(Boolean).join(' · '));
+  // Pickup: the place, the pickup number and the pickup sequence number are different things, so each has its own labelled line.
+  if(!isLive&amp;&amp;c.pickup)d+=kv('取票方式',e(c.pickup));
+  if(!isLive&amp;&amp;c.pickupCode)d+=kv('取票號碼','&lt;span class=&quot;fxl-mono&quot;&gt;'+e(c.pickupCode)+'&lt;/span&gt;');
   if(!isLive&amp;&amp;c.pickupSeq)d+=kv('取票序號','&lt;span class=&quot;fxl-mono&quot;&gt;'+e(c.pickupSeq)+'&lt;/span&gt;');
   var price=num(c.price),ship=num(c.shipFee),ls=linked(c);
-  d+=price||ship?kv('這趟花費',e(money(price+ship,c.currency))+(ship?'&lt;div class=&quot;fxs-s&quot;&gt;票價 '+price.toLocaleString()+' · 寄送 '+ship.toLocaleString()+'&lt;/div&gt;':'')):kv('這趟花費','還沒填',true);
+  // Spending: only the ticket price; a delivery fee shows only for online live shows.
+  d+=price?kv('票價',e(money(price,c.currency))):kv('票價','還沒填',true);
+  if(isLive&amp;&amp;ship)d+=kv('寄送費',e(money(ship,c.currency)));
   if(ls.length){
    var cur={};ls.forEach(function(x){var a=num(x.l.amount);var k=x.d.currency||'TWD';if(a)cur[k]=(cur[k]||0)+a;});
    var ks=Object.keys(cur),sum=ks.length===1?e(money(cur[ks[0]],ks[0])):'';
@@ -9920,7 +9924,9 @@ window.fxNote=function(t){if(document.body.classList.contains('fx-session-blocke
   var mem=(c.note?'&lt;div class=&quot;fxl-body fxl-note&quot;&gt;'+e(c.note)+'&lt;/div&gt;':'')+'&lt;div id=&quot;cvGallery&quot; class=&quot;fxl-gallery&quot;&gt;'+renderPhotoGallery(id)+'&lt;/div&gt;';
   var said=[pc?'照片 '+pc+' 張':'',c.note?'有備註':''].filter(Boolean).join(' · ');
   if(passed)h+=srow({b:'',w:''},'',ev('STARDUST','照片與回憶',said)+mem,'on','stardust');
-  else h+=srow({b:'未來',w:''},'',fold('stardust',ev('STARDUST','照片與回憶',said||'演出結束後會打開'),'&lt;div class=&quot;fxs-in&quot;&gt;'+mem+'&lt;div class=&quot;fxs-s&quot; style=&quot;margin-top:12px&quot;&gt;演出那天撕下票根，這顆星就會在你的星系亮起來。&lt;/div&gt;&lt;/div&gt;','fxs-fold'),'fold','stardust');
+  // Before the show: a fold only when there are photos or a note; otherwise one plain line that does not open.
+  else if(pc||c.note)h+=srow({b:'未來',w:''},'',fold('stardust',ev('STARDUST','照片與回憶',said),'&lt;div class=&quot;fxs-in&quot;&gt;'+mem+'&lt;/div&gt;','fxs-fold'),'fold','stardust');
+  else h+=srow({b:'未來',w:''},'',ev('STARDUST','照片與回憶',''),'fold quiet','stardust');
   h+='&lt;/div&gt;';
   body.innerHTML=h;
   rememberToggles(body);
@@ -10007,7 +10013,7 @@ window.fxNote=function(t){if(document.body.classList.contains('fx-session-blocke
  Object.keys(FORMS).forEach(function(id){try{show(id,FORMS[id].groups[0][0]);}catch(e){}});
  window.fxEditGroupsTest=Object.freeze({show:show,tag:tag});
 })();
-&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.104&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
+&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.105&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
 &lt;/html&gt;"></iframe></template><script>const fxVariant="v2";// This parent persists only the isolated synthetic route, never tokens or business data.
 const fxKey='fanaxy.synthetic.ui.v2329.'+fxVariant;
 window.addEventListener('message',e=>{
@@ -15825,7 +15831,7 @@ window.FANAXY_RELEASE_CONFIG={
  google:{clientId:'572542517903-838346ubpiappoibgm0o5632mr74qplq.apps.googleusercontent.com',emailSha256:'52f55def066a34e70692fd1aff6db13f92a6ded949661c53602761290d716ccf',book:'1wg8vLcBEscfiEC6Cz7CElodBLsHEpFD78Cdzec0czC0',title:'Fanaxy｜受控資料移轉 v2.2.5 測試副本',archiveSheetId:1290947824}
 };
 
-</script><script>// Fanaxy v2.3.104 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
+</script><script>// Fanaxy v2.3.105 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
 // Microsoft: MSAL 4.x redirect login, token cache in localStorage, engine auth session
 // (approved account + drive only). Data: shared browser runtime (OneDrive version chain).
 // Google: optional click-to-connect, open-time source import (read-only, no Gmail scope).
@@ -15850,7 +15856,7 @@ const SCOPES=['https://graph.microsoft.com/User.Read','https://graph.microsoft.c
 const $=id=>document.getElementById(id);
 // v2.3.87: the version, from this file's first line, is shown at the top of the timing panel and (via the build) at
 // the bottom of the home page inside the UI frame.
-const FX_VERSION='v2.3.104';
+const FX_VERSION='v2.3.105';
 // ---- v2.3.77 (A) timing ----
 // ?timing=1 turns the panel on for this device, ?timing=0 off (kept in localStorage because the
 // Microsoft sign-in redirect drops the address query). Times are ms since the page started loading.
