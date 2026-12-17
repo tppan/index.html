@@ -9639,9 +9639,12 @@ window.fxNote=function(t){if(document.body.classList.contains('fx-session-blocke
   else if(m.type==='FX_REFRESH')refresh(function(ok){parent.postMessage({type:'FX_REFRESH_DONE',id:m.id,ok:ok},'*');});
   else if(m.type==='FX_AUTO'&amp;&amp;Array.isArray(m.ids)){var ids=m.ids.filter(function(i){return Number.isSafeInteger(i)&amp;&amp;isAuto(byId(i));});if(ids.length)showChip(ids);}});
 })();
-&lt;/script&gt;&lt;script&gt;// v2.3.99 concert page as 航行日誌 (flight log). TP chose this design on 2026-12-17: the whole page is a night sky, the
-// poster is shown whole (no text over it), and the show is a route of stops: 01 購票 → 02 日期地點 → 03 座位 →
-// 04 花費 → 05 照片 → 06 抵達. Buttons sit beside the stop they belong to; delete moved into the ⋯ menu at the top.
+&lt;/script&gt;&lt;script&gt;// v2.3.101 concert page as 航行日誌 (flight log), tidied after TP's iPhone look on 2026-12-17: &quot;喜歡原本這種行程 跟著時序走的感覺
+// 只是資料層級跟視覺焦點有點分散&quot;. The route of stops stays (01 購票 → 02 日期地點 → 03 座位 → 04 花費 → 05 照片 → 06 抵達).
+// What changed: each stop has one large value and quieter details under it, three text sizes only, gold kept for the
+// stop you are at now, buttons as quiet chips, a smaller poster so the route starts on the first screen. Only the stop
+// you are at is open (after the show, 照片 too); every other stop, passed, still ahead or empty, folds to one line that
+// opens on tap (TP: 「還沒到 或沒有資料的也想收起」).
 // Display only. Every button calls the page's own functions (addToCalendar, editFromView, deleteConcertFromView,
 // setParticipationFromView, the photo gallery), so saving, deleting and photos work exactly as before.
 // openConcertView builds its normal page first and then calls window.fxFlightLog(c); if anything here throws, the
@@ -9650,7 +9653,7 @@ window.fxNote=function(t){if(document.body.classList.contains('fx-session-blocke
  var NAVY='#0B1228';
  var css=document.createElement('style');css.id='fx-flightlog-style';
  css.textContent=''
-  +'.concert-view.fx-log{background:'+NAVY+';background-image:radial-gradient(1px 1px at 22px 34px,rgba(205,221,226,.75),transparent 60%),radial-gradient(1.4px 1.4px at 120px 150px,rgba(205,221,226,.6),transparent 60%),radial-gradient(1px 1px at 190px 60px,rgba(205,221,226,.85),transparent 60%),radial-gradient(1.2px 1.2px at 70px 210px,rgba(246,217,168,.55),transparent 60%),radial-gradient(1px 1px at 160px 250px,rgba(205,221,226,.5),transparent 60%),linear-gradient(180deg,#0B1228 0%,#141D3A 35%,#1B2747 75%,#0E1630 100%);background-size:230px 280px,230px 280px,230px 280px,230px 280px,230px 280px,100% 100%;color:#fff}'
+  +'.concert-view.fx-log{background:'+NAVY+';background-image:radial-gradient(1px 1px at 22px 34px,rgba(205,221,226,.75),transparent 60%),radial-gradient(1.4px 1.4px at 120px 150px,rgba(205,221,226,.6),transparent 60%),radial-gradient(1px 1px at 190px 60px,rgba(205,221,226,.85),transparent 60%),radial-gradient(1.2px 1.2px at 70px 210px,rgba(246,217,168,.55),transparent 60%),radial-gradient(1px 1px at 160px 250px,rgba(205,221,226,.5),transparent 60%),linear-gradient(180deg,#0B1228 0%,#141D3A 35%,#1B2747 75%,#0E1630 100%);background-size:230px 280px,230px 280px,230px 280px,230px 280px,230px 280px,100% 100%}'
   +'.concert-view.fx-log .cv-sb{background:'+NAVY+'}'
   +'.concert-view.fx-log .cv-back,.concert-view.fx-log .cv-edit,.fxl-more{border:1px solid rgba(255,255,255,.25)!important;background:rgba(14,22,48,.55)!important;color:#fff!important}'
   +'.concert-view.fx-log .cv-edit{right:62px}'
@@ -9661,44 +9664,62 @@ window.fxNote=function(t){if(document.body.classList.contains('fx-session-blocke
   +'.fxl-menu button{display:flex;align-items:center;width:100%;min-height:46px;padding:0 16px;border:0;background:transparent;font:15px var(--sans,-apple-system,sans-serif);color:#222B3C;text-align:left;cursor:pointer}'
   +'.fxl-menu hr{border:0;height:1px;background:#E3E7EB;margin:4px 0}'
   +'.fxl-menu .fxl-danger{color:#B04A40}'
-  +'.concert-view.fx-log .cv-hero{aspect-ratio:auto;width:min(310px,80%);margin:0 auto;border-radius:6px;overflow:hidden;box-shadow:0 0 60px rgba(246,217,168,.25)}'
+  +'.concert-view.fx-log .cv-hero{aspect-ratio:auto;width:min(240px,64%);margin:0 auto;border-radius:6px;overflow:hidden;box-shadow:0 0 50px rgba(246,217,168,.22)}'
   +'.concert-view.fx-log .cv-hero img{height:auto!important;object-fit:contain!important}'
   +'.concert-view.fx-log .cv-hero-placeholder{aspect-ratio:4/5;height:auto}'
   +'.concert-view.fx-log .cv-hero-gradient,.concert-view.fx-log .cv-hero-top-grad,.concert-view.fx-log .cv-hero-blur{display:none!important}'
   +'.concert-view.fx-log .cv-body{background:transparent;padding:0 0 calc(env(safe-area-inset-bottom,0px) + 40px)}'
-  +'.fxl-title{text-align:center;padding:22px 24px 30px}'
-  +'.fxl-k{font-size:10.5px;font-weight:700;letter-spacing:.22em;color:#C8A24A}'
-  +'.fxl-big{font-size:19px;font-weight:800;color:#fff;line-height:1.3;word-break:break-word}'
-  +'.fxl-title .fxl-big{font-size:24px;margin-top:6px}'
-  +'.fxl-sm{font-size:13px;color:rgba(205,221,226,.82);line-height:1.55;margin-top:2px;word-break:break-word}'
-  +'.fxl-title .fxl-sm{margin-top:6px}'
+  // Three sizes: 22 (the one value per stop), 15 (body), 13 (labels and details).
+  +'.fxl-title{text-align:center;padding:18px 24px 26px}'
+  +'.fxl-art{font-size:13px;font-weight:700;color:#E7C98E;letter-spacing:.04em}'
+  +'.fxl-name{font-size:22px;font-weight:800;color:#fff;line-height:1.3;margin-top:4px;word-break:break-word}'
+  +'.fxl-title .fxl-sub{margin-top:6px}'
   +'.fxl-route{position:relative;padding-bottom:4px}'
-  +'.fxl-route:before{content:&quot;&quot;;position:absolute;left:33px;top:10px;bottom:24px;width:1.5px;background-image:linear-gradient(to bottom,rgba(200,162,74,.6) 40%,transparent 40%);background-size:1.5px 10px}'
-  +'.fxl-stop{position:relative;padding:0 22px 34px 62px}'
-  +'.fxl-dot{position:absolute;left:27px;top:3px;width:14px;height:14px;border-radius:50%;background:#CDDDE2}'
-  +'.fxl-stop.on .fxl-dot{background:#F6D9A8;box-shadow:0 0 18px rgba(246,217,168,.85)}'
-  +'.fxl-stop.dim .fxl-dot{background:rgba(205,221,226,.35)}'
-  +'.fxl-row{margin-top:10px}'
-  +'.fxl-lab{display:block;font-size:11px;font-weight:700;letter-spacing:.06em;color:rgba(205,221,226,.6)}'
-  +'.fxl-val{font-size:15px;font-weight:700;color:#fff;word-break:break-word}'
-  +'.fxl-mono{font-family:ui-monospace,Menlo,monospace;letter-spacing:.06em;-webkit-user-select:all;user-select:all}'
-  +'.fxl-acts{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:4px}'
-  +'.fxl-act{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 2px;border:0;background:transparent;font:700 13px var(--sans,-apple-system,sans-serif);color:#F6D9A8;cursor:pointer;text-decoration:none}'
-  +'.fxl-act svg{width:18px;height:18px;flex:none}'
-  +'.fxl-ticket{margin-top:8px;padding:12px 14px;border-radius:10px;background:#C8A24A;color:#1B2747;max-width:300px;position:relative}'
-  +'.fxl-ticket.off{background:rgba(205,221,226,.14);color:rgba(255,255,255,.85)}'
-  +'.fxl-ticket .fxl-adm{font-size:10px;font-weight:800;letter-spacing:.22em}'
-  +'.fxl-ticket .fxl-seat{font-size:18px;font-weight:900;margin-top:2px;word-break:break-word}'
-  +'.fxl-ticket .fxl-state{position:absolute;right:12px;top:10px;font-size:11px;font-weight:800;letter-spacing:.06em}'
-  +'.fxl-order{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:rgba(205,221,226,.9);padding:6px 0;border-top:1px dashed rgba(205,221,226,.2)}'
-  +'.fxl-order span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
-  +'.fxl-order span:last-child{flex:none;font-variant-numeric:tabular-nums}'
+  +'.fxl-route:before{content:&quot;&quot;;position:absolute;left:33px;top:10px;bottom:24px;width:1.5px;background-image:linear-gradient(to bottom,rgba(200,162,74,.5) 40%,transparent 40%);background-size:1.5px 10px}'
+  +'.fxl-stop{position:relative;padding:0 20px 28px 62px}'
+  +'.fxl-dot{position:absolute;left:27px;top:3px;width:14px;height:14px;border-radius:50%;background:rgba(205,221,226,.7)}'
+  +'.fxl-stop.now .fxl-dot,.fxl-stop.on .fxl-dot{background:#F6D9A8;box-shadow:0 0 18px rgba(246,217,168,.85)}'
+  +'.fxl-stop.past .fxl-dot,.fxl-stop.dim .fxl-dot{background:'+NAVY+';box-shadow:inset 0 0 0 1.5px rgba(205,221,226,.5)}'
+  +'.fxl-h{display:flex;align-items:center;gap:8px;min-height:20px}'
+  +'.fxl-no{font-size:13px;font-weight:700;color:rgba(205,221,226,.55);font-variant-numeric:tabular-nums}'
+  +'.fxl-hn{font-size:15px;font-weight:700;color:rgba(232,238,240,.92)}'
+  +'.fxl-stop.past .fxl-hn{color:rgba(205,221,226,.7)}'
+  +'.fxl-tag{font-size:12px;font-weight:800;color:#1B2747;background:#F6D9A8;border-radius:10px;padding:2px 8px}'
+  +'.fxl-focus{font-size:22px;font-weight:800;color:#fff;line-height:1.3;margin-top:6px;word-break:break-word}'
+  +'.fxl-sub{font-size:13px;color:rgba(205,221,226,.75);line-height:1.55;margin-top:3px;word-break:break-word}'
+  +'.fxl-body{font-size:15px;color:#E8EEF0;line-height:1.5;margin-top:4px;word-break:break-word}'
+  +'.fxl-mono{font-family:ui-monospace,Menlo,monospace;letter-spacing:.04em;-webkit-user-select:all;user-select:all}'
+  +'.fxl-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}'
+  +'.fxl-act{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 13px;border:1px solid rgba(205,221,226,.28);border-radius:18px;background:rgba(205,221,226,.06);font:600 13px var(--sans,-apple-system,sans-serif);color:#E8EEF0;cursor:pointer;text-decoration:none}'
+  +'.fxl-act svg{width:17px;height:17px;flex:none}'
+  +'.fxl-lines{margin-top:10px;border-top:1px solid rgba(205,221,226,.14)}'
+  +'.fxl-line{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-bottom:1px solid rgba(205,221,226,.14);font-size:13px;color:rgba(205,221,226,.75);text-decoration:none}'
+  +'.fxl-line .fxl-v{font-weight:600;font-size:15px;color:#E8EEF0;text-align:right;min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}'
+  +'.fxl-line&gt;span:first-child{flex:none}'
+  +'a.fxl-line .fxl-v:after{content:&quot; ›&quot;;color:rgba(205,221,226,.5)}'
+  // Folded stops: one line (name + summary) that opens on tap; only the stop you are at is open.
+  +'details.fxl-stop.fold{padding-bottom:18px}'
+  +'.fxl-stop.fold summary{display:block;list-style:none;cursor:pointer;-webkit-tap-highlight-color:transparent}'
+  +'.fxl-stop.fold summary::-webkit-details-marker{display:none}'
+  +'.fxl-stop.fold summary .fxl-h:after{content:&quot;&quot;;margin-left:auto;margin-right:4px;width:7px;height:7px;border-right:1.5px solid rgba(205,221,226,.55);border-bottom:1.5px solid rgba(205,221,226,.55);transform:rotate(-45deg);transition:transform .15s}'
+  +'.fxl-stop.fold[open] summary .fxl-h:after{transform:rotate(45deg)}'
+  +'.fxl-sum{display:block;font-size:15px;font-weight:600;color:#E8EEF0;line-height:1.45;margin-top:3px;word-break:break-word}'
+  +'.fxl-stop.fold[open] .fxl-sum{display:none}'
+  +'.fxl-stop.empty .fxl-sum{font-weight:400;color:rgba(205,221,226,.55)}'
+  +'.fxl-stop.fold:not(.past) .fxl-dot{background:rgba(205,221,226,.45)}'
+  +'.fxl-in{padding-bottom:4px}'
+  +'.fxl-ticket{margin-top:8px;padding:12px 14px;border-radius:12px;border:1px solid rgba(246,217,168,.4);background:rgba(246,217,168,.07);color:#fff;max-width:300px;position:relative}'
+  +'.fxl-ticket.off{border-color:rgba(205,221,226,.22);background:rgba(205,221,226,.05);color:rgba(255,255,255,.85)}'
+  +'.fxl-ticket .fxl-adm{font-size:12px;font-weight:700;letter-spacing:.16em;color:#E7C98E}'
+  +'.fxl-ticket.off .fxl-adm{color:rgba(205,221,226,.6)}'
+  +'.fxl-ticket .fxl-seat{font-size:22px;font-weight:800;margin-top:2px;word-break:break-word}'
+  +'.fxl-ticket .fxl-state{position:absolute;right:12px;top:11px;font-size:12px;font-weight:700;color:rgba(205,221,226,.8)}'
   +'.fxl-note{white-space:pre-wrap}'
-  +'.fxl-gallery{margin-top:8px}'
-  +'.fxl-gallery .cv-card-title{color:rgba(205,221,226,.6);font-size:11px;letter-spacing:.06em}'
-  +'.fxl-gallery .photo-sort-btn{background:transparent;border:1px solid rgba(246,217,168,.5);color:#F6D9A8}'
+  +'.fxl-gallery{margin-top:10px}'
+  +'.fxl-gallery .cv-card-title{color:rgba(205,221,226,.75);font-size:13px;letter-spacing:0;text-transform:none;font-weight:600}'
+  +'.fxl-gallery .photo-sort-btn{background:transparent;border:1px solid rgba(205,221,226,.28);border-radius:14px;color:#E8EEF0;padding:4px 10px;font-size:12px}'
   +'.fx-log .cv-participation{justify-content:flex-start;margin-top:8px}'
-  +'.fx-log .cv-adm-choice{background:transparent;border:1px solid rgba(246,217,168,.5);color:#F6D9A8;font-size:12px;padding:6px 10px}'
+  +'.fx-log .cv-adm-choice{background:transparent;border:1px solid rgba(246,217,168,.5);color:#F6D9A8;font-size:13px;padding:6px 10px}'
   +'.fx-log .cv-participation .badge{background:rgba(246,217,168,.18);color:#F6D9A8}';
  document.head.appendChild(css);
 
@@ -9758,71 +9779,114 @@ window.fxNote=function(t){if(document.body.classList.contains('fx-session-blocke
  };
  function say(t){try{if(window.fxNote)window.fxNote(t);else if(typeof showToast==='function')showToast(t);}catch(x){}}
 
+ function head(no,name,tag){return '&lt;span class=&quot;fxl-no&quot;&gt;'+no+'&lt;/span&gt;&lt;span class=&quot;fxl-hn&quot;&gt;'+name+'&lt;/span&gt;'+(tag?'&lt;span class=&quot;fxl-tag&quot;&gt;'+tag+'&lt;/span&gt;':'');}
+ function line(lab,val,u){var h=url(u),b='&lt;span&gt;'+e(lab)+'&lt;/span&gt;&lt;span class=&quot;fxl-v&quot;&gt;'+val+'&lt;/span&gt;';return h?'&lt;a class=&quot;fxl-line&quot; href=&quot;'+e(h)+'&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;'+b+'&lt;/a&gt;':'&lt;div class=&quot;fxl-line&quot;&gt;'+b+'&lt;/div&gt;';}
+ function acts(list){list=list.filter(Boolean);return list.length?'&lt;div class=&quot;fxl-acts&quot;&gt;'+list.join('')+'&lt;/div&gt;':'';}
+ function stamp(s){if(!s)return 0;var t=Date.parse(String(s).length&lt;=10?s+'T00:00':s);return isFinite(t)?t:0;}
+ function short(s){var m=String(s||'').match(/^\d{4}-(\d\d)-(\d\d)(?:T(\d\d:\d\d))?/);if(!m)return e(s||'');var d=new Date(stamp(s));return (+m[1])+'/'+(+m[2])+'（'+('日一二三四五六'[d.getDay()]||'')+'）'+(m[3]?' '+m[3]:'');}
+ // Which folded stops the person opened, per show, so a redraw after a save keeps them open. Kept on this device only.
+ var opened={};
+ function rememberToggles(body){
+  if(body.__fxlToggle)return;body.__fxlToggle=true;
+  body.addEventListener('toggle',function(ev){var d=ev.target;if(!d||!d.classList||!d.classList.contains('fxl-stop'))return;var k=d.getAttribute('data-show'),no=d.getAttribute('data-stop');if(!k||!no)return;(opened[k]=opened[k]||{})[no]=d.open;},true);
+ }
+
  window.fxFlightLog=function(c){
   var cv=document.getElementById('concertView'),body=document.getElementById('cvBody');
   if(!cv||!body||!c)return;
   var id=Number(c.id);if(!Number.isSafeInteger(id))return;
   var isLive=live(c),n=counts(c),cd=typeof calcCountdown==='function'?calcCountdown(c.date):null,m=mode(c);
+  var bought=!!(c.status&amp;&amp;c.status!=='unpurchased'),passed=!!(cd&amp;&amp;(cd.passed||cd.diff===0));
+  // Where you are on the route: still buying → 01, have a ticket → 02 (the show), show day or later → 06.
+  // Only that stop is open (after the show, 05 照片 too). Every other stop is one line that opens on tap.
+  var at=passed?'06':bought?'02':'01';
+  var mine=opened[id]||{};
   var h='';
   // Title
-  var kick=(n.mission?'MISSION '+(n.mission&lt;10?'0':'')+n.mission:'MISSION')+(c.artist?' · '+e(c.artist):'');
-  var line=[];
-  if(n.mission)line.push('你的第 '+n.mission+' 趟追星航程');else if(c.status==='unpurchased')line.push('還沒買票');
-  if(n.same&gt;1&amp;&amp;c.artist)line.push('第 '+n.same+' 次見到 '+e(c.artist));
-  if(cd){if(cd.passed)line.push(m?'已抵達':'演出已結束');else if(cd.soon)line.push(e(cd.text));else line.push('還有 '+cd.diff+' 天抵達');}
-  h+='&lt;div class=&quot;fxl-title&quot;&gt;&lt;div class=&quot;fxl-k&quot;&gt;'+kick+'&lt;/div&gt;&lt;div class=&quot;fxl-big&quot;&gt;'+e(c.name||'未命名演出')+'&lt;/div&gt;'+(line.length?'&lt;div class=&quot;fxl-sm&quot;&gt;'+line.join(' · ')+'&lt;/div&gt;':'')+'&lt;/div&gt;';
+  var line1=[];
+  if(cd){if(cd.passed)line1.push(m?'已抵達':'演出已結束');else if(cd.soon)line1.push(e(cd.text));else line1.push('還有 '+cd.diff+' 天抵達');}
+  if(n.same&gt;1&amp;&amp;c.artist)line1.push('第 '+n.same+' 次見到 '+e(c.artist));
+  var art=[];if(c.artist)art.push(e(c.artist));if(n.mission)art.push('第 '+n.mission+' 趟航程');else if(!bought)art.push('還沒買票');
+  h+='&lt;div class=&quot;fxl-title&quot;&gt;'+(art.length?'&lt;div class=&quot;fxl-art&quot;&gt;'+art.join(' · ')+'&lt;/div&gt;':'')+'&lt;div class=&quot;fxl-name&quot;&gt;'+e(c.name||'未命名演出')+'&lt;/div&gt;'+(line1.length?'&lt;div class=&quot;fxl-sub&quot;&gt;'+line1.join(' · ')+'&lt;/div&gt;':'')+'&lt;/div&gt;';
   h+='&lt;div class=&quot;fxl-route&quot;&gt;';
-  // 01 購票
-  var s='';
+  // stop(no, name, tag, open content, one-line summary, empty?, extra class)
+  function stop(no,name,tag,inner,sum,empty,extra){
+   var isNow=no===at||(at==='06'&amp;&amp;no==='05');
+   var k=['fxl-stop'];if(no===at)k.push('now');if(extra)k.push(extra);
+   if(isNow)return '&lt;div class=&quot;'+k.join(' ')+'&quot; data-stop=&quot;'+no+'&quot;&gt;&lt;div class=&quot;fxl-dot&quot;&gt;&lt;/div&gt;&lt;div class=&quot;fxl-h&quot;&gt;'+head(no,name,tag)+'&lt;/div&gt;'+inner+'&lt;/div&gt;';
+   k.push('fold');if(empty)k.push('empty');if(no&lt;at)k.push('past');
+   var op=mine[no]?' open':'';
+   return '&lt;details class=&quot;'+k.join(' ')+'&quot; data-stop=&quot;'+no+'&quot; data-show=&quot;'+id+'&quot;'+op+'&gt;&lt;summary&gt;&lt;span class=&quot;fxl-dot&quot;&gt;&lt;/span&gt;&lt;span class=&quot;fxl-h&quot;&gt;'+head(no,name,'')+'&lt;/span&gt;&lt;span class=&quot;fxl-sum&quot;&gt;'+sum+'&lt;/span&gt;&lt;/summary&gt;&lt;div class=&quot;fxl-in&quot;&gt;'+inner+'&lt;/div&gt;&lt;/details&gt;';
+  }
+  // 01 購票: the sale phases in time order; the next one to open is the large value.
+  var ph=[];
   if(!isLive){
    var mStart=c.memberStart||(c.presaleDate?c.presaleDate+'T'+(c.presaleClock||'00:00'):''),mUrl=c.memberUrl||c.presaleUrl||'';
-   if(mStart||c.memberEnd||mUrl||c.presaleCode){s+=row('會員優先購',e(fmtRange(mStart,c.memberEnd)||'時間未填')+(c.presaleCode?'&lt;div class=&quot;fxl-sm&quot;&gt;預購碼 &lt;span class=&quot;fxl-mono&quot;&gt;'+e(c.presaleCode)+'&lt;/span&gt;&lt;/div&gt;':''));
-    s+='&lt;div class=&quot;fxl-acts&quot;&gt;'+link(mUrl,'開售票頁')+(mStart?act('addToCalendar('+id+&quot;,'member')&quot;,'加入行事曆',ICON.cal):'')+'&lt;/div&gt;';}
-   if(c.sponsorStart||c.sponsorEnd||c.sponsorUrl||c.sponsorElig||c.sponsorCode){s+=row('贊助商優先購',e(fmtRange(c.sponsorStart,c.sponsorEnd)||'時間未填')+(c.sponsorElig?'&lt;div class=&quot;fxl-sm&quot;&gt;資格：'+e(c.sponsorElig)+'&lt;/div&gt;':'')+(c.sponsorCode?'&lt;div class=&quot;fxl-sm&quot;&gt;預購碼 &lt;span class=&quot;fxl-mono&quot;&gt;'+e(c.sponsorCode)+'&lt;/span&gt;&lt;/div&gt;':''));
-    s+='&lt;div class=&quot;fxl-acts&quot;&gt;'+link(c.sponsorUrl,'開售票頁')+(c.sponsorStart?act('addToCalendar('+id+&quot;,'sponsor')&quot;,'加入行事曆',ICON.cal):'')+'&lt;/div&gt;';}
+   if(mStart||c.memberEnd||mUrl||c.presaleCode)ph.push({k:'member',lab:'會員優先購',start:mStart,txt:fmtRange(mStart,c.memberEnd),u:mUrl,code:c.presaleCode});
+   if(c.sponsorStart||c.sponsorEnd||c.sponsorUrl||c.sponsorElig||c.sponsorCode)ph.push({k:'sponsor',lab:'贊助商優先購',start:c.sponsorStart,txt:fmtRange(c.sponsorStart,c.sponsorEnd),u:c.sponsorUrl,code:c.sponsorCode,elig:c.sponsorElig});
   }
-  if(c.saleTime||c.ticketUrl){s+=row('一般售票',e(c.saleTime||'時間未填'));s+='&lt;div class=&quot;fxl-acts&quot;&gt;'+link(c.ticketUrl,'開售票頁')+(c.saleDate?act('addToCalendar('+id+&quot;,'sale')&quot;,'加入行事曆',ICON.cal):'')+'&lt;/div&gt;';}
-  if(c.ticketSite)s+='&lt;div class=&quot;fxl-sm&quot; style=&quot;margin-top:8px&quot;&gt;售票系統 '+e(c.ticketSite)+'&lt;/div&gt;';
-  if(!s)s='&lt;div class=&quot;fxl-sm&quot; style=&quot;margin-top:4px&quot;&gt;還沒填購票資訊&lt;/div&gt;&lt;div class=&quot;fxl-acts&quot;&gt;'+act('editFromView()','去填',ICON.edit)+'&lt;/div&gt;';
-  h+=stop('01','啟程 購票',s);
+  if(c.saleTime||c.ticketUrl)ph.push({k:'sale',lab:'一般售票',start:c.saleDate||'',txt:c.saleTime||'',u:c.ticketUrl});
+  var now=Date.now(),next=null;ph.forEach(function(p){var t=stamp(p.start);if(!next&amp;&amp;t&amp;&amp;t&gt;=now-36e5*12)next=p;});
+  if(!next&amp;&amp;ph.length)next=ph[ph.length-1];
+  function phLines(skip){return ph.filter(function(p){return p!==skip;}).map(function(p){return line(p.lab,e(p.txt||'時間未填'),p.u);}).join('');}
+  var cs=[];ph.forEach(function(p){if(p.code)cs.push((p.k==='sponsor'?'贊助商':'')+'預購碼 &lt;span class=&quot;fxl-mono&quot;&gt;'+e(p.code)+'&lt;/span&gt;');if(p.elig)cs.push('贊助資格 '+e(p.elig));});
+  var s='',sum='',empty=false;
+  if(!ph.length&amp;&amp;!c.ticketSite){empty=!bought;sum=bought?'已買到':'還沒填購票資訊';s='&lt;div class=&quot;fxl-sub&quot; style=&quot;margin-top:6px&quot;&gt;還沒填購票資訊&lt;/div&gt;'+acts([act('editFromView()','去填',ICON.edit)]);}
+  else if(at!=='01'){
+   sum=bought?'已買到'+(c.ticketSite?'（'+e(c.ticketSite)+'）':''):'沒有買票';
+   s=(ph.length?'&lt;div class=&quot;fxl-lines&quot;&gt;'+phLines(null)+'&lt;/div&gt;':'')+(cs.length?'&lt;div class=&quot;fxl-sub&quot; style=&quot;margin-top:8px&quot;&gt;'+cs.join(' · ')+'&lt;/div&gt;':'')+(!ph.length&amp;&amp;c.ticketSite?'&lt;div class=&quot;fxl-sub&quot;&gt;售票系統 '+e(c.ticketSite)+'&lt;/div&gt;':'');
+  }else{
+   var a1=[];
+   if(next){a1.push(link(next.u,'開售票頁'));var cal=next.k==='sale'?(c.saleDate?&quot;'sale'&quot;:''):(next.start?&quot;'&quot;+next.k+&quot;'&quot;:'');if(cal)a1.push(act('addToCalendar('+id+','+cal+')','加入行事曆',ICON.cal));
+    var big=next.k==='sale'&amp;&amp;next.txt?e(next.txt):next.start?short(next.start):e(next.txt||'時間未填');
+    s='&lt;div class=&quot;fxl-focus&quot;&gt;'+big+'&lt;/div&gt;&lt;div class=&quot;fxl-sub&quot;&gt;'+e(next.lab)+(c.ticketSite?' · '+e(c.ticketSite):'')+'&lt;/div&gt;';sum=e(next.lab)+' '+big;}
+   else{s='&lt;div class=&quot;fxl-focus&quot;&gt;'+e(c.ticketSite)+'&lt;/div&gt;';sum='售票系統 '+e(c.ticketSite);}
+   if(cs.length)s+='&lt;div class=&quot;fxl-sub&quot;&gt;'+cs.join(' · ')+'&lt;/div&gt;';
+   s+=acts(a1);
+   var rest=phLines(next);if(rest)s+='&lt;div class=&quot;fxl-lines&quot;&gt;'+rest+'&lt;/div&gt;';
+  }
+  h+=stop('01','購票','下一站',s,sum,empty);
   // 02 日期地點
-  s='&lt;div class=&quot;fxl-big&quot; style=&quot;margin-top:4px&quot;&gt;'+dateText(c)+'&lt;/div&gt;';
-  s+='&lt;div class=&quot;fxl-sm&quot;&gt;'+(c.venue?e(c.venue):'地點未填')+'&lt;/div&gt;';
+  var a2=[c.date?act('addToCalendar('+id+&quot;,'show')&quot;,'加入行事曆',ICON.cal):'',c.venue&amp;&amp;!isLive?'&lt;a class=&quot;fxl-act&quot; href=&quot;https://www.google.com/maps/search/?api=1&amp;amp;query='+e(encodeURIComponent(c.venue))+'&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;'+ICON.pin+'地圖&lt;/a&gt;':''];
+  s='&lt;div class=&quot;fxl-focus&quot;&gt;'+dateText(c)+'&lt;/div&gt;&lt;div class=&quot;fxl-sub&quot;&gt;'+(c.venue?e(c.venue):'地點未填')+'&lt;/div&gt;';
   var meta=[];if(c.type)meta.push(e(c.type));if(c.organizer)meta.push('主辦 '+e(c.organizer));
-  if(meta.length)s+='&lt;div class=&quot;fxl-sm&quot;&gt;'+meta.join(' · ')+'&lt;/div&gt;';
-  s+='&lt;div class=&quot;fxl-acts&quot;&gt;'+(c.date?act('addToCalendar('+id+&quot;,'show')&quot;,'加入行事曆',ICON.cal):'')+(c.venue&amp;&amp;!isLive?'&lt;a class=&quot;fxl-act&quot; href=&quot;https://www.google.com/maps/search/?api=1&amp;amp;query='+e(encodeURIComponent(c.venue))+'&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;'+ICON.pin+'地圖&lt;/a&gt;':'')+'&lt;/div&gt;';
-  h+=stop('02','降落座標',s);
+  if(meta.length)s+='&lt;div class=&quot;fxl-sub&quot;&gt;'+meta.join(' · ')+'&lt;/div&gt;';
+  s+=acts(a2);
+  sum=c.date?dateText(c):'日期未定';
+  h+=stop('02','日期地點',cd&amp;&amp;!cd.passed&amp;&amp;!cd.soon?cd.diff+' 天後':'下一站',s,sum,!c.date&amp;&amp;!c.venue);
   // 03 座位
-  var st=(typeof CONCERT_STATUS!=='undefined'&amp;&amp;CONCERT_STATUS[c.status])||null,bought=c.status&amp;&amp;c.status!=='unpurchased';
+  var st=(typeof CONCERT_STATUS!=='undefined'&amp;&amp;CONCERT_STATUS[c.status])||null;
   if(isLive){
-   s='&lt;div class=&quot;fxl-ticket'+(bought?'':' off')+'&quot;&gt;&lt;div class=&quot;fxl-adm&quot;&gt;ONLINE PASS&lt;/div&gt;&lt;div class=&quot;fxl-seat&quot;&gt;'+(bought?'線上直播':'還沒買票')+'&lt;/div&gt;'+(st?'&lt;div class=&quot;fxl-state&quot;&gt;'+e(st[0])+'&lt;/div&gt;':'')+'&lt;/div&gt;';
-   s+='&lt;div class=&quot;fxl-acts&quot;&gt;'+link(c.liveUrl,'開直播頁',ICON.play)+'&lt;/div&gt;';
+   s='&lt;div class=&quot;fxl-ticket'+(bought?'':' off')+'&quot;&gt;&lt;div class=&quot;fxl-adm&quot;&gt;ONLINE PASS&lt;/div&gt;&lt;div class=&quot;fxl-seat&quot;&gt;'+(bought?'線上直播':'還沒買票')+'&lt;/div&gt;'+(st?'&lt;div class=&quot;fxl-state&quot;&gt;'+e(st[0])+'&lt;/div&gt;':'')+'&lt;/div&gt;'+acts([link(c.liveUrl,'開直播頁',ICON.play)]);
+   sum=bought?'線上直播':'還沒買票';empty=!bought;
   }else{
    var seat=[c.ticketType,c.seat].filter(Boolean).map(e).join(' ');
    s='&lt;div class=&quot;fxl-ticket'+(bought?'':' off')+'&quot;&gt;&lt;div class=&quot;fxl-adm&quot;&gt;ADMIT ONE&lt;/div&gt;&lt;div class=&quot;fxl-seat&quot;&gt;'+(seat||(bought?'座位待定':'還沒買票'))+'&lt;/div&gt;'+(st?'&lt;div class=&quot;fxl-state&quot;&gt;'+e(st[0])+'&lt;/div&gt;':'')+'&lt;/div&gt;';
-   var pk=[];if(c.pickup)pk.push(e(c.pickup));if(c.pickupSeq)pk.push('序號 &lt;span class=&quot;fxl-mono&quot;&gt;'+e(c.pickupSeq)+'&lt;/span&gt;');if(c.pickupCode)pk.push('號碼 &lt;span class=&quot;fxl-mono&quot;&gt;'+e(c.pickupCode)+'&lt;/span&gt;');
-   if(pk.length)s+='&lt;div class=&quot;fxl-sm&quot; style=&quot;margin-top:8px&quot;&gt;'+pk.join(' · ')+'&lt;/div&gt;';
-   if(c.pickupCode||c.pickupSeq)s+='&lt;div class=&quot;fxl-acts&quot;&gt;'+act('fxFlightLogCopy('+id+')',c.pickupCode?'複製取票號碼':'複製取票序號',ICON.copy)+'&lt;/div&gt;';
+   var pk=[];if(c.pickupSeq)pk.push(line('取票序號','&lt;span class=&quot;fxl-mono&quot;&gt;'+e(c.pickupSeq)+'&lt;/span&gt;'));if(c.pickupCode)pk.push(line('取票號碼','&lt;span class=&quot;fxl-mono&quot;&gt;'+e(c.pickupCode)+'&lt;/span&gt;'));
+   if(c.pickup||pk.length)s+='&lt;div class=&quot;fxl-lines&quot;&gt;'+(c.pickup?line('取票方式',e(c.pickup)):'')+pk.join('')+'&lt;/div&gt;';
+   s+=acts([(c.pickupCode||c.pickupSeq)?act('fxFlightLogCopy('+id+')',c.pickupCode?'複製取票號碼':'複製取票序號',ICON.copy):'']);
+   sum=seat||(bought?'座位待定':'還沒買票');empty=!seat&amp;&amp;!bought;
   }
-  h+=stop('03','登艦證',s,bought?'':'dim');
+  h+=stop('03','座位','',s,sum,empty,bought?'':'dim');
   // 04 花費
-  var price=num(c.price),ship=num(c.shipFee);
-  if(price||ship){s='&lt;div class=&quot;fxl-big&quot; style=&quot;margin-top:4px&quot;&gt;'+e(money(price+ship,c.currency))+'&lt;/div&gt;&lt;div class=&quot;fxl-sm&quot;&gt;票價 '+price.toLocaleString()+(ship?' · 寄送 '+ship.toLocaleString():'')+'&lt;/div&gt;';}
-  else s='&lt;div class=&quot;fxl-sm&quot; style=&quot;margin-top:4px&quot;&gt;還沒填票價&lt;/div&gt;&lt;div class=&quot;fxl-acts&quot;&gt;'+act('editFromView()','去填',ICON.edit)+'&lt;/div&gt;';
-  var ls=linked(c);
-  if(ls.length){s+='&lt;div class=&quot;fxl-row&quot;&gt;&lt;span class=&quot;fxl-lab&quot;&gt;關聯訂單&lt;/span&gt;&lt;/div&gt;';ls.slice(0,8).forEach(function(x){var nm=x.d.items||x.d.store||('訂單 #'+x.d.id);var amt=num(x.l.amount);s+='&lt;div class=&quot;fxl-order&quot;&gt;&lt;span&gt;'+e(nm)+'&lt;/span&gt;&lt;span&gt;'+(amt?e(money(amt,x.d.currency)):'')+'&lt;/span&gt;&lt;/div&gt;';});if(ls.length&gt;8)s+='&lt;div class=&quot;fxl-sm&quot;&gt;還有 '+(ls.length-8)+' 筆&lt;/div&gt;';}
-  h+=stop('04','補給 這場花費',s);
-  // 05 照片
-  s=(c.note?'&lt;div class=&quot;fxl-sm fxl-note&quot; style=&quot;margin-top:4px&quot;&gt;'+e(c.note)+'&lt;/div&gt;':'')+'&lt;div id=&quot;cvGallery&quot; class=&quot;fxl-gallery&quot;&gt;'+renderPhotoGallery(id)+'&lt;/div&gt;';
-  h+=stop('05','現場訊號 照片',s);
+  var price=num(c.price),ship=num(c.shipFee),ls=linked(c);
+  if(price||ship){s='&lt;div class=&quot;fxl-focus&quot;&gt;'+e(money(price+ship,c.currency))+'&lt;/div&gt;&lt;div class=&quot;fxl-sub&quot;&gt;票價 '+price.toLocaleString()+(ship?' · 寄送 '+ship.toLocaleString():'')+'&lt;/div&gt;';sum=e(money(price+ship,c.currency));empty=false;}
+  else{s='&lt;div class=&quot;fxl-sub&quot; style=&quot;margin-top:6px&quot;&gt;還沒填票價&lt;/div&gt;'+acts([act('editFromView()','去填',ICON.edit)]);sum='還沒填票價';empty=!ls.length;}
+  if(ls.length){s+='&lt;div class=&quot;fxl-sub&quot; style=&quot;margin-top:12px&quot;&gt;這場的周邊&lt;/div&gt;&lt;div class=&quot;fxl-lines&quot; style=&quot;margin-top:4px&quot;&gt;';ls.slice(0,8).forEach(function(x){var nm=x.d.items||x.d.store||('訂單 #'+x.d.id);var amt=num(x.l.amount);s+=line(nm,amt?e(money(amt,x.d.currency)):'');});s+='&lt;/div&gt;';if(ls.length&gt;8)s+='&lt;div class=&quot;fxl-sub&quot;&gt;還有 '+(ls.length-8)+' 筆&lt;/div&gt;';sum+=' · 周邊 '+ls.length+' 筆';}
+  h+=stop('04','花費','',s,sum,empty);
+  // 05 照片與備註
+  var pc=Array.isArray(c.photos)?c.photos.length:0;
+  s=(c.note?'&lt;div class=&quot;fxl-body fxl-note&quot;&gt;'+e(c.note)+'&lt;/div&gt;':'')+'&lt;div id=&quot;cvGallery&quot; class=&quot;fxl-gallery&quot;&gt;'+renderPhotoGallery(id)+'&lt;/div&gt;';
+  sum=[pc?'照片 '+pc+' 張':'',c.note?'有備註':''].filter(Boolean).join(' · ')||'還沒有照片';
+  h+=stop('05','照片與備註','',s,sum,!pc&amp;&amp;!c.note);
   // 06 抵達
-  var passed=!!(cd&amp;&amp;(cd.passed||cd.diff===0));
-  if(m){s='&lt;div class=&quot;fxl-big&quot; style=&quot;margin-top:4px&quot;&gt;'+(m==='online'?'已在線上抵達':'已抵達')+'&lt;/div&gt;'+(n.stars?'&lt;div class=&quot;fxl-sm&quot;&gt;這是你星系裡的第 '+n.stars+' 顆星&lt;/div&gt;':'')+admitRowHtml(c);}
-  else if(passed){s='&lt;div class=&quot;fxl-big&quot; style=&quot;margin-top:4px&quot;&gt;這一站還沒亮&lt;/div&gt;&lt;div class=&quot;fxl-sm&quot;&gt;記下你有沒有參與，這一站就會亮起來&lt;/div&gt;'+admitRowHtml(c);}
-  else s='&lt;div class=&quot;fxl-big&quot; style=&quot;margin-top:4px&quot;&gt;演出那天，這一站會亮起來&lt;/div&gt;&lt;div class=&quot;fxl-sm&quot;&gt;到時在票根列表撕票，或在這裡記下參與&lt;/div&gt;';
-  h+=stop('06','抵達',s,m?'on':'');
+  if(m){s='&lt;div class=&quot;fxl-focus&quot;&gt;'+(m==='online'?'已在線上抵達':'已抵達')+'&lt;/div&gt;'+(n.stars?'&lt;div class=&quot;fxl-sub&quot;&gt;這是你星系裡的第 '+n.stars+' 顆星&lt;/div&gt;':'')+admitRowHtml(c);sum=m==='online'?'已在線上抵達':'已抵達';}
+  else if(passed){s='&lt;div class=&quot;fxl-focus&quot;&gt;這一站還沒亮&lt;/div&gt;&lt;div class=&quot;fxl-sub&quot;&gt;記下你有沒有參與，這一站就會亮起來&lt;/div&gt;'+admitRowHtml(c);sum='這一站還沒亮';}
+  else{s='&lt;div class=&quot;fxl-sub&quot; style=&quot;margin-top:6px&quot;&gt;演出那天，這一站會亮起來。到時在票根列表撕票，或在這裡記下參與。&lt;/div&gt;';sum='演出那天亮起來';}
+  h+=stop('06','抵達',m?'':'下一站',s,sum,!m&amp;&amp;!passed,m?'on':'');
   h+='&lt;/div&gt;';
   body.innerHTML=h;
+  rememberToggles(body);
   cv.classList.add('fx-log');
   ensureChrome(cv);
   var menu=document.getElementById('fxlMenu'),mh='';
@@ -9906,7 +9970,7 @@ window.fxNote=function(t){if(document.body.classList.contains('fx-session-blocke
  Object.keys(FORMS).forEach(function(id){try{show(id,FORMS[id].groups[0][0]);}catch(e){}});
  window.fxEditGroupsTest=Object.freeze({show:show,tag:tag});
 })();
-&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.100&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
+&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.101&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
 &lt;/html&gt;"></iframe></template><script>const fxVariant="v2";// This parent persists only the isolated synthetic route, never tokens or business data.
 const fxKey='fanaxy.synthetic.ui.v2329.'+fxVariant;
 window.addEventListener('message',e=>{
@@ -15724,7 +15788,7 @@ window.FANAXY_RELEASE_CONFIG={
  google:{clientId:'572542517903-838346ubpiappoibgm0o5632mr74qplq.apps.googleusercontent.com',emailSha256:'52f55def066a34e70692fd1aff6db13f92a6ded949661c53602761290d716ccf',book:'1wg8vLcBEscfiEC6Cz7CElodBLsHEpFD78Cdzec0czC0',title:'Fanaxy｜受控資料移轉 v2.2.5 測試副本',archiveSheetId:1290947824}
 };
 
-</script><script>// Fanaxy v2.3.100 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
+</script><script>// Fanaxy v2.3.101 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
 // Microsoft: MSAL 4.x redirect login, token cache in localStorage, engine auth session
 // (approved account + drive only). Data: shared browser runtime (OneDrive version chain).
 // Google: optional click-to-connect, open-time source import (read-only, no Gmail scope).
@@ -15749,7 +15813,7 @@ const SCOPES=['https://graph.microsoft.com/User.Read','https://graph.microsoft.c
 const $=id=>document.getElementById(id);
 // v2.3.87: the version, from this file's first line, is shown at the top of the timing panel and (via the build) at
 // the bottom of the home page inside the UI frame.
-const FX_VERSION='v2.3.100';
+const FX_VERSION='v2.3.101';
 // ---- v2.3.77 (A) timing ----
 // ?timing=1 turns the panel on for this device, ?timing=0 off (kept in localStorage because the
 // Microsoft sign-in redirect drops the address query). Times are ms since the page started loading.
