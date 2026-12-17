@@ -8902,7 +8902,8 @@ const fxPreviewPayload={&quot;variant&quot;:&quot;v2&quot;,&quot;records&quot;:[
   next=5000;
  }catch{if(unknown)next=5000;}finally{authBusy=false;recovery.disabled=false;
   // Opening the app with no connection: the page has nothing to show yet, so say why it waits.
-  if(unknown&amp;&amp;next&amp;&amp;!fxRecQuiet&amp;&amp;!recoveryEvidence)msg.textContent='連不上 OneDrive，網路恢復後會自動再試。';
+  // v2.3.98: only blame the network when the phone says it is offline; otherwise keep the usual line.
+  if(unknown&amp;&amp;next&amp;&amp;!fxRecQuiet&amp;&amp;!recoveryEvidence&amp;&amp;navigator.onLine===false)msg.textContent='連不上 OneDrive，網路恢復後會自動再試。';
   if(next&amp;&amp;unknown&amp;&amp;!document.hidden)fxRecSoon(next);}}
  recovery.onclick=async()=&gt;{if(authBusy||!unknown)return;
   if(recoveryEvidence?.kind!=='attachment'){clearTimeout(fxRecT);fxRecT=0;return fxRecCheck();}
@@ -9579,7 +9580,7 @@ window.fxNote=function(t){if(document.body.classList.contains('fx-session-blocke
   else if(m.type==='FX_REFRESH')refresh(function(ok){parent.postMessage({type:'FX_REFRESH_DONE',id:m.id,ok:ok},'*');});
   else if(m.type==='FX_AUTO'&amp;&amp;Array.isArray(m.ids)){var ids=m.ids.filter(function(i){return Number.isSafeInteger(i)&amp;&amp;isAuto(byId(i));});if(ids.length)showChip(ids);}});
 })();
-&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.97&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
+&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.98&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
 &lt;/html&gt;"></iframe></template><script>const fxVariant="v2";// This parent persists only the isolated synthetic route, never tokens or business data.
 const fxKey='fanaxy.synthetic.ui.v2329.'+fxVariant;
 window.addEventListener('message',e=>{
@@ -9599,7 +9600,7 @@ window.addEventListener('message',e=>{
  if(!ok&&label)label.textContent='離線驗收｜頁面狀態保存不可用';
  f.contentWindow?.postMessage({type:m.type==='FX_ROUTE_LOAD'?'FX_ROUTE_INIT':'FX_ROUTE_ACK',variant:fxVariant,raw,ok,saved:m.type==='FX_ROUTE_SAVE'?m.raw:null},'*');
 });
-window.addEventListener('message',async e=>{const f=document.querySelector('iframe'),m=e.data;if(!f||e.source!==f.contentWindow||e.origin!=='null'||m?.variant!==fxVariant||m.type!=='FX_MUTATION'||typeof m.requestId!=='number')return;let result={status:'BLOCKED',reason:'TEST_RUNNER_REQUIRED'};try{if(typeof window.fxSyntheticMutation==='function'&&['read','prepare','confirm','cancel','inspectRecovery','confirmRecovery','recoverAttachments'].includes(m.request?.action))result=await window.fxSyntheticMutation(m.request);}catch{result={status:'BLOCKED',reason:'TEST_RUNNER_ERROR'};}f.contentWindow?.postMessage({type:'FX_MUTATION_RESULT',variant:fxVariant,requestId:m.requestId,result},'*');});
+window.addEventListener('message',async e=>{const f=document.querySelector('iframe'),m=e.data;if(!f||e.source!==f.contentWindow||e.origin!=='null'||m?.variant!==fxVariant||m.type!=='FX_MUTATION'||typeof m.requestId!=='number')return;let result={status:'BLOCKED',reason:'TEST_RUNNER_REQUIRED'};try{if(typeof window.fxSyntheticMutation==='function'&&['read','prepare','confirm','cancel','inspectRecovery','confirmRecovery','discardRecovery','recoverAttachments'].includes(m.request?.action))result=await window.fxSyntheticMutation(m.request);}catch{result={status:'BLOCKED',reason:'TEST_RUNNER_ERROR'};}f.contentWindow?.postMessage({type:'FX_MUTATION_RESULT',variant:fxVariant,requestId:m.requestId,result},'*');});
 </script><script>/*! @azure/msal-browser v4.30.0 2026-03-18 */
 "use strict";!function(e,t){"object"==typeof exports&&"undefined"!=typeof module?t(exports):"function"==typeof define&&define.amd?define(["exports"],t):t((e="undefined"!=typeof globalThis?globalThis:e||self).msal={})}(this,(function(e){
 /*! @azure/msal-common v15.17.0 2026-03-18 */
@@ -15367,7 +15368,7 @@ window.FANAXY_RELEASE_CONFIG={
  google:{clientId:'572542517903-838346ubpiappoibgm0o5632mr74qplq.apps.googleusercontent.com',emailSha256:'52f55def066a34e70692fd1aff6db13f92a6ded949661c53602761290d716ccf',book:'1wg8vLcBEscfiEC6Cz7CElodBLsHEpFD78Cdzec0czC0',title:'Fanaxy｜受控資料移轉 v2.2.5 測試副本',archiveSheetId:1290947824}
 };
 
-</script><script>// Fanaxy v2.3.97 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
+</script><script>// Fanaxy v2.3.98 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
 // Microsoft: MSAL 4.x redirect login, token cache in localStorage, engine auth session
 // (approved account + drive only). Data: shared browser runtime (OneDrive version chain).
 // Google: optional click-to-connect, open-time source import (read-only, no Gmail scope).
@@ -15392,7 +15393,7 @@ const SCOPES=['https://graph.microsoft.com/User.Read','https://graph.microsoft.c
 const $=id=>document.getElementById(id);
 // v2.3.87: the version, from this file's first line, is shown at the top of the timing panel and (via the build) at
 // the bottom of the home page inside the UI frame.
-const FX_VERSION='v2.3.97';
+const FX_VERSION='v2.3.98';
 // ---- v2.3.77 (A) timing ----
 // ?timing=1 turns the panel on for this device, ?timing=0 off (kept in localStorage because the
 // Microsoft sign-in redirect drops the address query). Times are ms since the page started loading.
