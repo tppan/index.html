@@ -9680,10 +9680,10 @@ window.fxNote=function(t){if(document.body.classList.contains('fx-session-blocke
   +'.fxl-dot{position:absolute;left:27px;top:3px;width:14px;height:14px;border-radius:50%;background:rgba(205,221,226,.7)}'
   +'.fxl-stop.now .fxl-dot,.fxl-stop.on .fxl-dot{background:#F6D9A8;box-shadow:0 0 18px rgba(246,217,168,.85)}'
   +'.fxl-stop.past .fxl-dot,.fxl-stop.dim .fxl-dot{background:'+NAVY+';box-shadow:inset 0 0 0 1.5px rgba(205,221,226,.5)}'
+  +'.fxl-k{font-size:10px;font-weight:700;letter-spacing:.2em;color:#C8A24A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}'
   +'.fxl-h{display:flex;align-items:center;gap:8px;min-height:20px}'
-  +'.fxl-no{font-size:13px;font-weight:700;color:rgba(205,221,226,.55);font-variant-numeric:tabular-nums}'
+  +'.fxl-no{font-size:13px;font-weight:700;color:rgba(232,238,240,.92);font-variant-numeric:tabular-nums}'
   +'.fxl-hn{font-size:15px;font-weight:700;color:rgba(232,238,240,.92)}'
-  +'.fxl-stop.past .fxl-hn{color:rgba(205,221,226,.7)}'
   +'.fxl-tag{font-size:12px;font-weight:800;color:#1B2747;background:#F6D9A8;border-radius:10px;padding:2px 8px}'
   +'.fxl-focus{font-size:22px;font-weight:800;color:#fff;line-height:1.3;margin-top:6px;word-break:break-word}'
   +'.fxl-sub{font-size:13px;color:rgba(205,221,226,.75);line-height:1.55;margin-top:3px;word-break:break-word}'
@@ -9779,7 +9779,10 @@ window.fxNote=function(t){if(document.body.classList.contains('fx-session-blocke
  };
  function say(t){try{if(window.fxNote)window.fxNote(t);else if(typeof showToast==='function')showToast(t);}catch(x){}}
 
- function head(no,name,tag){return '&lt;span class=&quot;fxl-no&quot;&gt;'+no+'&lt;/span&gt;&lt;span class=&quot;fxl-hn&quot;&gt;'+name+'&lt;/span&gt;'+(tag?'&lt;span class=&quot;fxl-tag&quot;&gt;'+tag+'&lt;/span&gt;':'');}
+ // Small gold kicker beside each stop name, same line: decorative English words that keep the flight feel.
+ var FXL_KICK={'01':'DEPARTURE','02':'COORDINATES','03':'BOARDING PASS','04':'SUPPLY','05':'SIGNAL','06':'ARRIVAL'};
+ function kick(no){return FXL_KICK[no]?'&lt;span class=&quot;fxl-k&quot;&gt;'+FXL_KICK[no]+'&lt;/span&gt;':'';}
+ function head(no,name,tag){return '&lt;span class=&quot;fxl-no&quot;&gt;'+no+'&lt;/span&gt;&lt;span class=&quot;fxl-hn&quot;&gt;'+name+'&lt;/span&gt;'+kick(no)+(tag?'&lt;span class=&quot;fxl-tag&quot;&gt;'+tag+'&lt;/span&gt;':'');}
  function line(lab,val,u){var h=url(u),b='&lt;span&gt;'+e(lab)+'&lt;/span&gt;&lt;span class=&quot;fxl-v&quot;&gt;'+val+'&lt;/span&gt;';return h?'&lt;a class=&quot;fxl-line&quot; href=&quot;'+e(h)+'&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;'+b+'&lt;/a&gt;':'&lt;div class=&quot;fxl-line&quot;&gt;'+b+'&lt;/div&gt;';}
  function acts(list){list=list.filter(Boolean);return list.length?'&lt;div class=&quot;fxl-acts&quot;&gt;'+list.join('')+'&lt;/div&gt;':'';}
  function stamp(s){if(!s)return 0;var t=Date.parse(String(s).length&lt;=10?s+'T00:00':s);return isFinite(t)?t:0;}
@@ -9970,7 +9973,7 @@ window.fxNote=function(t){if(document.body.classList.contains('fx-session-blocke
  Object.keys(FORMS).forEach(function(id){try{show(id,FORMS[id].groups[0][0]);}catch(e){}});
  window.fxEditGroupsTest=Object.freeze({show:show,tag:tag});
 })();
-&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.101&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
+&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.102&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
 &lt;/html&gt;"></iframe></template><script>const fxVariant="v2";// This parent persists only the isolated synthetic route, never tokens or business data.
 const fxKey='fanaxy.synthetic.ui.v2329.'+fxVariant;
 window.addEventListener('message',e=>{
@@ -15788,7 +15791,7 @@ window.FANAXY_RELEASE_CONFIG={
  google:{clientId:'572542517903-838346ubpiappoibgm0o5632mr74qplq.apps.googleusercontent.com',emailSha256:'52f55def066a34e70692fd1aff6db13f92a6ded949661c53602761290d716ccf',book:'1wg8vLcBEscfiEC6Cz7CElodBLsHEpFD78Cdzec0czC0',title:'Fanaxy｜受控資料移轉 v2.2.5 測試副本',archiveSheetId:1290947824}
 };
 
-</script><script>// Fanaxy v2.3.101 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
+</script><script>// Fanaxy v2.3.102 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
 // Microsoft: MSAL 4.x redirect login, token cache in localStorage, engine auth session
 // (approved account + drive only). Data: shared browser runtime (OneDrive version chain).
 // Google: optional click-to-connect, open-time source import (read-only, no Gmail scope).
@@ -15813,7 +15816,7 @@ const SCOPES=['https://graph.microsoft.com/User.Read','https://graph.microsoft.c
 const $=id=>document.getElementById(id);
 // v2.3.87: the version, from this file's first line, is shown at the top of the timing panel and (via the build) at
 // the bottom of the home page inside the UI frame.
-const FX_VERSION='v2.3.101';
+const FX_VERSION='v2.3.102';
 // ---- v2.3.77 (A) timing ----
 // ?timing=1 turns the panel on for this device, ?timing=0 off (kept in localStorage because the
 // Microsoft sign-in redirect drops the address query). Times are ms since the page started loading.
