@@ -9639,11 +9639,11 @@ window.fxNote=function(t){if(document.body.classList.contains('fx-session-blocke
   else if(m.type==='FX_REFRESH')refresh(function(ok){parent.postMessage({type:'FX_REFRESH_DONE',id:m.id,ok:ok},'*');});
   else if(m.type==='FX_AUTO'&amp;&amp;Array.isArray(m.ids)){var ids=m.ids.filter(function(i){return Number.isSafeInteger(i)&amp;&amp;isAuto(byId(i));});if(ids.length)showChip(ids);}});
 })();
-&lt;/script&gt;&lt;script&gt;// v2.3.105 concert page as 星際航程 (star route). Left column: the date and an English weekday (FRI, SUN), faded once that
+&lt;/script&gt;&lt;script&gt;// v2.3.106 concert page as 星際航程 (star route). Left column: the date and an English weekday (FRI, SUN), faded once that
 // date is over. Middle: a dashed gold route. Right: what happens that day. Sale dates are small star dots (none marked as
 // the one you bought); the ticket status is the first line of the show card, followed by seat, pickup method, pickup
 // number and pickup sequence number on their own labelled lines, then the ticket price (a delivery fee only for online
-// live shows). Event text gives dates as 11/20 12:00. Body text in Arial, kickers and dates in TASA. The title keeps the
+// live shows; linked merch is not listed on the show card). Event text gives dates as 11/20 12:00. Body text in Arial, kickers and dates in TASA. The title keeps the
 // star count and the times seen on one line, joined by a dot. Today is a comet, the show is one card with a gold and
 // deep-blue planet, and photos and memories (STARDUST) sit under 「未來」 before the show: folded when there are photos
 // or a note, a plain line that does not open when there is nothing yet.
@@ -9899,16 +9899,10 @@ window.fxNote=function(t){if(document.body.classList.contains('fx-session-blocke
   if(!isLive&amp;&amp;c.pickup)d+=kv('取票方式',e(c.pickup));
   if(!isLive&amp;&amp;c.pickupCode)d+=kv('取票號碼','&lt;span class=&quot;fxl-mono&quot;&gt;'+e(c.pickupCode)+'&lt;/span&gt;');
   if(!isLive&amp;&amp;c.pickupSeq)d+=kv('取票序號','&lt;span class=&quot;fxl-mono&quot;&gt;'+e(c.pickupSeq)+'&lt;/span&gt;');
-  var price=num(c.price),ship=num(c.shipFee),ls=linked(c);
+  var price=num(c.price),ship=num(c.shipFee);
   // Spending: only the ticket price; a delivery fee shows only for online live shows.
   d+=price?kv('票價',e(money(price,c.currency))):kv('票價','還沒填',true);
   if(isLive&amp;&amp;ship)d+=kv('寄送費',e(money(ship,c.currency)));
-  if(ls.length){
-   var cur={};ls.forEach(function(x){var a=num(x.l.amount);var k=x.d.currency||'TWD';if(a)cur[k]=(cur[k]||0)+a;});
-   var ks=Object.keys(cur),sum=ks.length===1?e(money(cur[ks[0]],ks[0])):'';
-   var items='&lt;div class=&quot;fxl-lines&quot;&gt;';ls.slice(0,8).forEach(function(x){var nm=x.d.items||x.d.store||('訂單 #'+x.d.id);var a=num(x.l.amount);items+=line(nm,a?e(money(a,x.d.currency)):'');});items+='&lt;/div&gt;'+(ls.length&gt;8?'&lt;div class=&quot;fxs-s&quot;&gt;還有 '+(ls.length-8)+' 筆&lt;/div&gt;':'');
-   d+=fold('merch','&lt;div class=&quot;fxs-kv&quot;&gt;&lt;span&gt;周邊 '+ls.length+' 筆&lt;/span&gt;&lt;b&gt;'+(sum||'看明細')+'&lt;/b&gt;&lt;/div&gt;',items,'fxs-more');
-  }
   d+='&lt;/div&gt;';
   var a=[c.date?act('addToCalendar('+id+&quot;,'show')&quot;,'加入行事曆',ICON.cal).replace('class=&quot;fxl-act&quot;','class=&quot;fxl-act gold&quot;'):''];
   if(isLive)a.push(link(c.liveUrl,'開直播頁',ICON.play));else if(c.venue)a.push('&lt;a class=&quot;fxl-act&quot; href=&quot;https://www.google.com/maps/search/?api=1&amp;amp;query='+e(encodeURIComponent(c.venue))+'&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;'+ICON.pin+'地圖&lt;/a&gt;');
@@ -10013,7 +10007,7 @@ window.fxNote=function(t){if(document.body.classList.contains('fx-session-blocke
  Object.keys(FORMS).forEach(function(id){try{show(id,FORMS[id].groups[0][0]);}catch(e){}});
  window.fxEditGroupsTest=Object.freeze({show:show,tag:tag});
 })();
-&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.105&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
+&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.106&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
 &lt;/html&gt;"></iframe></template><script>const fxVariant="v2";// This parent persists only the isolated synthetic route, never tokens or business data.
 const fxKey='fanaxy.synthetic.ui.v2329.'+fxVariant;
 window.addEventListener('message',e=>{
@@ -15831,7 +15825,7 @@ window.FANAXY_RELEASE_CONFIG={
  google:{clientId:'572542517903-838346ubpiappoibgm0o5632mr74qplq.apps.googleusercontent.com',emailSha256:'52f55def066a34e70692fd1aff6db13f92a6ded949661c53602761290d716ccf',book:'1wg8vLcBEscfiEC6Cz7CElodBLsHEpFD78Cdzec0czC0',title:'Fanaxy｜受控資料移轉 v2.2.5 測試副本',archiveSheetId:1290947824}
 };
 
-</script><script>// Fanaxy v2.3.105 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
+</script><script>// Fanaxy v2.3.106 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
 // Microsoft: MSAL 4.x redirect login, token cache in localStorage, engine auth session
 // (approved account + drive only). Data: shared browser runtime (OneDrive version chain).
 // Google: optional click-to-connect, open-time source import (read-only, no Gmail scope).
@@ -15856,7 +15850,7 @@ const SCOPES=['https://graph.microsoft.com/User.Read','https://graph.microsoft.c
 const $=id=>document.getElementById(id);
 // v2.3.87: the version, from this file's first line, is shown at the top of the timing panel and (via the build) at
 // the bottom of the home page inside the UI frame.
-const FX_VERSION='v2.3.105';
+const FX_VERSION='v2.3.106';
 // ---- v2.3.77 (A) timing ----
 // ?timing=1 turns the panel on for this device, ?timing=0 off (kept in localStorage because the
 // Microsoft sign-in redirect drops the address query). Times are ms since the page started loading.
