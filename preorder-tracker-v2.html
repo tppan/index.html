@@ -8949,7 +8949,7 @@ const fxPreviewPayload={&quot;variant&quot;:&quot;v2&quot;,&quot;records&quot;:[
  function fxOptRedraw(){const cv=document.getElementById('concertView'),v=viewConcertId;if(currentTab==='concert')renderConcerts();else if(currentTab==='home')renderHome();if(v!=null&amp;&amp;cv){const st=cv.scrollTop;fxKeepImgs(cv,()=&gt;originalConcert(v));cv.scrollTop=st;}}
  function fxOptApply(req){fxOpt=null;try{const k=req.kind;if(k!=='concert-participation'&amp;&amp;!(k==='concert-form'&amp;&amp;req.id!=null))return;const c=concertData.find(x=&gt;x.id===req.id);if(!c)return;fxOpt={id:req.id,snap:structuredClone(c)};if(k==='concert-participation'){let m=req.mode;if(m==='live'&amp;&amp;typeof isLiveType==='function'&amp;&amp;isLiveType(c.type))m='online';c.attended=m==='live';c.streamed=m==='online';delete c.participationPending;}else for(const [f,v] of Object.entries(req.form||{}))if(Object.hasOwn(c,f)&amp;&amp;typeof c[f]===typeof v)c[f]=v;if(!req.tear)fxOptRedraw();}catch(e){fxOpt=null;}}
  function fxOptRevert(){if(fxTU){fxTU=null;try{hideUndoBar();}catch(e){}}const o=fxOpt,t=fxTearShown;fxOpt=null;fxTearShown=null;if(!o&amp;&amp;t==null)return;try{if(o){const i=concertData.findIndex(x=&gt;x.id===o.id);if(i&gt;=0)concertData[i]=o.snap;}fxOptRedraw();}catch(e){}}
- function fxBusy(){let t=document.getElementById('fx-busy-note');if(!t){t=document.createElement('div');t.id='fx-busy-note';t.setAttribute('role','status');t.style.cssText='position:fixed;z-index:2147483646;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);padding:6px 12px;border-radius:999px;font-size:13px;background:rgba(30,40,60,.88);color:#fff;pointer-events:none';document.body.append(t);}t.textContent='上一筆還在儲存，請稍候再按。';t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=&gt;{t.hidden=true;},2000);}
+ function fxBusy(m){let t=document.getElementById('fx-busy-note');if(!t){t=document.createElement('div');t.id='fx-busy-note';t.setAttribute('role','status');t.style.cssText='position:fixed;z-index:2147483646;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);padding:6px 12px;border-radius:999px;font-size:13px;background:rgba(30,40,60,.88);color:#fff;pointer-events:none';document.body.append(t);}t.textContent=m||'上一筆還在儲存，請稍候再按。';t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=&gt;{t.hidden=true;},2000);}
 const fxWhy=r=&gt;['STALE_HEAD','STALE_CONCERT_HEAD'].includes(r.reason)?'資料在別處有更新，這次沒有寫入。請重新整理頁面再試一次。':(r.reason||r.status);
  function apply(r){fxOpt=null;fxOrdOpt=null;concertRevision=r.concertRevision;concertEditable=new Set(r.concertEditableIds);if(!r||!Array.isArray(r.records)||!r.head||!r.expenses||!Array.isArray(r.expenses.concerts))throw Error(&quot;EXPENSE_PROJECTION_REQUIRED&quot;);window.fxNewSources=structuredClone(r.newSources||[]);renderGmail(r.gmail);if(window.fxRenderNewSources)window.fxRenderNewSources();expenseView=structuredClone(r.expenses);const fxOldC=new Map(concertData.map(c=&gt;[c.id,c]));concertData=structuredClone(expenseView.concerts);concertData.forEach(c=&gt;{const o=fxOldC.get(c.id);if(o&amp;&amp;o.cover===c.cover)for(const f of ['autoTextColor','autoTextVer','autoColor'])if(c[f]===undefined&amp;&amp;o[f]!==undefined)c[f]=o[f];});cids.clear();concertData.forEach(c=&gt;cids.add(String(c.id)));data=JSON.parse(JSON.stringify(r.records));ids.clear();data.forEach(d=&gt;ids.add(String(d.id)));editable=new Set(r.editableIds);head=r.head;fxBaseRecs=new Map(r.records.map(d=&gt;[d.id,JSON.stringify(d)]));nextId=Math.max(0,...data.map(d=&gt;d.id))+1;backendReady=true;}
  async function refreshBackend(){const r=await rpc({action:'read'});if(r.status==='READY')apply(r);else if(['PENDING','ATTACHMENTS_PENDING'].includes(r.status))showRecovery();else backendReady=false;}
@@ -9106,7 +9106,7 @@ const fxWhy=r=&gt;['STALE_HEAD','STALE_CONCERT_HEAD'].includes(r.reason)?'資料
  window.openConcertModal=function(id){if(!cpermit())return;if(id&amp;&amp;!concertEditable.has(id))return csay('這場目前不能修改。');concertFormEpoch++;concertFormAuth=authEpoch;concertFormId=id||null;concertFormRevision=concertRevision;concertFormHead=structuredClone(head);originalConcertModal(id);const old=concertData.find(x=&gt;x.id===id);concertMedia={cover:old?.cover||'',autoColor:old?.autoColor||'',autoTextColor:old?.autoTextColor||''};if(id){const c=concertData.find(x=&gt;x.id===id);for(const [key,field] of [['price','c-price'],['shipFee','c-ship-fee']])if(document.getElementById(field))document.getElementById(field).value=c[key]??'';}};
  window.closeConcertModal=function(){if(concertWorking||concertIntent)return;concertFormEpoch++;originalConcertModalClose();concertFormId=null;concertMedia=null;};
  window.editFromView=window.editFromConcertView=function(){const id=viewConcertId;if(!concertEditable.has(id))return csay('這場目前不能修改，沒有變更。');window.openConcertModal(id);};
- async function cprepare(req){if(!cpermit()){if(concertWorking||concertIntent)fxBusy();return;}fxOptApply(req);concertWorking=true;const epoch=authEpoch;try{const r=await rpc({action:'prepare',...req});if(!authorized||authEpoch!==epoch){if(r.planId)await rpc({action:'cancel',planId:r.planId});return;}if(r.status==='REVIEW_REQUIRED'){concertIntent={...r,epoch,tear:req.tear===true,formSnapshot:req.kind==='concert-form'?JSON.stringify([req.form,req.media]):null};csay((r.kind==='photos'?({'add':'新增 '+(req.images?.length||0)+' 張照片','delete':'移除選定照片','reorder':'重新排序照片'})[req.operation]:({create:'新增',edit:'修改',delete:'刪除',participation:req.tear?'撕票入場（更新參與狀態）':'更新參與狀態',undo:'復原撕票前參與狀態'})[r.kind])+(r.kind==='photos'?'（場次 #'+r.id+'）':'場次 #'+r.id)+'？',true);if(!(r.kind==='delete'||r.kind==='photos'&amp;&amp;req.operation==='delete')){concertMessage.textContent='儲存中…';concertReview.hidden=true;cy.hidden=true;cn.disabled=true;setTimeout(async()=&gt;{cn.disabled=false;try{await cy.onclick();}finally{fxShowForm('concertSheetOverlay');}if(concertIntent&amp;&amp;!concertWorking)csay('還沒儲存，請按確認儲存。',true);},0);}}else csay(r.status==='NO_CHANGE'?'沒有變更，未建立新版本。':'未儲存：'+fxWhy(r));if(r.status!=='REVIEW_REQUIRED')fxOptRevert();}finally{concertWorking=false;}}
+ async function cprepare(req){if(!cpermit()){if(concertWorking||concertIntent)fxBusy();else if(concertImageWorking)fxBusy('封面還在上傳，請稍候再按。');return;}fxOptApply(req);concertWorking=true;const epoch=authEpoch;try{const r=await rpc({action:'prepare',...req});if(!authorized||authEpoch!==epoch){if(r.planId)await rpc({action:'cancel',planId:r.planId});return;}if(r.status==='REVIEW_REQUIRED'){concertIntent={...r,epoch,tear:req.tear===true,formSnapshot:req.kind==='concert-form'?JSON.stringify([req.form,req.media]):null};csay((r.kind==='photos'?({'add':'新增 '+(req.images?.length||0)+' 張照片','delete':'移除選定照片','reorder':'重新排序照片'})[req.operation]:({create:'新增',edit:'修改',delete:'刪除',participation:req.tear?'撕票入場（更新參與狀態）':'更新參與狀態',undo:'復原撕票前參與狀態'})[r.kind])+(r.kind==='photos'?'（場次 #'+r.id+'）':'場次 #'+r.id)+'？',true);if(!(r.kind==='delete'||r.kind==='photos'&amp;&amp;req.operation==='delete')){concertMessage.textContent='儲存中…';concertReview.hidden=true;cy.hidden=true;cn.disabled=true;setTimeout(async()=&gt;{cn.disabled=false;try{await cy.onclick();}finally{fxShowForm('concertSheetOverlay');}if(concertIntent&amp;&amp;!concertWorking)csay('還沒儲存，請按確認儲存。',true);},0);}}else csay(r.status==='NO_CHANGE'?'沒有變更，未建立新版本。':'未儲存：'+fxWhy(r));if(r.status!=='REVIEW_REQUIRED')fxOptRevert();}finally{concertWorking=false;}}
  window.saveConcert=()=&gt;{if(!document.getElementById('concertSheetOverlay').classList.contains('show'))return;if(concertFormAuth!==authEpoch)return csay('授權已變更，請關閉表單後重新編輯。');if(cpermit())fxHideForm('concertSheetOverlay');return cprepare({kind:'concert-form',id:concertFormId,head:concertFormHead,concertRevision:concertFormRevision,form:cform(),media:structuredClone(concertMedia)}).finally(()=&gt;{if(!concertIntent)fxShowForm('concertSheetOverlay');});};
  window.deleteConcert=window.delConcert=id=&gt;cprepare({kind:'concert-delete',id,head,concertRevision});window.deleteConcertFromView=()=&gt;window.deleteConcert(viewConcertId);
  window.setParticipation=window.setParticipationFromView=(id,mode)=&gt;cprepare({kind:'concert-participation',id,mode,head,concertRevision});window.setAttended=window.setAttendedFromView=(id,v)=&gt;window.setParticipation(id,v?'live':'none');window.fxTearAllowed=tab=&gt;cpermit()&amp;&amp;tab?.isConnected&amp;&amp;!tab.classList.contains('static-tab')&amp;&amp;concertEditable.has(Number(tab.dataset.id))&amp;&amp;currentTab==='concert'&amp;&amp;viewConcertId==null;
@@ -9138,17 +9138,17 @@ const fxWhy=r=&gt;['STALE_HEAD','STALE_CONCERT_HEAD'].includes(r.reason)?'資料
  const draftCurrent=(epoch,formEpoch)=&gt;authorized&amp;&amp;backendReady&amp;&amp;authEpoch===epoch&amp;&amp;concertFormEpoch===formEpoch&amp;&amp;cFormVisible();
  const cCanCover=()=&gt;cpermit()&amp;&amp;cFormVisible()&amp;&amp;concertFormAuth===authEpoch&amp;&amp;concertMedia!==null;
  const cCanGallery=id=&gt;cpermit()&amp;&amp;!cFormVisible()&amp;&amp;concertEditable.has(id)&amp;&amp;viewConcertId===id&amp;&amp;document.getElementById('concertView').classList.contains('show');
- function coverDraw(){const img=document.getElementById('c-cover-img'),ph=document.getElementById('c-cover-placeholder'),del=document.getElementById('c-cover-del');if(concertMedia.cover)img.src=concertMedia.cover;else img.removeAttribute('src');img.style.display=concertMedia.cover?'block':'none';ph.style.display=concertMedia.cover?'none':'flex';if(del)del.style.display=concertMedia.cover?'flex':'none';if(!cvColorManual)document.getElementById('c-cover-color').value=concertMedia.autoColor||'#3583CB';cvAutoColor=concertMedia.autoColor;setColorBtnLabel(cvColorManual);if(typeof cvAccNew!=='undefined'){cvAccNew=concertMedia.autoTextColor;cvAccAuto=concertMedia.autoTextColor==='none'?'':concertMedia.autoTextColor;updateAccUI();}}
- window.previewCover=async ev=&gt;{const file=ev.target.files?.[0];ev.target.value='';if(!file||!cCanCover())return;const epoch=authEpoch,fe=concertFormEpoch;concertImageWorking=true;try{const cover=await normalizedImage(file);const autoColor=await new Promise(r=&gt;extractColor(cover,r));const autoTextColor=typeof extractAccentFromRef==='function'?(await new Promise(r=&gt;extractAccentFromRef(cover,r))||'none'):'';if(!draftCurrent(epoch,fe))return;concertMedia={cover,autoColor,autoTextColor};currentCoverBase64=cover;coverRemovedInForm=false;coverDraw();}catch(e){if(draftCurrent(epoch,fe))csay('封面未變更：'+e.message);}finally{concertImageWorking=false;}};
+ function coverDraw(){const img=document.getElementById('c-cover-img'),ph=document.getElementById('c-cover-placeholder'),del=document.getElementById('c-cover-del');img.style.opacity='';fxCoverSrc(img,concertMedia.cover);img.style.display=concertMedia.cover?'block':'none';ph.style.display=concertMedia.cover?'none':'flex';if(del)del.style.display=concertMedia.cover?'flex':'none';if(!cvColorManual)document.getElementById('c-cover-color').value=concertMedia.autoColor||'#3583CB';cvAutoColor=concertMedia.autoColor;setColorBtnLabel(cvColorManual);if(typeof cvAccNew!=='undefined'){cvAccNew=concertMedia.autoTextColor;cvAccAuto=concertMedia.autoTextColor==='none'?'':concertMedia.autoTextColor;updateAccUI();}}
+ window.previewCover=async ev=&gt;{const file=ev.target.files?.[0];ev.target.value='';if(!file||!cCanCover())return;const epoch=authEpoch,fe=concertFormEpoch;concertImageWorking=true;try{const fxp=await fxPosterPrepare(file);let fxOk=false;try{if(draftCurrent(epoch,fe))fxCoverPreview(fxp.local);const [sent,autoColor,autoTextColor]=await Promise.all([fxPosterSend(fxp),new Promise(r=&gt;extractColor(fxp.local,r)),typeof extractAccentFromRef==='function'?new Promise(r=&gt;extractAccentFromRef(fxp.local,r)).then(x=&gt;x||'none'):Promise.resolve('')]);fxOk=true;if(!draftCurrent(epoch,fe))return;const cover=sent.ref;concertMedia=sent.original?{cover,autoColor,autoTextColor,coverOriginal:sent.original}:{cover,autoColor,autoTextColor};currentCoverBase64=cover;coverRemovedInForm=false;coverDraw();}finally{if(!fxOk){try{URL.revokeObjectURL(fxp.local);}catch(_){}if(draftCurrent(epoch,fe))coverDraw();}}}catch(e){if(draftCurrent(epoch,fe))csay('封面未變更：'+(e&amp;&amp;e.fxPoster?e.message:'請再試一次'));}finally{concertImageWorking=false;}};
  window.deleteCoverInForm=()=&gt;{if(!cCanCover())return;concertMedia={cover:'',autoColor:'',autoTextColor:''};currentCoverBase64=null;coverRemovedInForm=true;coverDraw();};
  window.autoPickColorFromCover=window.resetCvColorToAuto=()=&gt;{if(!cCanCover())return;cvColorManual=false;document.getElementById('c-cover-color').value=concertMedia.autoColor||'#3583CB';setColorBtnLabel(false);};
- document.getElementById('c-cover').accept='image/png,image/jpeg';
+ document.getElementById('c-cover').accept='image/*';
  // Do not allow an image display failure to remove records or call cloud deletion.
- window.resolveGalleryImgs=id=&gt;{const c=concertData.find(x=&gt;x.id===id);for(const [i,photo] of (c?.photos||[]).entries()){const img=document.getElementById('pgimg-'+id+'-'+i);if(!img)continue;if(/^data:image\/png;base64,/.test(photo.url)){img.src=photo.url;img.style.opacity='1';img.onerror=()=&gt;{img.style.opacity='0.3';};}}const input=document.getElementById('photoUploadInput');if(input)input.accept='image/png,image/jpeg';};
+ window.resolveGalleryImgs=id=&gt;{const c=concertData.find(x=&gt;x.id===id);for(const [i,photo] of (c?.photos||[]).entries()){const img=document.getElementById('pgimg-'+id+'-'+i);if(!img)continue;if(/^data:image\/png;base64,/.test(photo.url)){img.src=photo.url;img.style.opacity='1';img.onerror=()=&gt;{img.style.opacity='0.3';};}else if(typeof photo.url==='string'&amp;&amp;photo.url.indexOf('onedrive:')===0){const u0=photo.url;resolveThumb(u0,u=&gt;{if(img.getAttribute('data-ref')!==u0)return;if(!u){img.style.opacity='0.3';return;}img.onerror=()=&gt;{img.style.opacity='0.3';};img.src=u;img.style.opacity='1';});}}const input=document.getElementById('photoUploadInput');if(input)input.accept='image/*';};
  const oldSort=window.togglePhotoSort;
  function resetGalleryDraft(){const id=sortBase?.id;sortBase=null;if(id&amp;&amp;viewConcertId===id&amp;&amp;document.getElementById('concertView').classList.contains('show'))refreshGallery(id);}
  window.triggerPhotoAdd=id=&gt;{if(!cCanGallery(id))return;document.getElementById('photoUploadInput')?.click();};
- window.handlePhotoUpload=async(ev,id)=&gt;{const files=Array.from(ev.target.files||[]);ev.target.value='';if(!files.length||!cCanGallery(id))return;const epoch=authEpoch,rev=concertRevision,h=structuredClone(head);const c=concertData.find(x=&gt;x.id===id);if(files.length&gt;500-(c.photos||[]).length)return csay('相簿最多 500 張。');let images=[];concertImageWorking=true;try{for(const file of files)images.push(await normalizedImage(file));}catch(e){images=[];if(authorized&amp;&amp;authEpoch===epoch)csay('照片未新增：'+e.message);}finally{concertImageWorking=false;}if(!images.length||authEpoch!==epoch||!cCanGallery(id)||concertRevision!==rev||JSON.stringify(head)!==JSON.stringify(h))return;return cprepare({kind:'concert-photos',operation:'add',id,images,head:h,concertRevision:rev});};
+ window.handlePhotoUpload=async(ev,id)=&gt;{const files=Array.from(ev.target.files||[]);ev.target.value='';if(!files.length||!cCanGallery(id))return;const epoch=authEpoch,rev=concertRevision,h=structuredClone(head);const c=concertData.find(x=&gt;x.id===id);if(files.length&gt;500-(c.photos||[]).length)return csay('相簿最多 500 張。');let images=[];concertImageWorking=true;try{const fxr=await fxPhotoUploadAll(files);images=fxr.items;if(fxr.failed&amp;&amp;authorized&amp;&amp;authEpoch===epoch)csay('照片未新增：'+(images.length?fxr.failed+' 張沒有上傳成功，其他 '+images.length+' 張會加入':(fxr.reason||'上傳到 OneDrive 沒有成功，請再試一次')));}catch(e){images=[];if(authorized&amp;&amp;authEpoch===epoch)csay('照片未新增：請再試一次');}finally{concertImageWorking=false;}if(!images.length||authEpoch!==epoch||!cCanGallery(id)||concertRevision!==rev||JSON.stringify(head)!==JSON.stringify(h))return;return cprepare({kind:'concert-photos',operation:'add',id,images,head:h,concertRevision:rev});};
  window.deletePhoto=(id,idx)=&gt;{if(!cCanGallery(id))return;const pid=document.getElementById('pcell-'+id+'-'+idx)?.dataset.pid;const photo=concertData.find(x=&gt;x.id===id)?.photos?.find(p=&gt;p.pid===pid);if(!photo){refreshGallery(id);return csay('照片資料已更新，請重新選擇。');}return cprepare({kind:'concert-photos',operation:'delete',id,pid,head,concertRevision});};
  window.togglePhotoSort=id=&gt;{if(!cCanGallery(id))return;if(!photoSortMode){sortBase={id,epoch:authEpoch,revision:concertRevision,head:structuredClone(head),grid:document.querySelector('#cvGallery .photo-grid')};oldSort(id);}else{resetGalleryDraft();}};
  window.commitPhotoOrder=async id=&gt;{const b=sortBase;const grid=document.querySelector('#cvGallery .photo-grid');if(!b||b.id!==id||!grid||b.grid!==grid||!photoSortMode||b.epoch!==authEpoch||b.revision!==concertRevision||!cCanGallery(id)){resetGalleryDraft();return;}const order=Array.from(grid.querySelectorAll('.photo-cell')).map(x=&gt;x.dataset.pid);await cprepare({kind:'concert-photos',operation:'reorder',id,order,head:b.head,concertRevision:b.revision});if(!concertIntent)resetGalleryDraft();};
@@ -9182,12 +9182,64 @@ window.fxNote=function(t){if(document.body.classList.contains('fx-session-blocke
  var useq=0,uwait={};
  addEventListener('message',function(e){var m=e.data;if(e.source!==parent||!m||m.type!=='FX_UPLOAD_RESULT'||!uwait[m.id])return;var w=uwait[m.id];delete uwait[m.id];w(m);});
  var TYPES=['image/jpeg','image/png','image/webp','image/gif'];
+ function send(buffer,mimeType){var id=++useq;return new Promise(function(ok){uwait[id]=ok;parent.postMessage({type:'FX_UPLOAD',id:id,buffer:buffer,mimeType:mimeType},'*',[buffer]);});}
  window.normalizedImage=async function(file){
   if(!file||!file.size||file.size&gt;15*1024*1024||TYPES.indexOf(file.type)&lt;0)throw Error('IMAGE_TYPE_OR_SIZE');
-  var buffer=await file.arrayBuffer(),local=URL.createObjectURL(file),id=++useq;
-  var r=await new Promise(function(ok){uwait[id]=ok;parent.postMessage({type:'FX_UPLOAD',id:id,buffer:buffer,mimeType:file.type},'*',[buffer]);});
+  var buffer=await file.arrayBuffer(),local=URL.createObjectURL(file);
+  var r=await send(buffer,file.type);
   if(!r.ok||typeof r.ref!=='string'||r.ref.indexOf('onedrive:')!==0){URL.revokeObjectURL(local);throw Error(r.reason||'UPLOAD_FAILED');}
   have['thumb|'+r.ref]=local;have['full|'+r.ref]=local;return r.ref;};
+ // v2.3.109: posters and album photos. TP: PNG posters were refused and uploading felt slow, and posters and photos were
+ // always meant to be backed up on OneDrive. The page used to turn every picture into a tiny PNG (at most 384 px) kept
+ // inside the data file, and refused anything but PNG/JPEG up to 5 MB. Now any picture the browser can open (PNG,
+ // JPEG, WebP, GIF, ...) up to 40 MB is drawn once at 1600 px on its long side as a JPEG (white behind transparent
+ // parts) for the screen, and both that copy and the original file are uploaded to the approved OneDrive media folder,
+ // as the original app did; the data keeps only the two short 'onedrive:' references. An original the photo service
+ // cannot keep (not JPEG/PNG/WebP/GIF, e.g. HEIC on a computer) is skipped and only the screen copy is kept.
+ var POSTER_MAX=1600,POSTER_IN=40*1024*1024;
+ function posterErr(t){var e=Error(t);e.fxPoster=true;return e;}
+ window.fxPosterPrepare=async function(file){
+  if(!file||!file.size)throw posterErr('沒有選到圖片');
+  if(file.size&gt;POSTER_IN)throw posterErr('圖片超過 40MB');
+  if(file.type&amp;&amp;file.type.indexOf('image/')!==0)throw posterErr('這個檔案不是圖片');
+  var src=URL.createObjectURL(file),img=new Image();
+  try{
+   await new Promise(function(ok,no){img.onload=ok;img.onerror=function(){no(posterErr('這張圖片打不開，請換 JPG 或 PNG'));};img.src=src;});
+   var w=img.naturalWidth,h=img.naturalHeight;if(!w||!h)throw posterErr('這張圖片打不開，請換 JPG 或 PNG');
+   var k=Math.min(1,POSTER_MAX/Math.max(w,h)),cw=Math.max(1,Math.round(w*k)),ch=Math.max(1,Math.round(h*k));
+   var cv=document.createElement('canvas');cv.width=cw;cv.height=ch;var x=cv.getContext('2d');x.fillStyle='#ffffff';x.fillRect(0,0,cw,ch);x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(img,0,0,cw,ch);
+   var blob=await new Promise(function(ok){try{cv.toBlob(ok,'image/jpeg',0.86);}catch(e){ok(null);}});
+   if(!blob||!blob.size||blob.type!=='image/jpeg')throw posterErr('這張圖片無法轉換，請換 JPG 或 PNG');
+   // An original JPEG that is already small enough and smaller than the new copy is used as it is (one file, no second upload).
+   var same=file.type==='image/jpeg'&amp;&amp;k===1&amp;&amp;file.size&lt;=blob.size;if(same)blob=file;
+   if(blob.size&gt;POSTER_IN)throw posterErr('圖片太大，請換小一點的圖');
+   return {blob:blob,file:file,same:same,local:URL.createObjectURL(blob),width:cw,height:ch};
+  }finally{URL.revokeObjectURL(src);}};
+ function sendRef(blob,type){return blob.arrayBuffer().then(function(b){return send(b,type);}).then(function(r){
+  if(!r||!r.ok||typeof r.ref!=='string'||r.ref.indexOf('onedrive:')!==0)throw posterErr(r&amp;&amp;r.reason==='AUTH_REQUIRED'?'OneDrive 需要重新登入':'上傳到 OneDrive 沒有成功，請再試一次');return r.ref;});}
+ // Upload the screen copy and the original together; resolves to {ref, original} ('' when no separate original is kept).
+ window.fxPosterSend=async function(p){
+  var keepOrig=!p.same&amp;&amp;TYPES.indexOf(p.file.type)&gt;=0&amp;&amp;p.file.size&lt;=POSTER_IN;
+  var both=await Promise.all([sendRef(p.blob,'image/jpeg'),keepOrig?sendRef(p.file,p.file.type):Promise.resolve('')]);
+  have['thumb|'+both[0]]=p.local;have['full|'+both[0]]=p.local;
+  return {ref:both[0],original:p.same?both[0]:both[1]};};
+ // Album: every chosen photo as {url, originalUrl} (or just its screen copy), three at a time, with a small count on
+ // screen while it runs. Photos that fail are left out and counted; resolves to {items, failed, reason}.
+ function upNote(t){var e=document.getElementById('fx-up-note');if(!t){if(e)e.hidden=true;return;}
+  if(!e){e=document.createElement('div');e.id='fx-up-note';e.setAttribute('role','status');e.style.cssText='position:fixed;z-index:2147483645;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);padding:6px 12px;border-radius:999px;font-size:13px;background:rgba(30,40,60,.88);color:#fff;pointer-events:none';document.body.append(e);}
+  e.textContent=t;e.hidden=false;}
+ window.fxPhotoUploadAll=async function(files){
+  var out=new Array(files.length),done=0,failed=0,reason='',next=0;upNote('照片上傳中 0/'+files.length);
+  async function one(i){var p=null;try{p=await window.fxPosterPrepare(files[i]);var r=await window.fxPosterSend(p);out[i]=r.original?{url:r.ref,originalUrl:r.original}:r.ref;}
+   catch(e){failed++;if(!reason&amp;&amp;e&amp;&amp;e.fxPoster)reason=e.message;if(p)try{URL.revokeObjectURL(p.local);}catch(_){}}
+   done++;upNote('照片上傳中 '+done+'/'+files.length);}
+  async function worker(){while(next&lt;files.length)await one(next++);}
+  try{await Promise.all([worker(),worker(),worker()]);}finally{upNote(null);}
+  return {items:out.filter(Boolean),failed:failed,reason:reason};};
+ // The edit page's poster box: a local picture is shown as it is; an 'onedrive:' poster through the photo bridge.
+ window.fxCoverSrc=function(img,v){if(!img)return;img.dataset.fxCover=v||'';if(!v){img.removeAttribute('src');return;}
+  if(String(v).indexOf('onedrive:')!==0){img.src=v;return;}photo(String(v),'full',function(u){if(u&amp;&amp;img.dataset.fxCover===v)img.src=u;});};
+ window.fxCoverPreview=function(u){var img=document.getElementById('c-cover-img'),ph=document.getElementById('c-cover-placeholder');if(!img)return;img.dataset.fxCover='';img.src=u;img.style.display='block';img.style.opacity='.6';if(ph)ph.style.display='none';};
  // Colour extraction reads pixels; give it the local copy instead of the reference.
  // v2.3.79: the thumbnail is enough for the colour (and is kept on the device); a failed thumbnail still falls back to the original.
  if(typeof window.extractColor==='function'){var ex=window.extractColor;window.extractColor=function(src){var a=Array.prototype.slice.call(arguments);
@@ -10048,7 +10100,61 @@ window.fxNote=function(t){if(document.body.classList.contains('fx-session-blocke
  Object.keys(FORMS).forEach(function(id){try{show(id,FORMS[id].groups[0][0]);}catch(e){}});
  window.fxEditGroupsTest=Object.freeze({show:show,tag:tag});
 })();
-&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.108&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
+&lt;/script&gt;&lt;script&gt;// v2.3.109: 加入行事曆. TP (Chrome, v2.3.108): the calendar button did nothing. The page builds an .ics file and
+// downloads it, but the V2 screen runs in a sandboxed frame that may not download files (and its alerts are not
+// shown), so Chrome dropped it silently. Now the frame only builds the file text and hands it to the outer page
+// (FX_CALENDAR), which downloads it (computer) or opens it (iPhone/iPad, so the phone offers to add it), as the
+// original app did. The file also follows the calendar format more closely: a UTC time stamp, the Taipei time zone
+// written out, text with commas, semicolons and line breaks escaped, long lines folded, and the 小標 (subtitle)
+// as the first line of the notes. Times and wording are the same as before.
+(function(){
+ if(window.fxNoteKeep&amp;&amp;window.fxNoteKeep.indexOf('加入行事曆')&lt;0)window.fxNoteKeep.push('加入行事曆');
+ function note(t){try{if(window.fxNote)window.fxNote('加入行事曆：'+t);}catch(e){}}
+ function esc(v){return String(v==null?'':v).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r\n|\r|\n/g,'\\n');}
+ // Fold a content line to at most 75 octets (UTF-8), continuation lines start with one space.
+ function fold(line){var enc=new TextEncoder(),out=[],cur='',n=0,lim=75;
+  for(var ch of line){var b=enc.encode(ch).length;if(n+b&gt;lim){out.push(cur);cur=' ';n=1;}cur+=ch;n+=b;}out.push(cur);return out.join('\r\n');}
+ function utcStamp(d){return d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');}
+ function stamp(v){return /^\d{8}T\d{6}$/.test(v)?v:null;}
+ function seatOf(c){if(c.seat)return c.seat;var r=c.seatRow||'',n=c.seatNum||'';return r||n?r+'排'+n+'號':'';}
+ window.fxCalendarText=function(c,kind,startStamp,endStamp,summary,lines,now){
+  var s=stamp(startStamp),e=stamp(endStamp)||s;if(!s)return null;
+  var uid='concert-'+c.id+'-'+kind+'-'+(now||new Date()).getTime()+'@fanaxy';
+  var L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Fanaxy//Concert//ZH','CALSCALE:GREGORIAN','METHOD:PUBLISH',
+   'BEGIN:VTIMEZONE','TZID:Asia/Taipei','BEGIN:STANDARD','DTSTART:19700101T000000','TZOFFSETFROM:+0800','TZOFFSETTO:+0800','TZNAME:CST','END:STANDARD','END:VTIMEZONE',
+   'BEGIN:VEVENT','UID:'+uid,'DTSTAMP:'+utcStamp(now||new Date()),'DTSTART;TZID=Asia/Taipei:'+s,'DTEND;TZID=Asia/Taipei:'+e,
+   'SUMMARY:'+esc(summary),'LOCATION:'+esc(c.venue||''),'DESCRIPTION:'+esc(lines.filter(Boolean).join('\n')),'END:VEVENT','END:VCALENDAR'];
+  return L.map(fold).join('\r\n')+'\r\n';};
+ window.addToCalendar=function(id,kind){
+  var c=(typeof concertData!=='undefined'?concertData:[]).find(function(x){return x.id===id;});if(!c)return;
+  kind=kind||'show';var s,e,summary,lines=[],name=c.name||'演唱會';
+  if(c.subtitle)lines.push(c.subtitle);
+  if(kind==='member'){
+   var mStart=c.memberStart||(c.presaleDate?c.presaleDate+'T'+(c.presaleClock||'00:00'):'');
+   if(!mStart){note('這場沒有會員優先購時間');return;}
+   s=icsStamp(mStart);e=c.memberEnd?icsStamp(c.memberEnd):addHour(s,1);summary='【會員優先購】'+name;
+   var mUrl=c.memberUrl||c.presaleUrl||'';
+   if(c.presaleCode)lines.push('會員預購碼：'+c.presaleCode);if(mUrl)lines.push('售票連結：'+mUrl);
+  }else if(kind==='sponsor'){
+   if(!c.sponsorStart){note('這場沒有贊助商優先購時間');return;}
+   s=icsStamp(c.sponsorStart);e=c.sponsorEnd?icsStamp(c.sponsorEnd):addHour(s,1);summary='【贊助商優先購】'+name;
+   if(c.sponsorElig)lines.push('優先購資格：'+c.sponsorElig);if(c.sponsorCode)lines.push('預購碼：'+c.sponsorCode);if(c.sponsorUrl)lines.push('售票連結：'+c.sponsorUrl);
+  }else if(kind==='sale'){
+   if(!c.saleDate){note('這場沒有一般售票時間');return;}
+   s=icsStampDC(c.saleDate,c.saleClock);e=s;summary='【售票】'+name;
+   if(c.ticketSite)lines.push('售票系統：'+c.ticketSite);if(c.ticketUrl)lines.push('售票連結：'+c.ticketUrl);
+  }else{
+   if(!c.date){note('請先填寫演出日期');return;}
+   s=icsStampDC(c.date,c.showTime);e=addHour(s,3);summary=name;
+   var seat=seatOf(c);if(c.ticketType)lines.push('區域：'+c.ticketType);if(seat)lines.push('座位：'+seat);if(c.note)lines.push('備註：'+c.note);
+  }
+  var ics=window.fxCalendarText(c,kind,s,e,summary,lines);if(!ics){note('時間格式不對，沒有加入');return;}
+  var file=String(summary||'演唱會').replace(/[\/\\:*?&quot;&lt;&gt;|【】\u0000-\u001f]/g,'_').slice(0,60)+'.ics';
+  parent.postMessage({type:'FX_CALENDAR',ics:ics,name:file},'*');};
+ // The page's own downloadICS cannot work in this frame; anything that still calls it goes through the outer page.
+ window.downloadICS=function(c,kind,s,e,summary,desc){var ics=window.fxCalendarText(c,kind,s,e,summary,[String(desc||'').split('\\n').join('\n')]);if(ics)parent.postMessage({type:'FX_CALENDAR',ics:ics,name:String(summary||'演唱會').replace(/[\/\\:*?&quot;&lt;&gt;|【】\u0000-\u001f]/g,'_').slice(0,60)+'.ics'},'*');};
+})();
+&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.109&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
 &lt;/html&gt;"></iframe></template><script>const fxVariant="v2";// This parent persists only the isolated synthetic route, never tokens or business data.
 const fxKey='fanaxy.synthetic.ui.v2329.'+fxVariant;
 window.addEventListener('message',e=>{
@@ -12837,15 +12943,17 @@ const eq = (a, b) => (0, Fanaxy_VersionStore_v2_3_5_preview_mjs_1.canonical)(a) 
 const date = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(v + 'T00:00:00Z')) && new Date(v + 'T00:00:00Z').toISOString().slice(0, 10) === v;
 const texts = ['name', 'date', 'artist', 'venue', 'type', 'liveUrl', 'organizer', 'showTime', 'ticketSite', 'saleDate', 'saleClock', 'ticketUrl', 'memberStart', 'memberEnd', 'memberUrl', 'presaleCode', 'sponsorStart', 'sponsorEnd', 'sponsorUrl', 'sponsorElig', 'sponsorCode', 'ticketType', 'seatRow', 'seatNum', 'pickup', 'pickupSeq', 'pickupCode', 'note', 'status', 'currency', 'coverColor', 'coverAccent', 'accentMode', 'accentColor', 'subtitle']; /*v2.3.107*/
 const tx = f => Object.hasOwn(f, 'subtitle') ? texts : texts.filter(k => k !== 'subtitle'); /*v2.3.108*/
-const coverValid = x => { need(x && Object.keys(x).length === 3 && typeof x.cover === 'string' && typeof x.autoColor === 'string' && typeof x.autoTextColor === 'string', 'COVER_FORMAT'); (0, image_policy_mjs_1.imageValue)(x.cover); need((0, image_policy_mjs_1.colorValue)(x.autoColor) && ((0, image_policy_mjs_1.colorValue)(x.autoTextColor) || x.autoTextColor === 'none') && (x.cover || (!x.autoColor && !x.autoTextColor)), 'COVER_COLOR'); return x; };
+/*v2.3.109*/ const origOk = x => !Object.hasOwn(x, 'coverOriginal') || typeof x.coverOriginal === 'string' && (x.coverOriginal === '' || (0, image_policy_mjs_1.driveRef)(x.coverOriginal) && (0, image_policy_mjs_1.driveRef)(x.cover));
+const coverValid = x => { need(x && Object.keys(x).length === (Object.hasOwn(x, 'coverOriginal') ? 4 : 3) && origOk(x) && typeof x.cover === 'string' && typeof x.autoColor === 'string' && typeof x.autoTextColor === 'string', 'COVER_FORMAT'); (0, image_policy_mjs_1.imageValue)(x.cover); need((0, image_policy_mjs_1.colorValue)(x.autoColor) && ((0, image_policy_mjs_1.colorValue)(x.autoTextColor) || x.autoTextColor === 'none') && (x.cover || (!x.autoColor && !x.autoTextColor)), 'COVER_COLOR'); return x; };
 function verifyMedia(records, protectedIds) { let total = 0; const ids = new Set(); for (const c of records) {
     if (protectedIds.has(c.id))
         continue;
     coverValid({ cover: c.cover ?? '', autoColor: c.autoColor ?? '', autoTextColor: c.autoTextColor ?? '' });
+    need(!Object.hasOwn(c, 'coverOriginal') || (0, image_policy_mjs_1.driveRef)(c.coverOriginal) && (0, image_policy_mjs_1.driveRef)(c.cover), 'COVER_FORMAT');
     total += (c.cover || '').length;
     need(Array.isArray(c.photos) && c.photos.length <= 500, 'PHOTO_CAPACITY');
     for (const p of c.photos) {
-        need(p && Object.keys(p).length === 2 && typeof p.pid === 'string' && /^[a-f0-9-]{36}$/.test(p.pid) && !ids.has(p.pid) && typeof p.url === 'string' && p.url, 'PHOTO_FORMAT');
+        need(p && (Object.keys(p).length === 2 || Object.keys(p).length === 3 && (0, image_policy_mjs_1.driveRef)(p.originalUrl) && (0, image_policy_mjs_1.driveRef)(p.url)) && typeof p.pid === 'string' && /^[a-f0-9-]{36}$/.test(p.pid) && !ids.has(p.pid) && typeof p.url === 'string' && p.url, 'PHOTO_FORMAT');
         (0, image_policy_mjs_1.imageValue)(p.url);
         ids.add(p.pid);
         total += p.url.length;
@@ -12865,7 +12973,15 @@ function createConcertStore(seed, { photoId = compat_mjs_1.randomUUID, today = (
     const view = () => ({ concerts: structuredClone(records), concertRevision: revision, concertWrites: history.length, concertEditableIds: records.filter(x => !protectedIds.has(x.id)).map(x => x.id) });
     function prepare(m, orderHead) { need(m.concertRevision === revision && eq(m.head, orderHead), 'STALE_CONCERT_HEAD'); need(['concert-form', 'concert-delete', 'concert-participation', 'concert-photos', 'concert-undo'].includes(m.kind), 'BAD_KIND'); const create = m.kind === 'concert-form' && m.id === null; const old = records.find(c => c.id === m.id); need(create || old, 'CONCERT_TARGET_NOT_APPROVED'); let candidate = structuredClone(records), id = create ? highWater + 1 : m.id, kind = m.kind === 'concert-form' ? (create ? 'create' : 'edit') : m.kind === 'concert-delete' ? 'delete' : m.kind === 'concert-photos' ? 'photos' : 'participation'; if (m.kind === 'concert-form') {
         const form = valid(m.form, old);
-        const next = { ...(old || { id, cover: '', photos: [], participationPending: true }), ...form, ...(m.media === undefined ? {} : coverValid(m.media)) };
+        const next = { ...(old || { id, cover: '', photos: [], participationPending: true }), ...form, ...(m.media === undefined ? {} : coverValid(m.media)) }; /*v2.3.109*/
+        if (m.media !== undefined) {
+            if (Object.hasOwn(m.media, 'coverOriginal')) {
+                if (!m.media.coverOriginal)
+                    delete next.coverOriginal;
+            }
+            else if (!old || old.cover !== m.media.cover)
+                delete next.coverOriginal;
+        }
         if (next.price === null)
             delete next.price;
         if (next.shipFee === null)
@@ -12884,7 +13000,13 @@ function createConcertStore(seed, { photoId = compat_mjs_1.randomUUID, today = (
         let photos = structuredClone(old.photos || []);
         if (m.operation === 'add') { /* v2.3.67: albums hold up to 500 photos (or more if the imported album already had more); new photos are OneDrive references, not inline bytes */
             need(Array.isArray(m.images) && m.images.length > 0 && m.images.length <= 100 && photos.length + m.images.length <= (protectedIds.has(id) ? Math.max(500, seed.find(x => x.id === id)?.photos?.length ?? 0) : 500), 'PHOTO_CAPACITY');
-            for (const url of m.images) {
+            for (const img of m.images) { /*v2.3.109*/
+                if (img && typeof img === 'object') {
+                    need(Object.keys(img).length === 2 && (0, image_policy_mjs_1.driveRef)(img.url) && (0, image_policy_mjs_1.driveRef)(img.originalUrl), 'PHOTO_FORMAT');
+                    photos.push({ pid: photoId(), url: img.url, originalUrl: img.originalUrl });
+                    continue;
+                }
+                const url = img;
                 need(typeof url === 'string' && url, 'PHOTO_FORMAT');
                 (0, image_policy_mjs_1.imageValue)(url);
                 photos.push({ pid: photoId(), url });
@@ -13544,15 +13666,17 @@ const eq = (a, b) => (0, Fanaxy_VersionStore_v2_3_5_preview_mjs_1.canonical)(a) 
 const date = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(v + 'T00:00:00Z')) && new Date(v + 'T00:00:00Z').toISOString().slice(0, 10) === v;
 const texts = ['name', 'date', 'artist', 'venue', 'type', 'liveUrl', 'organizer', 'showTime', 'ticketSite', 'saleDate', 'saleClock', 'ticketUrl', 'memberStart', 'memberEnd', 'memberUrl', 'presaleCode', 'sponsorStart', 'sponsorEnd', 'sponsorUrl', 'sponsorElig', 'sponsorCode', 'ticketType', 'seatRow', 'seatNum', 'pickup', 'pickupSeq', 'pickupCode', 'note', 'status', 'currency', 'coverColor', 'coverAccent', 'accentMode', 'accentColor', 'subtitle']; /*v2.3.107*/
 const tx = f => Object.hasOwn(f, 'subtitle') ? texts : texts.filter(k => k !== 'subtitle'); /*v2.3.108*/
-const coverValid = x => { need(x && Object.keys(x).length === 3 && typeof x.cover === 'string' && typeof x.autoColor === 'string' && typeof x.autoTextColor === 'string', 'COVER_FORMAT'); (0, image_policy_mjs_1.imageValue)(x.cover); need((0, image_policy_mjs_1.colorValue)(x.autoColor) && ((0, image_policy_mjs_1.colorValue)(x.autoTextColor) || x.autoTextColor === 'none') && (x.cover || (!x.autoColor && !x.autoTextColor)), 'COVER_COLOR'); return x; };
+/*v2.3.109*/ const origOk = x => !Object.hasOwn(x, 'coverOriginal') || typeof x.coverOriginal === 'string' && (x.coverOriginal === '' || (0, image_policy_mjs_1.driveRef)(x.coverOriginal) && (0, image_policy_mjs_1.driveRef)(x.cover));
+const coverValid = x => { need(x && Object.keys(x).length === (Object.hasOwn(x, 'coverOriginal') ? 4 : 3) && origOk(x) && typeof x.cover === 'string' && typeof x.autoColor === 'string' && typeof x.autoTextColor === 'string', 'COVER_FORMAT'); (0, image_policy_mjs_1.imageValue)(x.cover); need((0, image_policy_mjs_1.colorValue)(x.autoColor) && ((0, image_policy_mjs_1.colorValue)(x.autoTextColor) || x.autoTextColor === 'none') && (x.cover || (!x.autoColor && !x.autoTextColor)), 'COVER_COLOR'); return x; };
 function verifyMedia(records, protectedIds) { let total = 0; const ids = new Set(); for (const c of records) {
     if (protectedIds.has(c.id))
         continue;
     coverValid({ cover: c.cover ?? '', autoColor: c.autoColor ?? '', autoTextColor: c.autoTextColor ?? '' });
+    need(!Object.hasOwn(c, 'coverOriginal') || (0, image_policy_mjs_1.driveRef)(c.coverOriginal) && (0, image_policy_mjs_1.driveRef)(c.cover), 'COVER_FORMAT');
     total += (c.cover || '').length;
     need(Array.isArray(c.photos) && c.photos.length <= 20, 'PHOTO_CAPACITY');
     for (const p of c.photos) {
-        need(p && Object.keys(p).length === 2 && typeof p.pid === 'string' && /^[a-f0-9-]{36}$/.test(p.pid) && !ids.has(p.pid) && typeof p.url === 'string' && p.url, 'PHOTO_FORMAT');
+        need(p && (Object.keys(p).length === 2 || Object.keys(p).length === 3 && (0, image_policy_mjs_1.driveRef)(p.originalUrl) && (0, image_policy_mjs_1.driveRef)(p.url)) && typeof p.pid === 'string' && /^[a-f0-9-]{36}$/.test(p.pid) && !ids.has(p.pid) && typeof p.url === 'string' && p.url, 'PHOTO_FORMAT');
         (0, image_policy_mjs_1.imageValue)(p.url);
         ids.add(p.pid);
         total += p.url.length;
@@ -13572,7 +13696,15 @@ function createConcertStore(seed, { photoId = compat_mjs_1.randomUUID, today = (
     const view = () => ({ concerts: structuredClone(records), concertRevision: revision, concertWrites: history.length, concertEditableIds: records.filter(x => !protectedIds.has(x.id)).map(x => x.id) });
     function prepare(m, orderHead) { need(m.concertRevision === revision && eq(m.head, orderHead), 'STALE_CONCERT_HEAD'); need(['concert-form', 'concert-delete', 'concert-participation', 'concert-photos', 'concert-undo'].includes(m.kind), 'BAD_KIND'); const create = m.kind === 'concert-form' && m.id === null; const old = records.find(c => c.id === m.id); need(create || old && !protectedIds.has(m.id), 'CONCERT_TARGET_NOT_APPROVED'); let candidate = structuredClone(records), id = create ? highWater + 1 : m.id, kind = m.kind === 'concert-form' ? (create ? 'create' : 'edit') : m.kind === 'concert-delete' ? 'delete' : m.kind === 'concert-photos' ? 'photos' : 'participation'; if (m.kind === 'concert-form') {
         const form = valid(m.form);
-        const next = { ...(old || { id, cover: '', photos: [], participationPending: true }), ...form, ...(m.media === undefined ? {} : coverValid(m.media)) };
+        const next = { ...(old || { id, cover: '', photos: [], participationPending: true }), ...form, ...(m.media === undefined ? {} : coverValid(m.media)) }; /*v2.3.109*/
+        if (m.media !== undefined) {
+            if (Object.hasOwn(m.media, 'coverOriginal')) {
+                if (!m.media.coverOriginal)
+                    delete next.coverOriginal;
+            }
+            else if (!old || old.cover !== m.media.cover)
+                delete next.coverOriginal;
+        }
         if (next.price === null)
             delete next.price;
         if (next.shipFee === null)
@@ -13590,7 +13722,13 @@ function createConcertStore(seed, { photoId = compat_mjs_1.randomUUID, today = (
         let photos = structuredClone(old.photos || []);
         if (m.operation === 'add') {
             need(Array.isArray(m.images) && m.images.length > 0 && m.images.length <= 20 - photos.length, 'PHOTO_CAPACITY');
-            for (const url of m.images) {
+            for (const img of m.images) { /*v2.3.109*/
+                if (img && typeof img === 'object') {
+                    need(Object.keys(img).length === 2 && (0, image_policy_mjs_1.driveRef)(img.url) && (0, image_policy_mjs_1.driveRef)(img.originalUrl), 'PHOTO_FORMAT');
+                    photos.push({ pid: photoId(), url: img.url, originalUrl: img.originalUrl });
+                    continue;
+                }
+                const url = img;
                 need(typeof url === 'string' && url, 'PHOTO_FORMAT');
                 (0, image_policy_mjs_1.imageValue)(url);
                 photos.push({ pid: photoId(), url });
@@ -15456,7 +15594,7 @@ function createPhotoService({ approvedDrive, mediaFolder = null, tokenSource, fe
     // overwriting: conflictBehavior=fail, fresh name). The returned reference is only an image
     // value; it becomes part of the data when the user confirms the edit that uses it.
     const SIG = { 'image/jpeg': [[0xff, 0xd8, 0xff]], 'image/png': [[137, 80, 78, 71, 13, 10, 26, 10]], 'image/webp': [[82, 73, 70, 70]], 'image/gif': [[71, 73, 70, 56]] };
-    const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' }, MAX_UPLOAD = 15 * 1024 * 1024, CHUNK = 5 * 320 * 1024 * 2;
+    const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' }, MAX_UPLOAD = 40 * 1024 * 1024 /*v2.3.109*/, CHUNK = 5 * 320 * 1024 * 2;
     async function upload(bytes, mimeType) {
         need(mediaFolder && typeof mediaFolder.id === 'string' && typeof mediaFolder.name === 'string', 'UPLOAD_DISABLED');
         need(bytes instanceof Uint8Array && bytes.length > 0 && bytes.length <= MAX_UPLOAD, 'IMAGE_SIZE');
@@ -15868,7 +16006,7 @@ window.FANAXY_RELEASE_CONFIG={
  google:{clientId:'572542517903-838346ubpiappoibgm0o5632mr74qplq.apps.googleusercontent.com',emailSha256:'52f55def066a34e70692fd1aff6db13f92a6ded949661c53602761290d716ccf',book:'1wg8vLcBEscfiEC6Cz7CElodBLsHEpFD78Cdzec0czC0',title:'Fanaxy｜受控資料移轉 v2.2.5 測試副本',archiveSheetId:1290947824}
 };
 
-</script><script>// Fanaxy v2.3.108 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
+</script><script>// Fanaxy v2.3.109 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
 // Microsoft: MSAL 4.x redirect login, token cache in localStorage, engine auth session
 // (approved account + drive only). Data: shared browser runtime (OneDrive version chain).
 // Google: optional click-to-connect, open-time source import (read-only, no Gmail scope).
@@ -15893,7 +16031,7 @@ const SCOPES=['https://graph.microsoft.com/User.Read','https://graph.microsoft.c
 const $=id=>document.getElementById(id);
 // v2.3.87: the version, from this file's first line, is shown at the top of the timing panel and (via the build) at
 // the bottom of the home page inside the UI frame.
-const FX_VERSION='v2.3.108';
+const FX_VERSION='v2.3.109';
 // ---- v2.3.77 (A) timing ----
 // ?timing=1 turns the panel on for this device, ?timing=0 off (kept in localStorage because the
 // Microsoft sign-in redirect drops the address query). Times are ms since the page started loading.
@@ -16111,6 +16249,16 @@ function startPhotos(){state.photos=E.createPhotoService({approvedDrive:C.approv
   state.photos.get(String(m.ref),m.size==='full'?'full':'thumb').then(p=>{const b=p.bytes.buffer.slice(p.bytes.byteOffset,p.bytes.byteOffset+p.bytes.byteLength);reply({ok:true,buffer:b,mimeType:p.mimeType},[b]);},()=>reply({ok:false}));});
  addEventListener('message',e=>{const f=document.querySelector('iframe'),m=e.data;if(!f||e.source!==f.contentWindow||!m||m.type!=='FX_UPLOAD'||!Number.isSafeInteger(m.id)||!(m.buffer instanceof ArrayBuffer))return;const reply=o=>f.contentWindow?.postMessage({type:'FX_UPLOAD_RESULT',id:m.id,...o},'*');
   state.photos.upload(new Uint8Array(m.buffer),String(m.mimeType)).then(ref=>reply({ok:true,ref}),e2=>reply({ok:false,reason:code(e2)}));});}
+// v2.3.109: 加入行事曆. The UI frame is sandboxed and may not download files, so it hands over the .ics text and this page
+// saves it (computer) or opens it (iPhone/iPad, which then offers to add the event), as the original app did. Only a
+// message from the frame is taken, only calendar text of at most 20 KB, and the file name is cleaned.
+addEventListener('message',e=>{const f=document.querySelector('iframe'),m=e.data;if(!f||e.source!==f.contentWindow||!m||m.type!=='FX_CALENDAR')return;
+ const ics=m.ics,raw=typeof m.name==='string'?m.name:'';if(typeof ics!=='string'||ics.length>20000||!ics.startsWith('BEGIN:VCALENDAR\r\n')||!ics.endsWith('END:VCALENDAR\r\n'))return;
+ const name=(raw.replace(/\.ics$/i,'').replace(/[\/\\:*?"<>|\u0000-\u001f]/g,'_').trim().slice(0,60)||'演唱會')+'.ics';
+ const url=URL.createObjectURL(new Blob([ics],{type:'text/calendar;charset=utf-8'}));
+ if(/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)location.href=url;
+ else{const a=document.createElement('a');a.href=url;a.download=name;a.rel='noopener';a.style.display='none';document.body.append(a);a.click();a.remove();}
+ setTimeout(()=>URL.revokeObjectURL(url),60000);});
 function mount(){const tpl=$('fx-ui-template'),old=document.querySelector('iframe');if(old)old.remove();state.rpc=E.connectExistingUI(tracked(gated(state.runtime)),VARIANT);window.fxSyntheticMutation=q=>state.rpc(q);const f=tpl.content.firstElementChild.cloneNode(true);document.body.append(f);state.mounted=true;}
 async function open(){
  const warm=verified?null:await snapGet();
