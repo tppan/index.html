@@ -8370,7 +8370,7 @@ function thmAnalyze(im,c){
   if(!pk.length)pk.push(pal.slice().sort(function(a,b){return b.n-a.n;})[0]);
   var A=pk[0];
   var manual=!!(c&amp;&amp;c.coverColor),manAcc=!!(c&amp;&amp;c.coverAccent);
-  if(manual){var mc=n3EdgeHex(c.coverColor),mv=thmHsl(mc[0],mc[1],mc[2]);A={c:mc,h:mv[0],s:mv[1],l:mv[2]};}
+  if(manual){var mc=n3EdgeHex(c.coverColor),mv=thmHsl(mc[0],mc[1],mc[2]);A={c:mc,h:mv[0],s:mv[1],l:mv[2]};}else if(c&amp;&amp;c.autoColor){var ac=n3EdgeHex(c.autoColor),av=thmHsl(ac[0],ac[1],ac[2]);if(av[1]&gt;=.12)A={c:ac,h:av[0],s:av[1],l:av[2],auto:true};}
   var B=pk.find(function(o){return o!==A&amp;&amp;thmHd(o.h,A.h)&gt;.04&amp;&amp;thmHd(o.h,A.h)&lt;=.28&amp;&amp;o.s&gt;.2;});
   var sat=Math.min(1,Math.max(A.s,.45)),bh,bs;
   if(B){bh=B.h;bs=B.s;}else{var B2=pk[1]||A,dir=((B2.h-A.h+1.5)%1)-.5;bh=(A.h+(dir&gt;=0?.07:-.07)+1)%1;bs=sat;}
@@ -10266,7 +10266,7 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
   function init() { watch(document.getElementById('concertView')); watch(document.getElementById('preorderView')); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
-&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.113&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
+&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.114&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
 &lt;/html&gt;"></iframe></template><script>const fxVariant="v2";// This parent persists only the isolated synthetic route, never tokens or business data.
 const fxKey='fanaxy.synthetic.ui.v2329.'+fxVariant;
 window.addEventListener('message',e=>{
@@ -16125,7 +16125,7 @@ window.FANAXY_RELEASE_CONFIG={
  google:{clientId:'572542517903-838346ubpiappoibgm0o5632mr74qplq.apps.googleusercontent.com',emailSha256:'52f55def066a34e70692fd1aff6db13f92a6ded949661c53602761290d716ccf',book:'1wg8vLcBEscfiEC6Cz7CElodBLsHEpFD78Cdzec0czC0',title:'Fanaxy｜受控資料移轉 v2.2.5 測試副本',archiveSheetId:1290947824}
 };
 
-</script><script>// Fanaxy v2.3.113 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
+</script><script>// Fanaxy v2.3.114 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
 // Microsoft: MSAL 4.x redirect login, token cache in localStorage, engine auth session
 // (approved account + drive only). Data: shared browser runtime (OneDrive version chain).
 // Google: optional click-to-connect, open-time source import (read-only, no Gmail scope).
@@ -16150,7 +16150,7 @@ const SCOPES=['https://graph.microsoft.com/User.Read','https://graph.microsoft.c
 const $=id=>document.getElementById(id);
 // v2.3.87: the version, from this file's first line, is shown at the top of the timing panel and (via the build) at
 // the bottom of the home page inside the UI frame.
-const FX_VERSION='v2.3.113';
+const FX_VERSION='v2.3.114';
 // ---- v2.3.77 (A) timing ----
 // ?timing=1 turns the panel on for this device, ?timing=0 off (kept in localStorage because the
 // Microsoft sign-in redirect drops the address query). Times are ms since the page started loading.
