@@ -9238,16 +9238,27 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
    var blob=await new Promise(function(ok){try{cv.toBlob(ok,'image/jpeg',0.86);}catch(e){ok(null);}});
    if(!blob||!blob.size||blob.type!=='image/jpeg')throw posterErr('這張圖片無法轉換，請換 JPG 或 PNG');
    // An original JPEG that is already small enough and smaller than the new copy is used as it is (one file, no second upload).
-   var same=file.type==='image/jpeg'&amp;&amp;k===1&amp;&amp;file.size&lt;=blob.size;if(same)blob=file;
+   var same=k===1&amp;&amp;file.size&lt;=blob.size&amp;&amp;await realType(file)==='image/jpeg';if(same)blob=file;
    if(blob.size&gt;POSTER_IN)throw posterErr('圖片太大，請換小一點的圖');
    return {blob:blob,file:file,same:same,local:URL.createObjectURL(blob),width:cw,height:ch};
   }finally{URL.revokeObjectURL(src);}};
+ // v2.3.112: TP's PNG poster still failed ('上傳到 OneDrive 沒有成功'): the screen copy reached OneDrive every time, but the
+ // original was refused before it was sent, because the photo service checks that the bytes match the type and the
+ // file was named and typed as PNG while its bytes were another format (common for downloaded posters). The original's
+ // real type is now read from its first bytes, and an original that cannot be kept no longer stops the poster: the
+ // screen copy is saved and only the backup of the original is skipped.
+ async function realType(file){try{var b=new Uint8Array(await file.slice(0,12).arrayBuffer());
+  if(b[0]===0xff&amp;&amp;b[1]===0xd8&amp;&amp;b[2]===0xff)return 'image/jpeg';
+  if(b[0]===137&amp;&amp;b[1]===80&amp;&amp;b[2]===78&amp;&amp;b[3]===71&amp;&amp;b[4]===13&amp;&amp;b[5]===10&amp;&amp;b[6]===26&amp;&amp;b[7]===10)return 'image/png';
+  if(b[0]===82&amp;&amp;b[1]===73&amp;&amp;b[2]===70&amp;&amp;b[3]===70&amp;&amp;b[8]===87&amp;&amp;b[9]===69&amp;&amp;b[10]===66&amp;&amp;b[11]===80)return 'image/webp';
+  if(b[0]===71&amp;&amp;b[1]===73&amp;&amp;b[2]===70&amp;&amp;b[3]===56)return 'image/gif';}catch(e){}return '';}
+ window.fxRealType=realType;
  function sendRef(blob,type){return blob.arrayBuffer().then(function(b){return send(b,type);}).then(function(r){
-  if(!r||!r.ok||typeof r.ref!=='string'||r.ref.indexOf('onedrive:')!==0)throw posterErr(r&amp;&amp;r.reason==='AUTH_REQUIRED'?'OneDrive 需要重新登入':'上傳到 OneDrive 沒有成功，請再試一次');return r.ref;});}
+  if(!r||!r.ok||typeof r.ref!=='string'||r.ref.indexOf('onedrive:')!==0)throw posterErr(r&amp;&amp;r.reason==='AUTH_REQUIRED'?'OneDrive 需要重新登入':'上傳到 OneDrive 沒有成功，請再試一次'+(r&amp;&amp;/^[A-Z0-9_]{3,40}$/.test(r.reason||'')?'（'+r.reason+'）':''));return r.ref;});}
  // Upload the screen copy and the original together; resolves to {ref, original} ('' when no separate original is kept).
  window.fxPosterSend=async function(p){
-  var keepOrig=!p.same&amp;&amp;TYPES.indexOf(p.file.type)&gt;=0&amp;&amp;p.file.size&lt;=POSTER_IN;
-  var both=await Promise.all([sendRef(p.blob,'image/jpeg'),keepOrig?sendRef(p.file,p.file.type):Promise.resolve('')]);
+  var type=p.same?'':await realType(p.file),keepOrig=!p.same&amp;&amp;TYPES.indexOf(type)&gt;=0&amp;&amp;p.file.size&lt;=POSTER_IN;
+  var both=await Promise.all([sendRef(p.blob,'image/jpeg'),keepOrig?sendRef(p.file,type).catch(function(e){if(/重新登入/.test(e&amp;&amp;e.message||''))throw e;return '';}):Promise.resolve('')]);
   have['thumb|'+both[0]]=p.local;have['full|'+both[0]]=p.local;
   return {ref:both[0],original:p.same?both[0]:both[1]};};
  // Album: every chosen photo as {url, originalUrl} (or just its screen copy), three at a time, with a small count on
@@ -10181,7 +10192,7 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
  // The page's own downloadICS cannot work in this frame; anything that still calls it goes through the outer page.
  window.downloadICS=function(c,kind,s,e,summary,desc){var ics=window.fxCalendarText(c,kind,s,e,summary,[String(desc||'').split('\\n').join('\n')]);if(ics)parent.postMessage({type:'FX_CALENDAR',ics:ics,name:String(summary||'演唱會').replace(/[\/\\:*?&quot;&lt;&gt;|【】\u0000-\u001f]/g,'_').slice(0,60)+'.ics'},'*');};
 })();
-&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.111&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;;/html&gt;"></iframe></template><script>const fxVariant="v2";// This parent persists only the isolated synthetic route, never tokens or business data.
+&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.112&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;;/html&gt;"></iframe></template><script>const fxVariant="v2";// This parent persists only the isolated synthetic route, never tokens or business data.
 const fxKey='fanaxy.synthetic.ui.v2329.'+fxVariant;
 window.addEventListener('message',e=>{
  const f=document.querySelector('iframe');if(!f||e.source!==f.contentWindow||e.origin!=='null')return;
@@ -15639,7 +15650,14 @@ function createPhotoService({ approvedDrive, mediaFolder = null, tokenSource, fe
             if (r.status !== 202)
                 m = await r.json();
         }
-        need(m && m.name === name && m.size === bytes.length && m.file && m.parentReference?.id === mediaFolder.id && m.parentReference?.driveId === I.driveId, 'UPLOAD_READBACK');
+        /*v2.3.112*/ const fits = x => x && x.name === name && x.size === bytes.length && x.file && x.parentReference?.id === mediaFolder.id && x.parentReference?.driveId === I.driveId;
+        // The upload address answers from OneDrive's own API, whose ids can be written differently from Graph's; when its
+        // answer does not match, the new file is read back once through Graph, as every other check here is.
+        if (!fits(m)) {
+            const g = await fetcher(BASE + '/me/drive/items/' + encodeURIComponent(mediaFolder.id) + ':/' + name + '?$select=id,name,size,file,parentReference', { ...opts, headers: { Authorization: 'Bearer ' + t }, signal: AbortSignal.timeout(30000) });
+            m = g.ok ? await g.json() : null;
+        }
+        need(fits(m), 'UPLOAD_READBACK');
         const ref = 'onedrive:' + m.id;
         need(/^onedrive:[0-9a-fA-F]{16}!s[0-9a-fA-F]{32}$/.test(ref), 'UPLOAD_REF_FORMAT');
         refs.add(ref);
@@ -16032,7 +16050,7 @@ window.FANAXY_RELEASE_CONFIG={
  google:{clientId:'572542517903-838346ubpiappoibgm0o5632mr74qplq.apps.googleusercontent.com',emailSha256:'52f55def066a34e70692fd1aff6db13f92a6ded949661c53602761290d716ccf',book:'1wg8vLcBEscfiEC6Cz7CElodBLsHEpFD78Cdzec0czC0',title:'Fanaxy｜受控資料移轉 v2.2.5 測試副本',archiveSheetId:1290947824}
 };
 
-</script><script>// Fanaxy v2.3.111 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
+</script><script>// Fanaxy v2.3.112 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
 // Microsoft: MSAL 4.x redirect login, token cache in localStorage, engine auth session
 // (approved account + drive only). Data: shared browser runtime (OneDrive version chain).
 // Google: optional click-to-connect, open-time source import (read-only, no Gmail scope).
@@ -16057,7 +16075,7 @@ const SCOPES=['https://graph.microsoft.com/User.Read','https://graph.microsoft.c
 const $=id=>document.getElementById(id);
 // v2.3.87: the version, from this file's first line, is shown at the top of the timing panel and (via the build) at
 // the bottom of the home page inside the UI frame.
-const FX_VERSION='v2.3.111';
+const FX_VERSION='v2.3.112';
 // ---- v2.3.77 (A) timing ----
 // ?timing=1 turns the panel on for this device, ?timing=0 off (kept in localStorage because the
 // Microsoft sign-in redirect drops the address query). Times are ms since the page started loading.
