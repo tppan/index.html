@@ -10266,7 +10266,214 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
   function init() { watch(document.getElementById('concertView')); watch(document.getElementById('preorderView')); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
-&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.114&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
+&lt;/script&gt;&lt;script&gt;// v2.3.115: the new home page (首頁儀表板) in V2's own colours, and quick-add for concerts from the home page.
+// TP 12/19 15:08: picked 3 (V2 淺藍配色，奶霜排版) 「但想先專注做首頁就好」 — only the home page changes in this version.
+// 即將到來 keeps V2's ticket cards; below it 要處理的 (TO DO) and 預購進度 (PREORDERS); the spending card moves last.
+// The header + opens a choice: 新增演唱會 (quick-add: 藝人／日期／地點) or 新增預購訂單 (V2's own form).
+// Nothing here writes V2 data except quick-add, which goes through V2's own concert form (openConcertModal / saveConcert).
+// The 藝人 tab, the 奶霜／星空 theme picker and the artist photo crop are kept in drafts/frame-cream-full.js for later.
+(function(){
+ 'use strict';
+ var D=document,W=window;
+ function $(id){return D.getElementById(id);}
+ function el(tag,cls,txt){var e=D.createElement(tag);if(cls)e.className=cls;if(txt!==undefined&amp;&amp;txt!==null)e.textContent=String(txt);return e;}
+ function store(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){}return null;}
+ var SPARK='M12 1C12.6 8 16 11.4 23 12C16 12.6 12.6 16 12 23C11.4 16 8 12.6 1 12C8 11.4 11.4 8 12 1Z';
+ function starSvg(size,cls){return '&lt;svg class=&quot;'+(cls||'fxc-spark')+'&quot; width=&quot;'+size+'&quot; height=&quot;'+size+'&quot; viewBox=&quot;0 0 24 24&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;'+SPARK+'&quot; fill=&quot;currentColor&quot;/&gt;&lt;/svg&gt;';}
+ var WEEK=['SUN','MON','TUE','WED','THU','FRI','SAT'];
+ function pad(n){return (n&lt;10?'0':'')+n;}
+ function today0(){var d=new Date();d.setHours(0,0,0,0);return d;}
+ function ymd(s){var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(s||''));if(!m)return null;var d=new Date(+m[1],+m[2]-1,+m[3]);return isNaN(d)?null:d;}
+ function stamp(s){var m=/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/.exec(String(s||''));if(!m)return null;return new Date(+m[1],+m[2]-1,+m[3],+(m[4]||0),+(m[5]||0));}
+ function md(d){return (d.getMonth()+1)+'/'+d.getDate();}
+ function days(a,b){return Math.round((a-b)/86400000);}
+
+ // ── 2. Quick-add a concert (藝人／日期／地點) ──────────────────
+ function artistNames(){
+  var seen={},out=[];function add(v){v=String(v||'').trim();if(v&amp;&amp;!seen[v]){seen[v]=1;out.push(v);}}
+  ((W.menuConfig&amp;&amp;menuConfig.artists)||[]).forEach(add);(W.concertData||[]).forEach(function(c){add(c&amp;&amp;c.artist);});
+  return out;
+ }
+ function sheet(id,title,kicker){
+  var old=$(id);if(old)old.remove();
+  var back=el('div','fxc-back');back.id=id;back.setAttribute('role','dialog');back.setAttribute('aria-modal','true');back.setAttribute('aria-label',title);
+  var box=el('div','fxc-sheet'),grip=el('span','fxc-grip'),head=el('div','fxc-sheet-head'),tl=el('div'),k=el('span','fxc-kick'),h=el('h2','fxc-sheet-title',title),x=el('button','fxc-link','取消');
+  k.innerHTML=starSvg(8)+'&lt;span&gt;'+kicker+'&lt;/span&gt;';x.type='button';x.onclick=function(){close();};
+  tl.append(k,h);head.append(tl,x);box.append(grip,head);back.appendChild(box);
+  function close(){back.remove();D.removeEventListener('keydown',esc);}
+  function esc(e){if(e.key==='Escape')close();}
+  back.addEventListener('click',function(e){if(e.target===back)close();});D.addEventListener('keydown',esc);
+  D.body.appendChild(back);return {back:back,box:box,close:close};
+ }
+ function field(label,type,val,list){
+  var w=el('label','fxc-field'),s=el('span','fxc-field-label',label),i=el('input','fxc-input');i.type=type;i.value=val||'';
+  if(list)i.setAttribute('list',list);if(type==='text'){i.autocomplete='off';i.setAttribute('autocapitalize','off');i.spellcheck=false;}
+  w.append(s,i);return {wrap:w,input:i};
+ }
+ function fillConcertForm(a,d,v){
+  var set=function(id,x){var e=$(id);if(e)e.value=x;};
+  set('c-name',a);set('c-artist',a);set('c-date',d);set('c-venue',v);
+  try{if(typeof refreshArtistOptions==='function')refreshArtistOptions();if(typeof syncArtistSelect==='function')syncArtistSelect();}catch(e){}
+  var c=$('c-artist');if(c)c.value=a;
+ }
+ W.fxQuickConcert=function(artist){
+  var s=sheet('fxQuick','新增演唱會','NEW STAR'),dl=el('datalist');dl.id='fxQuickArtists';
+  artistNames().forEach(function(n){var o=D.createElement('option');o.value=n;dl.appendChild(o);});
+  var fa=field('藝人','text',artist||'','fxQuickArtists'),fd=field('日期','date',''),fv=field('地點','text','');
+  var hint=el('p','fxc-hint','其他資料可於儲存後再補充。'),row=el('div','fxc-sheet-actions'),save=el('button','fxc-btn primary','儲存'),full=el('button','fxc-btn','填寫完整資料');
+  save.type=full.type='button';
+  function ok(){save.disabled=!(fa.input.value.trim()&amp;&amp;fd.input.value);}
+  [fa.input,fd.input,fv.input].forEach(function(i){i.addEventListener('input',ok);i.addEventListener('change',ok);});ok();
+  function openForm(){var ov=$('concertSheetOverlay');if(typeof W.openConcertModal!=='function')return false;W.openConcertModal();return !!(ov&amp;&amp;ov.classList.contains('show'));}
+  save.onclick=function(){
+   var a=fa.input.value.trim(),d=fd.input.value,v=fv.input.value.trim();if(!a||!d)return;
+   if(!openForm())return; // V2 says why (not signed in, or a save still running); the sheet stays so nothing typed is lost.
+   s.close();fillConcertForm(a,d,v);W.saveConcert();
+  };
+  full.onclick=function(){var a=fa.input.value.trim(),d=fd.input.value,v=fv.input.value.trim();if(!openForm())return;s.close();fillConcertForm(a,d,v);};
+  row.append(save,full);s.box.append(dl,fa.wrap,fd.wrap,fv.wrap,hint,row);
+  setTimeout(function(){(artist?fd.input:fa.input).focus();},60);
+ };
+ function addChooser(){
+  var s=sheet('fxAddChoose','新增','ADD');
+  var a=el('button','fxc-btn primary','新增演唱會'),b=el('button','fxc-btn','新增預購訂單');a.type=b.type='button';
+  a.onclick=function(){s.close();W.fxQuickConcert();};
+  b.onclick=function(){s.close();if(typeof W.openModal==='function')W.openModal();};
+  var row=el('div','fxc-sheet-actions');row.append(a,b);s.box.appendChild(row);
+ }
+
+ // ── 3. Home: 即將到來 stays as it is; the rest follows the 奶霜 arrangement ─────
+ function orderName(d){try{var it=typeof fxhItems==='function'?fxhItems(d):[];if(it.length)return it[0]+(it.length&gt;1?' 等 '+it.length+' 項':'');}catch(e){}return d.store||'未命名商品';}
+ function todoRows(){
+  var t=today0(),now=new Date(),rows=[];
+  (W.data||[]).forEach(function(d){
+   if(['arrived','done','archived'].indexOf(d.status)!==-1)return;var e=ymd(d.eta);if(!e)return;var late=days(t,e);
+   if(late&gt;0)rows.push({kind:'order',id:d.id,tag:'逾期 '+late+' 天',alert:true,name:orderName(d),sub:(d.store?d.store+' · ':'')+'原定 '+md(e),w:-late});
+  });
+  (W.concertData||[]).forEach(function(c){
+   var who=c.artist?String(c.artist).split(/[、,，]/)[0].trim():(c.name||'');
+   var title=(who||'未命名演出')+(c.venue?' · '+c.venue:'');
+   if((c.status||'unpurchased')==='unpurchased'){
+    var opts=[[c.memberStart,'會員優先購'],[c.sponsorStart,'贊助商優先購'],[c.saleDate?c.saleDate+'T'+(c.saleClock||'00:00'):'','開賣']];
+    opts.forEach(function(o){var s=stamp(o[0]);if(!s)return;var dd=days(s,now);if(s&lt;now||dd&gt;14)return;
+     var hm=/T\d{2}:\d{2}/.test(String(o[0]))?' '+pad(s.getHours())+':'+pad(s.getMinutes()):'';
+     rows.push({kind:'concert',id:c.id,tag:md(s)+' '+o[1],name:title,sub:(c.ticketSite?c.ticketSite+' · ':'')+md(s)+hm,w:s-now});});
+   }
+   if(c.status==='pickup'){var d0=ymd(c.date);if(d0&amp;&amp;days(d0,t)&gt;=0&amp;&amp;days(d0,t)&lt;=14)rows.push({kind:'concert',id:c.id,tag:'待取票',name:title,sub:'演出 '+md(d0)+(c.pickup?' · '+c.pickup:''),w:(d0-t)+1});}
+  });
+  rows.sort(function(a,b){return a.w-b.w;});
+  return rows;
+ }
+ function rowBtn(r){
+  var b=el('button','fxc-todo');b.type='button';b.setAttribute('data-kind',r.kind);b.setAttribute('data-id',String(r.id));
+  var dot=el('span','fxc-dot'+(r.alert?' alert':'')),info=el('span','fxc-todo-info'),n=el('span','fxc-todo-name',r.name),s=el('span','fxc-todo-sub',r.sub),tag=el('span','fxc-todo-tag'+(r.alert?' alert':''),r.tag);
+  info.append(n,s);b.append(dot,info,tag);return b;
+ }
+ function openRecord(kind,id){id=Number(id);if(kind==='order'&amp;&amp;typeof openPreorderView==='function')openPreorderView(id);else if(kind==='concert'&amp;&amp;typeof openConcertView==='function')openConcertView(id);}
+ function sectionShell(id,zh,en){
+  var sec=$(id);if(!sec){sec=el('div','home-section fxc-sec');sec.id=id;}
+  sec.innerHTML='';var head=el('div','home-section-head'),t=el('span','home-section-title fxh-title-pair');t.append(D.createTextNode(zh+' '));t.appendChild(el('span','fxh-title-en',en));head.appendChild(t);sec.appendChild(head);return {sec:sec,head:head};
+ }
+ var todoAll=false;
+ function renderTodo(){
+  var x=sectionShell('fxcTodo','要處理的','TO DO'),rows=todoRows();
+  if(rows.length){var c=el('span','home-section-more fxc-count',rows.length+' 件');x.head.appendChild(c);}
+  var card=el('div','fxc-card fxc-list');
+  if(!rows.length)card.appendChild(el('div','fxc-empty','目前沒有需要處理的事項'));
+  (todoAll?rows:rows.slice(0,5)).forEach(function(r){card.appendChild(rowBtn(r));});
+  if(rows.length&gt;5){var m=el('button','fxc-more',todoAll?'收合':'顯示其餘 '+(rows.length-5)+' 件');m.type='button';m.onclick=function(){todoAll=!todoAll;renderTodo();};card.appendChild(m);}
+  card.onclick=function(e){var b=e.target.closest&amp;&amp;e.target.closest('.fxc-todo');if(b)openRecord(b.getAttribute('data-kind'),b.getAttribute('data-id'));};
+  x.sec.appendChild(card);return x.sec;
+ }
+ function renderProgress(){
+  var x=sectionShell('fxcProgress','預購進度','PREORDERS'),n={pending:0,shipped:0,arrived:0};
+  (W.data||[]).forEach(function(d){var s=d.status||'pending';if(s==='shipped')n.shipped++;else if(s==='arrived')n.arrived++;else if(s!=='done'&amp;&amp;s!=='archived')n.pending++;});
+  var more=el('button','home-section-more','查看全部 ›');more.type='button';more.onclick=function(){switchTab('preorder');};x.head.appendChild(more);
+  var card=el('button','fxc-card fxc-stats');card.type='button';card.setAttribute('aria-label','預購進度：等待中 '+n.pending+'、已出貨 '+n.shipped+'、已到貨 '+n.arrived+'，前往預購清單');
+  [['等待中',n.pending],['已出貨',n.shipped],['已到貨',n.arrived]].forEach(function(p){var c=el('span','fxc-stat');c.append(el('span','fxc-stat-n',p[1]),el('span','fxc-stat-l',p[0]));card.appendChild(c);});
+  card.onclick=function(){switchTab('preorder');};x.sec.appendChild(card);return x.sec;
+ }
+ function homeHeader(){
+  var h=$('fxcHomeHead');if(!h){h=el('div','fxc-page-head');h.id='fxcHomeHead';}
+  var d=new Date(),t=el('div'),k=el('span','fxc-kick'),title=el('h1','fxc-page-title','首頁'),add=el('button','fxc-add');
+  h.innerHTML='';k.innerHTML=starSvg(8)+'&lt;span&gt;'+WEEK[d.getDay()]+' · '+pad(d.getMonth()+1)+'.'+pad(d.getDate())+'&lt;/span&gt;';
+  add.type='button';add.setAttribute('aria-label','新增演唱會或預購');add.innerHTML='&lt;svg width=&quot;20&quot; height=&quot;20&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.8&quot; stroke-linecap=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M12 5v14M5 12h14&quot;/&gt;&lt;/svg&gt;';add.onclick=addChooser;
+  t.append(k,title);h.append(t,add);return h;
+ }
+ var home0=W.renderHome;
+ W.renderHome=function(){
+  var r=home0&amp;&amp;home0.apply(this,arguments);
+  try{
+   var page=$('homePage'),inner=page&amp;&amp;page.firstElementChild,concert=page&amp;&amp;page.querySelector('.fxh-concert-section'),arrival=page&amp;&amp;page.querySelector('.fxh-arrival-section');
+   if(!inner||!concert)return r;
+   inner.classList.add('fxc-home');inner.insertBefore(homeHeader(),inner.firstChild);
+   var todo=renderTodo(),prog=renderProgress();
+   concert.after(todo);todo.after(prog);
+   var stats=$('fxStatsCard');if(stats)prog.after(stats);
+   if(arrival)arrival.hidden=true; // its late orders are listed under 要處理的; counts are in 預購進度
+  }catch(e){}
+  return r;
+ };
+
+ // ── 3. Styles ──────────────────────────────────────────────────
+ var css=[
+ ':root{--fxc-star:#8FA3BF}html[data-theme=&quot;dark&quot;]{--fxc-star:#CDDDE2}',
+ // shared pieces
+ '.fxc-spark{display:inline-block;flex:none;color:var(--fxc-star)}',
+ '.fxc-kick{display:flex;align-items:center;gap:6px;font-size:10px;letter-spacing:.16em;color:var(--text2);font-weight:600;line-height:1.4}',
+ '.fxc-page-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:2px 2px 22px}',
+ '.fxc-page-title{margin:2px 0 0;font-size:25px;font-weight:600;letter-spacing:.02em;line-height:1.25;color:var(--text);overflow-wrap:anywhere}',
+ '.fxc-add{flex:none;width:44px;height:44px;border-radius:22px;border:1px solid var(--border);background:var(--surface);display:grid;place-items:center;color:var(--accent);cursor:pointer}',
+ '.fxc-card{display:block;width:100%;box-sizing:border-box;background:var(--surface);border:1px solid var(--border);border-radius:12px;color:var(--text);font:inherit;text-align:left}',
+ '.fxc-list{padding:2px 16px}',
+ '.fxc-empty{color:var(--text2);font-size:13px;line-height:1.5;padding:14px 0;margin:0}',
+ '.fxc-todo,.fxc-arow,.fxc-tl{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;background:none;border:0;border-bottom:1px solid var(--border);padding:12px 0;text-align:left;color:var(--text);font:inherit;cursor:pointer}',
+ '.fxc-list&gt;button:last-child,.fxc-list&gt;.fxc-todo:last-of-type{border-bottom:0}',
+ '.fxc-dot{width:6px;height:6px;border-radius:3px;background:var(--accent);flex:none}.fxc-dot.alert{background:var(--danger)}',
+ '.fxc-todo-info,.fxc-tl-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}',
+ '.fxc-todo-name,.fxc-tl-name{font-size:14px;line-height:1.4;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}',
+ '.fxc-todo-sub,.fxc-tl-sub{font-size:12px;color:var(--text2);line-height:1.4}',
+ '.fxc-todo-tag{flex:none;font-size:12px;font-weight:600;color:var(--accent);white-space:nowrap}.fxc-todo-tag.alert{color:var(--danger)}',
+ '.fxc-more{display:block;width:100%;min-height:44px;background:none;border:0;border-top:1px solid var(--border);color:var(--accent);font:inherit;font-size:13px;cursor:pointer}',
+ '.fxc-count{font-size:12px;color:var(--text2)}',
+ '.fxc-stats{display:grid;grid-template-columns:repeat(3,1fr);padding:18px 8px;cursor:pointer}',
+ '.fxc-stat{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}.fxc-stat+.fxc-stat{border-left:1px dashed var(--border2)}',
+ '.fxc-stat-n{font-size:22px;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums}.fxc-stat-l{font-size:11px;color:var(--text2)}',
+ '.fxc-chev{flex:none;color:var(--text3)}',
+ // home spacing (TP: wider gaps between sections)
+ '#homePage .fxc-home&gt;.home-section,#homePage .fxc-home&gt;#homeRecap&gt;*,#homePage .fxc-home&gt;#homeAsk&gt;*{margin-bottom:30px!important}',
+ '#homePage .fxc-sec{padding:0;background:none;border:0}',
+ '#homePage .fxc-sec .home-section-head{margin:0 2px 12px;display:flex;justify-content:space-between;align-items:baseline}',
+ '#homePage .fxc-sec .home-section-more{background:none;border:0;padding:0;font:inherit;font-size:12px;color:var(--text2);cursor:pointer}',
+ '#homePage .fxc-sec .fxh-title-en{color:var(--text2)}',
+ // sheets
+ '.fxc-back{position:fixed;inset:0;z-index:2147483600;background:rgba(40,34,28,.32);display:flex;align-items:flex-end;justify-content:center}',
+ '.fxc-sheet{width:100%;max-width:560px;box-sizing:border-box;background:var(--surface);color:var(--text);border-radius:18px 18px 0 0;padding:10px 22px calc(env(safe-area-inset-bottom,0px) + 22px);display:flex;flex-direction:column;gap:18px;max-height:92vh;overflow:auto;box-shadow:0 -8px 30px rgba(40,34,28,.16);font-family:var(--sans)}',
+ '.fxc-grip{align-self:center;width:36px;height:4px;border-radius:2px;background:var(--border2)}',
+ '.fxc-sheet-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}',
+ '.fxc-sheet-title{margin:3px 0 0;font-size:18px;font-weight:600;color:var(--text)}',
+ '.fxc-link{background:none;border:0;padding:8px 0 8px 12px;min-height:44px;font:inherit;font-size:14px;color:var(--text2);cursor:pointer}',
+ '.fxc-field{display:flex;flex-direction:column;gap:6px}.fxc-field-label{font-size:12px;color:var(--text2)}',
+ '.fxc-input{font:inherit;font-size:16px;color:var(--text);background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;min-height:46px;box-sizing:border-box;width:100%;-webkit-appearance:none;appearance:none}',
+ '.fxc-input:focus{outline:2px solid var(--accent);outline-offset:1px}',
+ '.fxc-hint{margin:0;font-size:12px;line-height:1.5;color:var(--text2)}.fxc-hint.center{text-align:center}.fxc-hint:empty{display:none}',
+ '.fxc-sheet-actions{display:flex;flex-direction:column;gap:10px}',
+ '.fxc-btn{min-height:48px;border-radius:12px;border:1px solid var(--border2);background:var(--surface);color:var(--text);font:inherit;font-size:15px;cursor:pointer;padding:0 14px}',
+ '.fxc-btn.primary{background:var(--accent);border-color:var(--accent);color:var(--surface);font-weight:600}',
+ 'html[data-theme=&quot;dark&quot;] .fxc-btn.primary{color:#0B1120}',
+ '.fxc-btn.quiet{border-color:transparent;background:none;color:var(--text2)}',
+ '.fxc-btn:disabled{opacity:.45;cursor:default}',
+ '.fxc-btn.wide{width:100%;margin:4px 0 26px}',
+ '.fxc-sheet .fxc-spark{color:var(--fxc-star)}'
+ ].join('\n');
+
+ function boot(){
+  if(!$('fxc-style')){var st=el('style');st.id='fxc-style';st.textContent=css;D.head.appendChild(st);}
+  if(W.currentTab==='home'&amp;&amp;$('homePage')&amp;&amp;$('homePage').style.display!=='none')try{W.renderHome();}catch(e){}
+ }
+ if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',boot);else boot();
+})();
+&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.115&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
 &lt;/html&gt;"></iframe></template><script>const fxVariant="v2";// This parent persists only the isolated synthetic route, never tokens or business data.
 const fxKey='fanaxy.synthetic.ui.v2329.'+fxVariant;
 window.addEventListener('message',e=>{
@@ -16110,22 +16317,19 @@ function imageForm(state, id, refs) {
 }
 };const links={"index.mjs":{"./runtime.mjs":"runtime.mjs","./rpc.mjs":"rpc.mjs","./app-incremental/history.mjs":"app-incremental/history.mjs","./app-auth-session/Fanaxy_AuthSession_v2.3.21_preview.mjs":"app-auth-session/Fanaxy_AuthSession_v2.3.21_preview.mjs","./app-gas-incremental/sheets-source.mjs":"app-gas-incremental/sheets-source.mjs","./app-host/open-sync.mjs":"app-host/open-sync.mjs","./onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","./source-browser.mjs":"source-browser.mjs","./compat.mjs":"compat.mjs","./app-ui-auth/image-policy.mjs":"app-ui-auth/image-policy.mjs","./app-attachment-preview/codec.mjs":"app-attachment-preview/codec.mjs","./app-host/photo-service.mjs":"app-host/photo-service.mjs","./app-host/relay-source.mjs":"app-host/relay-source.mjs","./app-host/auto-images.mjs":"app-host/auto-images.mjs","./app-migration-connected/source-link.mjs":"app-migration-connected/source-link.mjs","./app-migration-connected/source-create.mjs":"app-migration-connected/source-create.mjs","./app-migration-connected/source-new.mjs":"app-migration-connected/source-new.mjs"},"runtime.mjs":{"./onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","./app-incremental/history.mjs":"app-incremental/history.mjs","./app-live-runtime/session.mjs":"app-live-runtime/session.mjs","./app-live-runtime/graph.mjs":"app-live-runtime/graph.mjs","./app-provider/legacy-photos.mjs":"app-provider/legacy-photos.mjs","./compat.mjs":"compat.mjs"},"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":{"../compat.mjs":"compat.mjs"},"compat.mjs":{"./pako.mjs":"pako.mjs"},"pako.mjs":{},"app-incremental/history.mjs":{"../compat.mjs":"compat.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","../app-migration-connected/mutation.mjs":"app-migration-connected/mutation.mjs","../app-migration-connected/concert-store.mjs":"app-migration-connected/concert-store.mjs","../app-migration-connected/legacy-order.mjs":"app-migration-connected/legacy-order.mjs","../app-migration-connected/legacy-media.mjs":"app-migration-connected/legacy-media.mjs","../app-ui-auth/expense.mjs":"app-ui-auth/expense.mjs","../app-ui-auth/concert-links.mjs":"app-ui-auth/concert-links.mjs","../app-merged-read/Fanaxy_MergedRead_v2.3.17_preview.mjs":"app-merged-read/Fanaxy_MergedRead_v2.3.17_preview.mjs","../source-browser.mjs":"source-browser.mjs","../app-migration-connected/migration.mjs":"app-migration-connected/migration.mjs","../merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs":"merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs","../app-migration-connected/source-link.mjs":"app-migration-connected/source-link.mjs","../app-migration-connected/source-create.mjs":"app-migration-connected/source-create.mjs","../app-migration-connected/source-new.mjs":"app-migration-connected/source-new.mjs"},"app-migration-connected/mutation.mjs":{"../app-ui-auth/concert-links.mjs":"app-ui-auth/concert-links.mjs","../app-ui-auth/allocation.mjs":"app-ui-auth/allocation.mjs","../app-ui-auth/image-policy.mjs":"app-ui-auth/image-policy.mjs","./legacy-media.mjs":"app-migration-connected/legacy-media.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","../app-merged-read/Fanaxy_MergedRead_v2.3.17_preview.mjs":"app-merged-read/Fanaxy_MergedRead_v2.3.17_preview.mjs","../merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs":"merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs","../app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs":"app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs","../registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs":"registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs"},"app-ui-auth/concert-links.mjs":{"../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","./allocation.mjs":"app-ui-auth/allocation.mjs","../category-allocation/Fanaxy_CategoryAllocation_v2.3.6_preview.mjs":"category-allocation/Fanaxy_CategoryAllocation_v2.3.6_preview.mjs","../concert-link/Fanaxy_ConcertExpense_v2.3.4_preview.mjs":"concert-link/Fanaxy_ConcertExpense_v2.3.4_preview.mjs"},"app-ui-auth/allocation.mjs":{"../expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs":"expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs"},"expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs":{},"category-allocation/Fanaxy_CategoryAllocation_v2.3.6_preview.mjs":{"../expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs":"expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs","../concert-link/Fanaxy_ConcertExpense_v2.3.4_preview.mjs":"concert-link/Fanaxy_ConcertExpense_v2.3.4_preview.mjs"},"concert-link/Fanaxy_ConcertExpense_v2.3.4_preview.mjs":{"../compat.mjs":"compat.mjs"},"app-ui-auth/image-policy.mjs":{"../compat.mjs":"compat.mjs"},"app-migration-connected/legacy-media.mjs":{"../app-ui-auth/image-policy.mjs":"app-ui-auth/image-policy.mjs"},"app-merged-read/Fanaxy_MergedRead_v2.3.17_preview.mjs":{"../merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs":"merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","../app-ui-contract/Fanaxy_PreorderReadAdapter_v2.3.16_preview.mjs":"app-ui-contract/Fanaxy_PreorderReadAdapter_v2.3.16_preview.mjs"},"merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs":{"../compat.mjs":"compat.mjs","../app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs":"app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs","../registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs":"registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs","../expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs":"expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs"},"app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs":{},"registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs":{"../expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs":"expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs"},"app-ui-contract/Fanaxy_PreorderReadAdapter_v2.3.16_preview.mjs":{"../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs"},"app-migration-connected/concert-store.mjs":{"./legacy-media.mjs":"app-migration-connected/legacy-media.mjs","../app-ui-auth/image-policy.mjs":"app-ui-auth/image-policy.mjs","../compat.mjs":"compat.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs"},"app-migration-connected/legacy-order.mjs":{"../merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs":"merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","./legacy-media.mjs":"app-migration-connected/legacy-media.mjs","../app-ui-auth/allocation.mjs":"app-ui-auth/allocation.mjs"},"app-ui-auth/expense.mjs":{"./concert-links.mjs":"app-ui-auth/concert-links.mjs","./allocation.mjs":"app-ui-auth/allocation.mjs","../expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs":"expense-allocation/Fanaxy_ExpenseAllocation_v2.3.0_preview.mjs","../category-allocation/Fanaxy_CategoryAllocation_v2.3.6_preview.mjs":"category-allocation/Fanaxy_CategoryAllocation_v2.3.6_preview.mjs","../concert-link/Fanaxy_ConcertExpense_v2.3.4_preview.mjs":"concert-link/Fanaxy_ConcertExpense_v2.3.4_preview.mjs","../merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs":"merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs"},"source-browser.mjs":{"./planner-core.mjs":"planner-core.mjs","./app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs":"app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs","./onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs"},"planner-core.mjs":{"./compat.mjs":"compat.mjs"},"app-migration-connected/migration.mjs":{"../app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs":"app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs","../registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs":"registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs","../merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs":"merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs","../app-merged-read/Fanaxy_MergedRead_v2.3.17_preview.mjs":"app-merged-read/Fanaxy_MergedRead_v2.3.17_preview.mjs","../source-browser.mjs":"source-browser.mjs","../app-integrated-persistent/concert-store.mjs":"app-integrated-persistent/concert-store.mjs","./legacy-media.mjs":"app-migration-connected/legacy-media.mjs","../app-ui-auth/expense.mjs":"app-ui-auth/expense.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs"},"app-integrated-persistent/concert-store.mjs":{"../app-ui-auth/image-policy.mjs":"app-ui-auth/image-policy.mjs","../compat.mjs":"compat.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs"},"app-migration-connected/source-link.mjs":{"../registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs":"registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs","../app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs":"app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs"},"app-migration-connected/source-create.mjs":{"../registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs":"registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs","../app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs":"app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","../app-ui-auth/allocation.mjs":"app-ui-auth/allocation.mjs","../app-ui-auth/concert-links.mjs":"app-ui-auth/concert-links.mjs","./mutation.mjs":"app-migration-connected/mutation.mjs"},"app-migration-connected/source-new.mjs":{"../registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs":"registry/Fanaxy_OrderRegistry_v2.3.1_preview.mjs","../app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs":"app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs","../merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs":"merge-preview/Fanaxy_SafeMerge_v2.3.2_preview.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","../app-ui-auth/allocation.mjs":"app-ui-auth/allocation.mjs","./migration.mjs":"app-migration-connected/migration.mjs","./source-create.mjs":"app-migration-connected/source-create.mjs"},"app-live-runtime/session.mjs":{"../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","../app-incremental/history.mjs":"app-incremental/history.mjs"},"app-live-runtime/graph.mjs":{"../compat.mjs":"compat.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","../onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs":"onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs","../app-attachment-preview/codec.mjs":"app-attachment-preview/codec.mjs","../app-incremental/history.mjs":"app-incremental/history.mjs"},"onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs":{"../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs"},"app-attachment-preview/codec.mjs":{"../compat.mjs":"compat.mjs","../onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","../app-ui-auth/image-policy.mjs":"app-ui-auth/image-policy.mjs"},"app-provider/legacy-photos.mjs":{"../onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs":"onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs","../app-migration-connected/legacy-media.mjs":"app-migration-connected/legacy-media.mjs"},"rpc.mjs":{"./onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs":"onedrive-safe/Fanaxy_VersionStore_v2.3.5_preview.mjs","./app-ui-auth/quick.mjs":"app-ui-auth/quick.mjs","./app-incremental/history.mjs":"app-incremental/history.mjs","./source-browser.mjs":"source-browser.mjs","./app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs":"app-bridge/Fanaxy_AppBridge_v2.2.9_preview.mjs","./app-migration-connected/source-new.mjs":"app-migration-connected/source-new.mjs","./app-ui-auth/image-policy.mjs":"app-ui-auth/image-policy.mjs","./app-ui-auth/concert-links.mjs":"app-ui-auth/concert-links.mjs"},"app-ui-auth/quick.mjs":{},"app-auth-session/Fanaxy_AuthSession_v2.3.21_preview.mjs":{},"app-gas-incremental/sheets-source.mjs":{},"app-host/open-sync.mjs":{"../app-gas-incremental/sheets-source.mjs":"app-gas-incremental/sheets-source.mjs"},"app-host/photo-service.mjs":{"../onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs":"onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs"},"app-host/relay-source.mjs":{"../onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs":"onedrive-direct/Fanaxy_GraphDirectTransport_v2.3.8.mjs","./auto-images.mjs":"app-host/auto-images.mjs"},"app-host/auto-images.mjs":{"../app-migration-connected/source-new.mjs":"app-migration-connected/source-new.mjs"}};const cache=new Map();function load(n){if(cache.has(n))return cache.get(n).exports;if(!Object.hasOwn(factories,n))throw Error("UNKNOWN_MODULE");const m={exports:{}};cache.set(n,m);factories[n](m,m.exports,d=>{if(!Object.hasOwn(links[n],d))throw Error("UNKNOWN_IMPORT");return load(links[n][d])});return m.exports;}globalThis.FanaxyBrowserEngine=Object.freeze(load("index.mjs"));})();
 
-</script><script>// Fanaxy release configuration. All values are identifiers, not secrets. FILL_ values are
-// set only at launch step 1 from the user's own read-only setup report; the page refuses to
-// run while any FILL_ value remains. Never put tokens, passwords or private data here.
+</script><script>// Public source template only. Keep real configuration outside Git and build with --config <local file>.
 window.FANAXY_RELEASE_CONFIG={
- msalClientId:'3ce51c98-312d-4a69-b3de-d0bd389ef2aa', // existing Azure app (needs SPA redirect URI at launch)
- approvedAccount:{homeAccountId:'00000000-0000-0000-9967-a6ce5b308070.9188040d-6c67-4c5b-b112-36a304b66dad',localAccountId:'00000000-0000-0000-9967-a6ce5b308070',tenantId:'9188040d-6c67-4c5b-b112-36a304b66dad',environment:'login.windows.net'},
- approvedDrive:{accountId:'9967a6ce5b308070',driveId:'9967A6CE5B308070',rootId:'9967A6CE5B308070!sea8cc6beffdb43d7976fbc7da445c639'},
- identity:{accountId:'9967a6ce5b308070',driveId:'9967A6CE5B308070',rootId:'9967A6CE5B308070!sea8cc6beffdb43d7976fbc7da445c639',folderId:'9967A6CE5B308070!s7a81dc1c062c49f899fd35680d10624c',mediaFolderId:'9967A6CE5B308070!s1491ebc179104b7596af316b44ff0aff',folderName:'Fanaxy-Data-0c2593b3-b8a8-4dfd-b797-1910d2fe3718',mediaFolderName:'Fanaxy-Media-b7e1de0b-2b7a-4bf1-9d34-90cd22cbabf2'},
- trust:{"scope":"23e12e6c87c297877935b9e054523e560705734b04a91bf0e01e2757c5b535cb","genesisHash":"462623ee238bafd08da924fb0c5b44deb0514779b3f504dc8362136a1c6a2bfa","approvedGenesisStateHash":"11f824e3fc3314c86924b9db41e11492fc44510af70cf883ec1df1032c72032d","approvedGenesisSnapshot":{"app":"1cd2e5d749c230fd25ff3b4dd41cd56e0ab7c2f96268d179fbf5cd233db2ae64","orders":"c7f8997512723cfea830b3abeae7ffa216603138cbd19473b496cb9e422f2e7b","items":"2f882aaa8344689628d70472d2ea28a86d005267909c6b98f59b37e9a7318519","registry":"df7a3d650522495a5571670b9d70fd089fc1f5c4690a66aa166dd96157adab8c"}}, // verbatim from the approved private review file (reviewSha256 below)
- approvedBinding:'960da194e28b2ac724503a4293807e8e48cb630c3eece7f89ae436276eef1bab',
- reviewSha256:'be11dd774e71380d4ed9ac7a64710971f697022c17d9daa9bed44b3047541fea',
- relay:{folderId:'9967A6CE5B308070!s2329269de3a14f069e78e08714eb2467',appId:'0c79b898-1a01-4215-b41d-2e6021b553e5'}, // v2.3.71 Gmail relay app folder (Apps/Fanaxy Gmail Relay)
- google:{clientId:'572542517903-838346ubpiappoibgm0o5632mr74qplq.apps.googleusercontent.com',emailSha256:'52f55def066a34e70692fd1aff6db13f92a6ded949661c53602761290d716ccf',book:'1wg8vLcBEscfiEC6Cz7CElodBLsHEpFD78Cdzec0czC0',title:'Fanaxy｜受控資料移轉 v2.2.5 測試副本',archiveSheetId:1290947824}
+ msalClientId:'FILL_MSAL_CLIENT_ID',
+ approvedAccount:{homeAccountId:'FILL_HOME_ACCOUNT_ID',localAccountId:'FILL_LOCAL_ACCOUNT_ID',tenantId:'FILL_TENANT_ID',environment:'FILL_ENVIRONMENT'},
+ approvedDrive:{accountId:'FILL_GRAPH_ME_ID',driveId:'FILL_DRIVE_ID',rootId:'FILL_ROOT_ID'},
+ identity:{accountId:'FILL_GRAPH_ME_ID',driveId:'FILL_DRIVE_ID',rootId:'FILL_ROOT_ID',folderId:'FILL_DATA_FOLDER_ID',mediaFolderId:'FILL_MEDIA_FOLDER_ID',folderName:'FILL_DATA_FOLDER_NAME',mediaFolderName:'FILL_MEDIA_FOLDER_NAME'},
+ trust:null,
+ approvedBinding:'FILL_BINDING_SHA256',reviewSha256:'FILL_REVIEW_SHA256',
+ relay:{folderId:'FILL_RELAY_FOLDER_ID',appId:'FILL_RELAY_APP_ID'}, // v2.3.71 Gmail relay app folder
+ google:{clientId:'FILL_GOOGLE_CLIENT_ID',emailSha256:'FILL_EMAIL_SHA256',book:'FILL_GOOGLE_BOOK',title:'FILL_GOOGLE_TITLE',archiveSheetId:'FILL_ARCHIVE_SHEET_ID'}
 };
 
-</script><script>// Fanaxy v2.3.114 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
+</script><script>// Fanaxy v2.3.115 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
 // Microsoft: MSAL 4.x redirect login, token cache in localStorage, engine auth session
 // (approved account + drive only). Data: shared browser runtime (OneDrive version chain).
 // Google: optional click-to-connect, open-time source import (read-only, no Gmail scope).
@@ -16150,7 +16354,7 @@ const SCOPES=['https://graph.microsoft.com/User.Read','https://graph.microsoft.c
 const $=id=>document.getElementById(id);
 // v2.3.87: the version, from this file's first line, is shown at the top of the timing panel and (via the build) at
 // the bottom of the home page inside the UI frame.
-const FX_VERSION='v2.3.114';
+const FX_VERSION='v2.3.115';
 // ---- v2.3.77 (A) timing ----
 // ?timing=1 turns the panel on for this device, ?timing=0 off (kept in localStorage because the
 // Microsoft sign-in redirect drops the address query). Times are ms since the page started loading.
