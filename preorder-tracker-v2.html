@@ -10344,7 +10344,7 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
 
  // ── 4. 藝人 tab: 我的星系 + artist pages ───────────────────────
  var fxArtistOpen=null;
- function splitArtists(v){return String(v||'').split(/[、,，\/＆&amp;]+/).map(function(x){return x.trim();}).filter(Boolean);}
+ function splitArtists(v){return String(v||'').split(/[、,，\/]+/).map(function(x){return x.trim();}).filter(Boolean);}
  function seenOf(c){return c.attended===true||c.streamed===true;}
  function artistStats(){
   var map={},t=today0();
@@ -10517,7 +10517,7 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
   var t=today0(),now=new Date(),rows=[];
   (W.data||[]).forEach(function(d){
    if(['done','archived'].indexOf(d.status)!==-1)return;
-   var e=ymd(d.eta),late=e?days(t,e):0,store=d.store?d.store+' · ':'';
+   var e=ymd(d.eta),late=e?days(t,e):0,store=d.shop&amp;&amp;String(d.shop).trim()?String(d.shop).trim()+' · ':'';
    if(d.status!=='arrived'&amp;&amp;e&amp;&amp;late&gt;0)rows.push({kind:'order',id:d.id,tag:'逾期 '+late+' 天',alert:true,name:orderName(d),sub:store+'原定 '+md(e),w:-1e9+(-late)});
    else if(d.paid===false)rows.push({kind:'order',id:d.id,tag:'待付款',name:orderName(d),sub:store+'還沒付款',w:-5e8});
    else if(d.status==='arrived')rows.push({kind:'order',id:d.id,tag:'待取貨',name:orderName(d),sub:store+'已到貨',w:-4e8});
@@ -10548,7 +10548,7 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
   (W.concertData||[]).forEach(function(c){if(!c||(c.status!=='picked'&amp;&amp;c.status!=='pickup'))return;var d=ymd(c.date);if(!d||!Number.isSafeInteger(c.price)||c.price&lt;=0||!c.currency)return;
    out.push({kind:'ticket',d:d,cur:c.currency,cat:'演唱會',amount:c.price,artists:splitArtists(c.artist),show:c});});
   (W.data||[]).forEach(function(o){var a=o&amp;&amp;o.allocation;if(!a||!o.currency||o.cancelled)return;var d=ymd(o.date);if(!d)return;
-   function add(cat,n){if(!Number.isSafeInteger(n)||n&lt;=0||cat==='演唱會'||cat==='待分類')return;out.push({kind:'order',d:d,cur:o.currency,cat:CATN.indexOf(cat)&lt;0?'其他':cat,amount:n,store:String(o.store||'其他').trim()||'其他'});}
+   function add(cat,n){if(!Number.isSafeInteger(n)||n&lt;=0||cat==='演唱會'||cat==='待分類')return;out.push({kind:'order',d:d,cur:o.currency,cat:CATN.indexOf(cat)&lt;0?'其他':cat,amount:n,store:String(o.shop||'').trim()||'未填店家'});}
    if(a.mode==='whole'){if(a.owner==='personal')add(a.category,o.amount);}
    else if(Array.isArray(a.parts))a.parts.forEach(function(p){if(p&amp;&amp;p.owner==='personal')add(p.category,p.amount);});});
   return out;
@@ -10899,7 +10899,7 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
  }
  if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',boot);else boot();
 })();
-&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.116&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
+&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.117&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
 &lt;/html&gt;"></iframe></template><script>const fxVariant="v2";// This parent persists only the isolated synthetic route, never tokens or business data.
 const fxKey='fanaxy.synthetic.ui.v2329.'+fxVariant;
 window.addEventListener('message',e=>{
@@ -16758,7 +16758,7 @@ window.FANAXY_RELEASE_CONFIG={
  google:{clientId:'572542517903-838346ubpiappoibgm0o5632mr74qplq.apps.googleusercontent.com',emailSha256:'52f55def066a34e70692fd1aff6db13f92a6ded949661c53602761290d716ccf',book:'1wg8vLcBEscfiEC6Cz7CElodBLsHEpFD78Cdzec0czC0',title:'Fanaxy｜受控資料移轉 v2.2.5 測試副本',archiveSheetId:1290947824}
 };
 
-</script><script>// Fanaxy v2.3.116 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
+</script><script>// Fanaxy v2.3.117 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
 // Microsoft: MSAL 4.x redirect login, token cache in localStorage, engine auth session
 // (approved account + drive only). Data: shared browser runtime (OneDrive version chain).
 // Google: optional click-to-connect, open-time source import (read-only, no Gmail scope).
@@ -16783,7 +16783,7 @@ const SCOPES=['https://graph.microsoft.com/User.Read','https://graph.microsoft.c
 const $=id=>document.getElementById(id);
 // v2.3.87: the version, from this file's first line, is shown at the top of the timing panel and (via the build) at
 // the bottom of the home page inside the UI frame.
-const FX_VERSION='v2.3.116';
+const FX_VERSION='v2.3.117';
 // ---- v2.3.77 (A) timing ----
 // ?timing=1 turns the panel on for this device, ?timing=0 off (kept in localStorage because the
 // Microsoft sign-in redirect drops the address query). Times are ms since the page started loading.
