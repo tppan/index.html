@@ -10593,16 +10593,21 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
  var cardCache={},miniCache={},singleCache={};
  function posterEntry(cache,c,cls,full){
   var key=String(c.id),ref=typeof c.cover==='string'?c.cover:'',ent=cache[key];
-  if(ent&amp;&amp;ent.ref===ref)return ent;
+  if(ent&amp;&amp;ent.ref===ref){if(ref&amp;&amp;!ent.img.getAttribute('src')&amp;&amp;!ent.up&amp;&amp;!ent.wait){ent.lvl=0;loadPoster(ent,full);}return ent;}
   var b=el('button',cls),ps=el('span',cls.indexOf('fxv-mini')===0?'fxv-next-thumb':'fxv-poster'),img=el('img');b.type='button';b.setAttribute('data-id',key);img.alt='';img.hidden=true;img.decoding='async';
   if(ps.className==='fxv-poster')ps.innerHTML='&lt;span class=&quot;fxv-hero-stars&quot; aria-hidden=&quot;true&quot;&gt;&lt;/span&gt;';ps.appendChild(img);b.appendChild(ps);
   ent=cache[key]={b:b,img:img,ref:ref,lvl:0,up:false};
   img.onload=function(){img.hidden=false;};img.onerror=function(){if(ent.lvl&lt;2)img.hidden=true;};
-  if(!ref)return ent;
-  if(ref.indexOf('onedrive:')!==0){img.src=ref;ent.lvl=2;return ent;}
-  if(full)upgradePoster(ent);
-  else if(typeof poolResolve==='function'){ent.lvl=1;poolResolve(ref,function(u){if(u&amp;&amp;ent.lvl&lt;2&amp;&amp;!img.getAttribute('src'))img.src=u;},typeof resolveThumb==='function'?resolveThumb:undefined);}
+  if(ref)loadPoster(ent,full);
   return ent;
+ }
+ // v2.3.121: a lookup that gave no address (not signed in yet, or it failed) is tried again the next time the card is drawn.
+ function loadPoster(ent,full){
+  var ref=ent.ref,img=ent.img;
+  if(ref.indexOf('onedrive:')!==0){img.src=ref;ent.lvl=2;return;}
+  if(full)return upgradePoster(ent);
+  if(typeof poolResolve!=='function')return;
+  ent.lvl=1;ent.wait=true;poolResolve(ref,function(u){ent.wait=false;if(!u){if(!img.getAttribute('src'))ent.lvl=0;return;}if(ent.lvl&lt;2&amp;&amp;!img.getAttribute('src'))img.src=u;},typeof resolveThumb==='function'?resolveThumb:undefined);
  }
  function upgradePoster(ent){
   if(!ent||!ent.ref||ent.lvl&gt;=2||ent.up)return;
@@ -10657,14 +10662,16 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
    if(pos&lt;2)upgradePoster(ent);
    return b;
   }
-  // v2.3.120 (TP): the cards behind are spread evenly over the whole width to the right of the front card, so the last
-  // one ends at the right edge (before: a fixed small step left the right side empty).
+  // v2.3.120 (TP): the cards behind fill the whole width to the right of the front card, the last one ending at the right edge.
+  // v2.3.121 (TP 「現在最右邊露出來的範圍最大 想要每一張都是一樣多」): the cards get smaller further back, so an even step
+  // between their left edges left the last card showing far more than the others. Now each card's visible strip (its
+  // right edge after scaling, minus the right edge of the card in front) is the same width for every card, the last included.
   function layoutStack(){
    var cards=[].slice.call(stack.querySelectorAll('.fxv-card'));var n=cards.length;
    var cw=Math.min((W.innerWidth||390)*.58,240),boxW=stack.clientWidth||Math.min((W.innerWidth||390)-40,600);
    function scl(k){return Math.max(.7,1-.06*k-.04);}
-   var step=n&gt;1?Math.max(0,(boxW-2-cw*scl(n-1))/(n-1)):0;
-   cards.forEach(function(cd){var k=+(/fxv-card-(\d+)/.exec(cd.className)||[0,0])[1];if(!k){cd.style.transform='';cd.style.opacity='';return;}var sc=scl(k),op=Math.max(.45,1-.1*k);cd.style.transform='translate('+(step*k).toFixed(1)+'px,'+((1-sc)/2*100).toFixed(1)+'%) scale('+sc.toFixed(3)+')';cd.style.opacity=op.toFixed(2);});
+   var strip=n&gt;1?Math.max(0,(boxW-2-cw)/(n-1)):0;
+   cards.forEach(function(cd){var k=+(/fxv-card-(\d+)/.exec(cd.className)||[0,0])[1];if(!k){cd.style.transform='';cd.style.opacity='';return;}var sc=scl(k),op=Math.max(.45,1-.1*k),x=cw+strip*k-cw*sc;cd.style.transform='translate('+x.toFixed(1)+'px,'+((1-sc)/2*100).toFixed(1)+'%) scale('+sc.toFixed(3)+')';cd.style.opacity=op.toFixed(2);});
   }
   curLayout=layoutStack;
   function draw(){
@@ -10687,7 +10694,12 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
    info.append(k2,dl,nm,sub);
    var mw=[];
    order.slice(1,3).forEach(function(s,ix){var sd=ymd(s.date),ent=posterEntry(miniCache,s,'fxv-mini',false),m=ent.b;
-    var tx=m.querySelector('.fxv-mini-text')||m.appendChild(el('span','fxv-mini-text'));tx.innerHTML='&lt;strong&gt;'+pad(sd.getMonth()+1)+'.'+pad(sd.getDate())+'&lt;/strong&gt;&lt;span&gt;'+esc(s.artist||s.name||'未命名演出')+'&lt;/span&gt;';
+    // v2.3.121 (TP 「下面想要資訊完整一點」): each of the next two shows gets its own full-width row with the date and
+    // weekday, the countdown, the artist and show name, the venue and the ticket status.
+    var tx=m.querySelector('.fxv-mini-text')||m.appendChild(el('span','fxv-mini-text')),st2=s.name&amp;&amp;s.name!==s.artist?s.name:'';
+    tx.innerHTML='&lt;span class=&quot;fxv-mini-when&quot;&gt;&lt;strong&gt;'+pad(sd.getMonth()+1)+'.'+pad(sd.getDate())+'&lt;/strong&gt;&lt;em&gt;'+WEEK[sd.getDay()]+'&lt;/em&gt;'+(sd.getFullYear()!==new Date().getFullYear()?'&lt;small&gt;'+sd.getFullYear()+'&lt;/small&gt;':'')+'&lt;i&gt;'+esc(countdown(sd))+'&lt;/i&gt;&lt;/span&gt;'
+     +'&lt;span class=&quot;fxv-mini-name&quot;&gt;'+esc([s.artist||s.name||'未命名演出',st2].filter(Boolean).join(' · '))+'&lt;/span&gt;'
+     +'&lt;span class=&quot;fxv-mini-sub&quot;&gt;'+esc([s.venue,statusText(s)].filter(Boolean).join(' · '))+'&lt;/span&gt;';
     m.onclick=function(){stackIdx=(stackIdx+ix+1)%up.length;draw();};mw.push(m);});
    [].slice.call(mini.children).forEach(function(ch){if(mw.indexOf(ch)&lt;0)ch.remove();});
    mw.forEach(function(m){mini.appendChild(m);});
@@ -10977,15 +10989,16 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
  '.fxv-card:not(.fxv-card-0){transform-origin:left top}.fxv-card:not(.fxv-card-0) .fxv-poster{box-shadow:0 10px 22px rgba(30,45,75,.18)}',
  '.fxv-stack-count{position:absolute;z-index:4;top:14px;left:calc(min(58vw,240px) - 46px);padding:4px 9px;border-radius:12px;background:var(--surface,#FBFCFC);color:var(--accent);font-size:11px;box-shadow:0 6px 16px rgba(30,45,75,.18)}',
  '.fxv-stack-info{display:flex;flex-direction:column;gap:6px;margin-top:12px}',
- '.fxv-stack-mini{display:flex;gap:8px;margin-top:14px}.fxv-stack-mini:empty{display:none}',
+ '.fxv-stack-mini{display:flex;flex-direction:column;gap:8px;margin-top:14px}.fxv-stack-mini:empty{display:none}',
  '.fxv-single{display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none;margin:4px -20px 0;padding:4px 20px 18px;scroll-padding:0 20px}.fxv-single::-webkit-scrollbar{display:none}',
  '.fxv-scard{flex:0 0 min(72vw,290px);scroll-snap-align:start;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}.fxv-scard .fxv-poster{width:100%;max-width:none;border-radius:18px;box-shadow:0 14px 28px rgba(30,45,75,.24)}',
  '.fxv-single-count{margin:-6px 0 4px;text-align:center;font-size:11px;letter-spacing:.12em;color:var(--text2)}.fxv-next2{margin-top:10px}.fxv-next2-kick{font-size:10px;letter-spacing:.2em;color:var(--text2);margin-bottom:2px}',
  '.fxv-next2-row{display:flex;align-items:center;gap:14px;width:100%;padding:14px 0;border:0;border-top:1px solid var(--border);background:none;font:inherit;color:var(--text);text-align:left;cursor:pointer}.fxv-next2-kick+.fxv-next2-row{border-top:0}',
  '.fxv-next2-date{width:62px;flex:none;display:flex;flex-direction:column;align-items:flex-start;line-height:1}.fxv-next2-date strong{font-family:Arial,Helvetica,sans-serif;font-size:24px;font-weight:700;color:var(--text)}.fxv-next2-date em{font-style:normal;font-size:11px;letter-spacing:.16em;color:var(--accent);margin-top:4px}.fxv-next2-date small{font-size:11px;color:var(--text2);margin-top:2px}',
  '.fxv-next2-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.fxv-next2-name{font-size:15px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}.fxv-next2-sub{font-size:12px;color:var(--text2);line-height:1.4}',
- '.fxv-mini{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:8px;border:0;border-radius:12px;background:var(--surface,#FBFCFC);box-shadow:0 6px 16px rgba(30,45,75,.08);font:inherit;color:var(--text);text-align:left;cursor:pointer}',
- '.fxv-mini .fxv-next-thumb{width:28px}.fxv-mini-text{display:flex;flex-direction:column;min-width:0}.fxv-mini-text strong{font-family:Arial,Helvetica,sans-serif;font-size:13px}.fxv-mini-text span{font-size:11px;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+ '.fxv-mini{flex:none;width:100%;min-width:0;display:flex;align-items:center;gap:12px;padding:10px 12px;border:0;border-radius:12px;background:var(--surface,#FBFCFC);box-shadow:0 6px 16px rgba(30,45,75,.08);font:inherit;color:var(--text);text-align:left;cursor:pointer}',
+ '.fxv-mini .fxv-next-thumb{width:44px}.fxv-mini-text{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}.fxv-mini-when{display:flex;align-items:baseline;gap:6px;line-height:1.2}.fxv-mini-when strong{font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:700;color:var(--text)}.fxv-mini-when em{font-style:normal;font-size:10px;letter-spacing:.14em;color:var(--accent)}.fxv-mini-when small{font-size:11px;color:var(--text2)}.fxv-mini-when i{font-style:normal;margin-left:auto;font-size:11px;color:var(--text2);white-space:nowrap}',
+ '.fxv-mini-name{font-size:14px;font-weight:600;color:var(--text);line-height:1.35;overflow-wrap:anywhere}.fxv-mini-sub{font-size:12px;color:var(--text2);line-height:1.4;overflow-wrap:anywhere}',
  'button.fxv-spend-total{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;align-items:center}',
  '.fxv-mask{display:none;font-family:Arial,Helvetica,sans-serif;font-size:22px;letter-spacing:.18em;color:var(--text)}.fxv-eye{display:inline-flex;color:var(--text2);margin-left:4px}',
  '.fxv-hide .fxv-spend-total strong,.fxv-hide .fxv-spend-diff,.fxv-hide .fxv-split,.fxv-hide .fxv-legend,.fxv-hide .fxv-spend-other{display:none}.fxv-hide .fxv-mask{display:inline}',
@@ -11101,7 +11114,7 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
  }
  if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',boot);else boot();
 })();
-&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.120&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
+&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.121&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
 &lt;/html&gt;"></iframe></template><script>const fxVariant="v2";// This parent persists only the isolated synthetic route, never tokens or business data.
 const fxKey='fanaxy.synthetic.ui.v2329.'+fxVariant;
 window.addEventListener('message',e=>{
@@ -16960,7 +16973,7 @@ window.FANAXY_RELEASE_CONFIG={
  google:{clientId:'572542517903-838346ubpiappoibgm0o5632mr74qplq.apps.googleusercontent.com',emailSha256:'52f55def066a34e70692fd1aff6db13f92a6ded949661c53602761290d716ccf',book:'1wg8vLcBEscfiEC6Cz7CElodBLsHEpFD78Cdzec0czC0',title:'Fanaxy｜受控資料移轉 v2.2.5 測試副本',archiveSheetId:1290947824}
 };
 
-</script><script>// Fanaxy v2.3.120 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
+</script><script>// Fanaxy v2.3.121 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
 // Microsoft: MSAL 4.x redirect login, token cache in localStorage, engine auth session
 // (approved account + drive only). Data: shared browser runtime (OneDrive version chain).
 // Google: optional click-to-connect, open-time source import (read-only, no Gmail scope).
@@ -16985,7 +16998,7 @@ const SCOPES=['https://graph.microsoft.com/User.Read','https://graph.microsoft.c
 const $=id=>document.getElementById(id);
 // v2.3.87: the version, from this file's first line, is shown at the top of the timing panel and (via the build) at
 // the bottom of the home page inside the UI frame.
-const FX_VERSION='v2.3.120';
+const FX_VERSION='v2.3.121';
 // ---- v2.3.77 (A) timing ----
 // ?timing=1 turns the panel on for this device, ?timing=0 off (kept in localStorage because the
 // Microsoft sign-in redirect drops the address query). Times are ms since the page started loading.
