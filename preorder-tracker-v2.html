@@ -9101,7 +9101,7 @@ const fxWhy=r=&gt;['STALE_HEAD','STALE_CONCERT_HEAD'].includes(r.reason)?'資料
  const cs=document.createElement('style');cs.textContent='#fx-concert-review[hidden]{display:none!important}body.fx-session-blocked #undoBar{visibility:hidden!important;pointer-events:none!important}';document.head.append(cs);
  function csay(t,can=false){if(!can&amp;&amp;!concertIntent&amp;&amp;window.fxNote){concertMessage.textContent=t;concertReview.hidden=true;window.fxNote(t);return;}concertMessage.textContent=t;concertReview.hidden=false;cy.hidden=!can;}
  const cpermit=()=&gt;authorized&amp;&amp;backendReady&amp;&amp;!working&amp;&amp;!pendingIntent&amp;&amp;!concertWorking&amp;&amp;!concertImageWorking&amp;&amp;!imageWorking&amp;&amp;!concertIntent;
- const cfields={name:'name',date:'date',artist:'artist',venue:'venue',type:'type',liveUrl:'live-url',organizer:'organizer',showTime:'show-time',ticketSite:'ticket-site',saleDate:'sale-date',saleClock:'sale-clock',ticketUrl:'ticket-url',memberStart:'member-start',memberEnd:'member-end',memberUrl:'member-url',presaleCode:'presale-code',sponsorStart:'sponsor-start',sponsorEnd:'sponsor-end',sponsorUrl:'sponsor-url',sponsorElig:'sponsor-elig',sponsorCode:'sponsor-code',ticketType:'ticket-type',seatRow:'seat-row',seatNum:'seat-num',pickup:'pickup',pickupSeq:'pickup-seq',pickupCode:'pickup-code',note:'note',currency:'currency',subtitle:'subtitle'};
+ const cfields={name:'name',date:'date',artist:'artist',venue:'venue',type:'type',liveUrl:'live-url',organizer:'organizer',showTime:'show-time',ticketSite:'ticket-site',saleDate:'sale-date',saleClock:'sale-clock',ticketUrl:'ticket-url',memberStart:'member-start',memberEnd:'member-end',memberUrl:'member-url',presaleCode:'presale-code',sponsorStart:'sponsor-start',sponsorEnd:'sponsor-end',sponsorUrl:'sponsor-url',sponsorElig:'sponsor-elig',sponsorCode:'sponsor-code',ticketType:'ticket-type',seatRow:'seat-row',seatNum:'seat-num',pickup:'pickup',pickupSeq:'pickup-seq',pickupCode:'pickup-code',note:'note',currency:'currency',subtitle:'subtitle',sponsorName:'sponsor-name',sponsorMore:'sponsor-more'};
  function cform(){const v=Object.fromEntries(Object.entries(cfields).map(([key,id])=&gt;[key,gv('c-'+id).trim()]));for(const [k,id] of [['price','price'],['shipFee','ship-fee']]){const t=gv('c-'+id);v[k]=t===''?null:Number(t);}return {...v,status:currentConcertStatus,coverColor:cvColorManual?gv('c-cover-color'):'',coverAccent:typeof cvAcc2Manual!=='undefined'&amp;&amp;cvAcc2Manual?gv('c-acc2-color'):'',accentMode:typeof cvAccMode!=='undefined'&amp;&amp;cvAccMode!=='auto'?cvAccMode:'',accentColor:typeof cvAccMode!=='undefined'&amp;&amp;cvAccMode==='manual'?gv('c-acc-color'):''};}
  window.openConcertModal=function(id){if(!cpermit())return;if(id&amp;&amp;!concertEditable.has(id))return csay('這場目前不能修改。');concertFormEpoch++;concertFormAuth=authEpoch;concertFormId=id||null;concertFormRevision=concertRevision;concertFormHead=structuredClone(head);originalConcertModal(id);const old=concertData.find(x=&gt;x.id===id);concertMedia={cover:old?.cover||'',autoColor:old?.autoColor||'',autoTextColor:old?.autoTextColor||''};if(id){const c=concertData.find(x=&gt;x.id===id);for(const [key,field] of [['price','c-price'],['shipFee','c-ship-fee']])if(document.getElementById(field))document.getElementById(field).value=c[key]??'';}try{fxFormOpen={id:concertFormId,form:cform(),media:structuredClone(concertMedia)};}catch(_){fxFormOpen=null;}};
  window.closeConcertModal=function(){if(concertWorking||concertIntent)return;concertFormEpoch++;originalConcertModalClose();concertFormId=null;concertMedia=null;};
@@ -9997,7 +9997,8 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
   if(!isLive){
    var mStart=c.memberStart||(c.presaleDate?c.presaleDate+'T'+(c.presaleClock||'00:00'):''),mUrl=c.memberUrl||c.presaleUrl||'';
    if(mStart||c.memberEnd||mUrl||c.presaleCode)ph.push({k:'member',lab:'會員優先購',start:mStart,end:c.memberEnd,txt:rng(mStart,c.memberEnd),u:mUrl,code:c.presaleCode});
-   if(c.sponsorStart||c.sponsorEnd||c.sponsorUrl||c.sponsorElig||c.sponsorCode)ph.push({k:'sponsor',lab:'贊助商優先購',start:c.sponsorStart,end:c.sponsorEnd,txt:rng(c.sponsorStart,c.sponsorEnd),u:c.sponsorUrl,code:c.sponsorCode,elig:c.sponsorElig});
+   // v2.3.123: each sponsor gets its own row, named when it has a name (贊助商優先購 · 國泰世華)
+   (typeof fxSponsors==='function'?fxSponsors(c):(c.sponsorStart||c.sponsorEnd||c.sponsorUrl||c.sponsorElig||c.sponsorCode?[{key:'sponsor',name:'',start:c.sponsorStart,end:c.sponsorEnd,url:c.sponsorUrl,elig:c.sponsorElig,code:c.sponsorCode}]:[])).forEach(function(sp){ph.push({k:sp.key,lab:'贊助商優先購'+(sp.name?' · '+sp.name:''),start:sp.start,end:sp.end,txt:rng(sp.start,sp.end),u:sp.url,code:sp.code,elig:sp.elig});});
   }
   var stm=String(c.saleTime||'').match(/(\d{1,2}):(\d\d)/);
   if(c.saleTime||c.saleDate||c.ticketUrl)ph.push({k:'sale',lab:'一般售票',start:c.saleDate||'',txt:c.saleDate?md(c.saleDate)+(stm?' '+(stm[1].length&lt;2?'0':'')+stm[1]+':'+stm[2]:''):(c.saleTime||''),u:c.ticketUrl});
@@ -10158,6 +10159,74 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
  Object.keys(FORMS).forEach(function(id){try{show(id,FORMS[id].groups[0][0]);}catch(e){}});
  window.fxEditGroupsTest=Object.freeze({show:show,tag:tag});
 })();
+&lt;/script&gt;&lt;script&gt;// v2.3.123 (TP 2026-12-20 「可以自己加贊助商優先購區塊的功能 有兩個贊助商」): a show can have more than one 贊助商優先購.
+// The first sponsor keeps the old fields (sponsorStart/End/Url/Elig/Code) and gets a name (sponsorName); further
+// sponsors (at most 3 more) are kept as a JSON list in sponsorMore, each {name,start,end,url,elig,code}. Both fields are
+// optional in the engine, so shows saved before this version read and save as before.
+(function(){
+ var W=window,D=document;
+ var KEYS=['name','start','end','url','elig','code'],MAX_MORE=3;
+ function parseMore(v){if(!v||typeof v!=='string')return [];try{var a=JSON.parse(v);return Array.isArray(a)?a.filter(function(s){return s&amp;&amp;typeof s==='object';}).slice(0,MAX_MORE).map(function(s){var o={};KEYS.forEach(function(k){o[k]=typeof s[k]==='string'?s[k]:'';});return o;}):[];}catch(e){return [];}}
+ // Every sponsor of a show, the first one first. key is what the detail page and the calendar use: 'sponsor' for the
+ // first (as before) and 'sponsor:1', 'sponsor:2' … for the others.
+ W.fxSponsors=function(c){
+  if(!c)return [];var out=[];
+  if(c.sponsorStart||c.sponsorEnd||c.sponsorUrl||c.sponsorElig||c.sponsorCode||c.sponsorName)out.push({key:'sponsor',name:String(c.sponsorName||'').trim(),start:c.sponsorStart||'',end:c.sponsorEnd||'',url:c.sponsorUrl||'',elig:c.sponsorElig||'',code:c.sponsorCode||''});
+  parseMore(c.sponsorMore).forEach(function(s,i){if(KEYS.some(function(k){return s[k];}))out.push({key:'sponsor:'+(i+1),name:s.name.trim(),start:s.start,end:s.end,url:s.url,elig:s.elig,code:s.code});});
+  return out;
+ };
+ W.fxSponsorLabel=function(s){return '贊助商優先購'+(s&amp;&amp;s.name?' · '+s.name:'');};
+ W.fxSponsorOf=function(c,key){var l=W.fxSponsors(c);for(var i=0;i&lt;l.length;i++)if(l[i].key===key)return l[i];return null;};
+
+ // ── edit page ──
+ function el(t,cls,txt){var e=D.createElement(t);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
+ function group(label,input){var g=el('div','form-group');g.appendChild(el('label','form-label',label));g.appendChild(input);return g;}
+ function input(cls,type,ph){var i=el('input','form-input '+cls);i.type=type||'text';if(ph)i.placeholder=ph;return i;}
+ var list=null,addB=null,hidden=null;
+ function sync(){
+  if(!hidden||!list)return;
+  var rows=[].map.call(list.querySelectorAll('.fx-sp-block'),function(b){var o={};KEYS.forEach(function(k){var f=b.querySelector('.fx-sp-'+k);o[k]=f?String(f.value||'').trim():'';});return o;}).filter(function(o){return KEYS.some(function(k){return o[k];});});
+  hidden.value=rows.length?JSON.stringify(rows):'';
+  if(addB)addB.hidden=list.querySelectorAll('.fx-sp-block').length&gt;=MAX_MORE;
+  [].forEach.call(list.querySelectorAll('.fx-sp-block'),function(b,i){var t=b.querySelector('.fx-sp-title');if(t)t.textContent='贊助商 '+(i+2);});
+ }
+ function block(s){
+  s=s||{};var b=el('div','fx-sp-block'),head=el('div','fx-sp-head'),t=el('span','fx-sp-title'),rm=el('button','fx-sp-remove','移除');rm.type='button';
+  rm.onclick=function(){b.remove();sync();};head.append(t,rm);b.appendChild(head);
+  var nm=input('fx-sp-name','text','例：台新銀行'),st=input('fx-sp-start','datetime-local'),en=input('fx-sp-end','datetime-local'),u=input('fx-sp-url','url','https://'),el2=input('fx-sp-elig','text','選填，例：台新卡友'),cd=input('fx-sp-code','text','選填');
+  nm.value=s.name||'';st.value=s.start||'';en.value=s.end||'';u.value=s.url||'';el2.value=s.elig||'';cd.value=s.code||'';
+  var row=el('div','form-row');row.append(group('開始時間',st),group('結束時間',en));
+  b.append(group('贊助商名稱',nm),row,group('售票連結',u),group('優先購資格',el2),group('預購碼',cd));
+  b.addEventListener('input',sync);b.addEventListener('change',sync);
+  return b;
+ }
+ function install(){
+  if(D.getElementById('c-sponsor-more'))return true;
+  var code=D.getElementById('c-sponsor-code'),start=D.getElementById('c-sponsor-start');if(!code||!start)return false;
+  var codeGroup=code.closest('.form-group'),startRow=start.closest('.form-row');if(!codeGroup||!startRow)return false;
+  // name of the first sponsor, right under its heading
+  var nm=input('','text','例：國泰世華');nm.id='c-sponsor-name';startRow.parentNode.insertBefore(group('贊助商名稱',nm),startRow);
+  var sub=startRow.previousElementSibling&amp;&amp;startRow.previousElementSibling.previousElementSibling;if(sub&amp;&amp;sub.classList.contains('form-subhead')){var n=sub.querySelector('.sub-note');if(n)n.textContent='信用卡、主辦會員，可加多個';}
+  list=el('div','fx-sp-list');list.id='c-sponsor-more-list';
+  addB=el('button','fx-sp-add','＋ 新增贊助商');addB.type='button';addB.onclick=function(){if(list.querySelectorAll('.fx-sp-block').length&gt;=MAX_MORE)return;var b=block();list.appendChild(b);sync();var f=b.querySelector('.fx-sp-name');if(f)try{f.focus();}catch(e){}};
+  hidden=el('input');hidden.type='hidden';hidden.id='c-sponsor-more';
+  codeGroup.after(list);list.after(addB);addB.after(hidden);
+  if(!D.getElementById('fx-sp-style')){var st=el('style');st.id='fx-sp-style';st.textContent='.fx-sp-list{display:flex;flex-direction:column;gap:12px;margin-top:4px}.fx-sp-block{padding:14px 14px 4px;border-radius:14px;background:var(--surface2,#F3F6FA);box-shadow:inset 0 0 0 1px var(--border,#CCD3DA)}.fx-sp-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.fx-sp-title{font-size:14px;font-weight:600;color:var(--text)}.fx-sp-remove{background:none;border:0;padding:6px 0 6px 12px;font:inherit;font-size:13px;color:var(--danger,#A5503A);cursor:pointer}.fx-sp-add{display:block;width:100%;margin:12px 0 6px;padding:12px;border-radius:12px;border:1px dashed var(--accent,#384E78);background:none;font:inherit;font-size:14px;color:var(--accent,#384E78);cursor:pointer}.fx-sp-add[hidden]{display:none}';D.head.appendChild(st);}
+  return true;
+ }
+ function fill(c){
+  if(!install())return;
+  D.getElementById('c-sponsor-name').value=c&amp;&amp;c.sponsorName||'';
+  list.innerHTML='';parseMore(c&amp;&amp;c.sponsorMore).forEach(function(s){list.appendChild(block(s));});sync();
+ }
+ W.fxSponsorFill=fill;
+ install();
+ var open0=W.openConcertModal;
+ if(typeof open0==='function'){
+  W.openConcertModal=function(id){var r=open0.apply(this,arguments);try{var c=id&amp;&amp;typeof concertData!=='undefined'?concertData.find(function(x){return x.id===id;}):null;fill(c||null);}catch(e){}return r;};
+  try{Object.keys(open0).forEach(function(k){W.openConcertModal[k]=open0[k];});}catch(e){}
+ }
+})();
 &lt;/script&gt;&lt;script&gt;// v2.3.109: 加入行事曆. TP (Chrome, v2.3.108): the calendar button did nothing. The page builds an .ics file and
 // downloads it, but the V2 screen runs in a sandboxed frame that may not download files (and its alerts are not
 // shown), so Chrome dropped it silently. Now the frame only builds the file text and hands it to the outer page
@@ -10193,10 +10262,12 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
    s=icsStamp(mStart);e=c.memberEnd?icsStamp(c.memberEnd):addHour(s,1);summary='【會員優先購】'+name;
    var mUrl=c.memberUrl||c.presaleUrl||'';
    if(c.presaleCode)lines.push('會員預購碼：'+c.presaleCode);if(mUrl)lines.push('售票連結：'+mUrl);
-  }else if(kind==='sponsor'){
-   if(!c.sponsorStart){note('這場沒有贊助商優先購時間');return;}
-   s=icsStamp(c.sponsorStart);e=c.sponsorEnd?icsStamp(c.sponsorEnd):addHour(s,1);summary='【贊助商優先購】'+name;
-   if(c.sponsorElig)lines.push('優先購資格：'+c.sponsorElig);if(c.sponsorCode)lines.push('預購碼：'+c.sponsorCode);if(c.sponsorUrl)lines.push('售票連結：'+c.sponsorUrl);
+  }else if(/^sponsor(:\d+)?$/.test(String(kind))){
+   // v2.3.123: 'sponsor' is the first sponsor, 'sponsor:1' … the further ones; the name goes into the title
+   var sp=typeof fxSponsorOf==='function'?fxSponsorOf(c,kind):(kind==='sponsor'?{name:'',start:c.sponsorStart,end:c.sponsorEnd,url:c.sponsorUrl,elig:c.sponsorElig,code:c.sponsorCode}:null);
+   if(!sp||!sp.start){note('這場沒有這個贊助商優先購的時間');return;}
+   s=icsStamp(sp.start);e=sp.end?icsStamp(sp.end):addHour(s,1);summary='【贊助商優先購'+(sp.name?'・'+sp.name:'')+'】'+name;
+   if(sp.elig)lines.push('優先購資格：'+sp.elig);if(sp.code)lines.push('預購碼：'+sp.code);if(sp.url)lines.push('售票連結：'+sp.url);
   }else if(kind==='sale'){
    if(!c.saleDate){note('這場沒有一般售票時間');return;}
    s=icsStampDC(c.saleDate,c.saleClock);e=s;summary='【售票】'+name;
@@ -10562,9 +10633,11 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
    var who=c.artist?String(c.artist).split(/[、,，]/)[0].trim():(c.name||'');
    var title=(who||'未命名演出')+(c.venue?' · '+c.venue:'');
    if((c.status||'unpurchased')==='unpurchased'){
-    [[c.memberStart,'會員優先購'],[c.sponsorStart,'贊助商優先購'],[c.saleDate?c.saleDate+'T'+(c.saleClock||'00:00'):'','開賣']].forEach(function(o){var s=stamp(o[0]);if(!s)return;var dd=days(s,now);if(s&lt;now||dd&gt;14)return;
+    // v2.3.123: one reminder for each sponsor, with the sponsor's name after the show
+    var sps=typeof W.fxSponsors==='function'?W.fxSponsors(c):[{start:c.sponsorStart,name:''}];
+    [[c.memberStart,'會員優先購','']].concat(sps.map(function(sp){return [sp.start,'贊助商優先購',sp.name];}),[[c.saleDate?c.saleDate+'T'+(c.saleClock||'00:00'):'','開賣','']]).forEach(function(o){var s=stamp(o[0]);if(!s)return;var dd=days(s,now);if(s&lt;now||dd&gt;14)return;
      var hm=/T\d{2}:\d{2}/.test(String(o[0]))?' '+pad(s.getHours())+':'+pad(s.getMinutes()):'';
-     rows.push({kind:'concert',id:c.id,tag:md(s)+' '+o[1],name:title,sub:(c.ticketSite?c.ticketSite+' · ':'')+md(s)+hm,w:s-now});});
+     rows.push({kind:'concert',id:c.id,tag:md(s)+' '+o[1],name:title+(o[2]?' · '+o[2]:''),sub:(c.ticketSite?c.ticketSite+' · ':'')+md(s)+hm,w:s-now});});
    }
    if(STACK_ONLY_SEATED&amp;&amp;(c.status||'unpurchased')==='unpurchased'&amp;&amp;!hasSeat(c)){var du=ymd(c.date);if(du&amp;&amp;du&gt;=t&amp;&amp;!rows.some(function(r){return r.kind==='concert'&amp;&amp;r.id===c.id;}))rows.push({kind:'concert',id:c.id,tag:'還沒買票',name:title,sub:'演出 '+md(du),w:9e11+(du-t)});}
    if(c.status==='pickup'){var d0=ymd(c.date);if(d0&amp;&amp;days(d0,t)&gt;=0&amp;&amp;days(d0,t)&lt;=14)rows.push({kind:'concert',id:c.id,tag:'待取票',name:title,sub:'演出 '+md(d0)+(c.pickup?' · '+c.pickup:''),w:(d0-t)+1});}
@@ -11134,7 +11207,7 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
  // TP: re-uploading a poster and pressing 儲存 jumped back to the edit page with no word why. Since v2.3.97 a failed
  // save shows nothing (TP: keep notifications to a minimum), so the reason was never visible. A save that leaves the
  // edit page open is a tap that did nothing, so the reason now stays as one line above 儲存 until the next try.
- var WHY={STALE_CONCERT_HEAD:'資料在別處有更新，這次沒有儲存。請關閉後重新打開這場再存一次。',STALE_HEAD:'資料在別處有更新，這次沒有儲存。請關閉後重新打開這場再存一次。',
+ var WHY={INVALID_SPONSOR:'贊助商優先購的時間或連結格式不對（結束時間要在開始之後，連結要以 https:// 開頭）。',PRESALE_RANGE:'優先購的結束時間要在開始時間之後。',STALE_CONCERT_HEAD:'資料在別處有更新，這次沒有儲存。請關閉後重新打開這場再存一次。',STALE_HEAD:'資料在別處有更新，這次沒有儲存。請關閉後重新打開這場再存一次。',
   COVER_FORMAT:'海報資料格式不符，這次沒有儲存。',COVER_COLOR:'海報顏色資料不符，這次沒有儲存。',IMAGE_INVALID:'海報資料格式不符，這次沒有儲存。',
   INVALID_FORM:'有欄位的內容不能儲存（例如含有 &lt; 或 &gt; 符號），這次沒有儲存。',NAME_DATE_REQUIRED:'名稱和日期是必填，這次沒有儲存。',FUTURE_PARTICIPATION:'未來的場次不能標成已參加，這次沒有儲存。',
   CONCERT_IMAGE_CAPACITY:'這場的圖片太多，這次沒有儲存。',PHOTO_CAPACITY:'這場的照片太多，這次沒有儲存。'};
@@ -11163,7 +11236,7 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
  }
  if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',boot);else boot();
 })();
-&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.122&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
+&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.123&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
 &lt;/html&gt;"></iframe></template><script>const fxVariant="v2";// This parent persists only the isolated synthetic route, never tokens or business data.
 const fxKey='fanaxy.synthetic.ui.v2329.'+fxVariant;
 window.addEventListener('message',e=>{
@@ -13950,8 +14023,9 @@ const need = (ok, reason) => { if (!ok)
     throw Error(reason); };
 const eq = (a, b) => (0, Fanaxy_VersionStore_v2_3_5_preview_mjs_1.canonical)(a) === (0, Fanaxy_VersionStore_v2_3_5_preview_mjs_1.canonical)(b);
 const date = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(v + 'T00:00:00Z')) && new Date(v + 'T00:00:00Z').toISOString().slice(0, 10) === v;
-const texts = ['name', 'date', 'artist', 'venue', 'type', 'liveUrl', 'organizer', 'showTime', 'ticketSite', 'saleDate', 'saleClock', 'ticketUrl', 'memberStart', 'memberEnd', 'memberUrl', 'presaleCode', 'sponsorStart', 'sponsorEnd', 'sponsorUrl', 'sponsorElig', 'sponsorCode', 'ticketType', 'seatRow', 'seatNum', 'pickup', 'pickupSeq', 'pickupCode', 'note', 'status', 'currency', 'coverColor', 'coverAccent', 'accentMode', 'accentColor', 'subtitle']; /*v2.3.107*/
-const tx = f => Object.hasOwn(f, 'subtitle') ? texts : texts.filter(k => k !== 'subtitle'); /*v2.3.108*/
+const texts = ['name', 'date', 'artist', 'venue', 'type', 'liveUrl', 'organizer', 'showTime', 'ticketSite', 'saleDate', 'saleClock', 'ticketUrl', 'memberStart', 'memberEnd', 'memberUrl', 'presaleCode', 'sponsorStart', 'sponsorEnd', 'sponsorUrl', 'sponsorElig', 'sponsorCode', 'ticketType', 'seatRow', 'seatNum', 'pickup', 'pickupSeq', 'pickupCode', 'note', 'status', 'currency', 'coverColor', 'coverAccent', 'accentMode', 'accentColor', 'subtitle', 'sponsorName', 'sponsorMore']; /*v2.3.123*/ /*v2.3.107*/
+const OPT = ['subtitle', 'sponsorName', 'sponsorMore']; const tx = f => texts.filter(k => !OPT.includes(k) || Object.hasOwn(f, k)); /*v2.3.108,v2.3.123*/
+const SP_KEYS=['name','start','end','url','elig','code'],SP_DT=/^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/;const sponsorsOk=v=>{let a;try{a=JSON.parse(v);}catch{return false;}return Array.isArray(a)&&a.length>=1&&a.length<=3&&a.every(s=>s&&typeof s==='object'&&!Array.isArray(s)&&Object.keys(s).length===SP_KEYS.length&&SP_KEYS.every(k=>typeof s[k]==='string'&&s[k].length<=500)&&(!s.start||SP_DT.test(s.start)&&date(s.start.slice(0,10)))&&(!s.end||SP_DT.test(s.end)&&date(s.end.slice(0,10)))&&(!s.start||!s.end||s.end>=s.start)&&(!s.url||/^https?:\/\/[^\s"'<>]+$/i.test(s.url))&&SP_KEYS.some(k=>s[k]));};/*v2.3.123*/
 /*v2.3.109*/ const origOk = x => !Object.hasOwn(x, 'coverOriginal') || typeof x.coverOriginal === 'string' && (x.coverOriginal === '' || (0, image_policy_mjs_1.driveRef)(x.coverOriginal) && (0, image_policy_mjs_1.driveRef)(x.cover));
 const coverValid = x => { need(x && Object.keys(x).length === (Object.hasOwn(x, 'coverOriginal') ? 4 : 3) && origOk(x) && typeof x.cover === 'string' && typeof x.autoColor === 'string' && typeof x.autoTextColor === 'string', 'COVER_FORMAT'); (0, image_policy_mjs_1.imageValue)(x.cover); need((0, image_policy_mjs_1.colorValue)(x.autoColor) && ((0, image_policy_mjs_1.colorValue)(x.autoTextColor) || x.autoTextColor === 'none') && (x.cover || (!x.autoColor && !x.autoTextColor)), 'COVER_COLOR'); return x; };
 function verifyMedia(records, protectedIds) { let total = 0; const ids = new Set(); for (const c of records) {
@@ -13975,7 +14049,7 @@ function valid(f, old) { need(f && Object.keys(f).length === tx(f).length + 2 &&
     need(!f[k] || /^([01]\d|2[0-3]):[0-5]\d$/.test(f[k]), 'INVALID_TIME'); for (const k of ['memberStart', 'memberEnd', 'sponsorStart', 'sponsorEnd'])
     need(!f[k] || /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/.test(f[k]) && date(f[k].slice(0, 10)), 'INVALID_PRESALE_DATE'); for (const p of ['member', 'sponsor'])
     need(!f[p + 'Start'] || !f[p + 'End'] || f[p + 'End'] >= f[p + 'Start'], 'PRESALE_RANGE'); for (const k of ['coverColor', 'coverAccent', 'accentColor'])
-    need(!f[k] || /^#[0-9a-f]{6}$/i.test(f[k]), 'INVALID_COLOR'); need(['', 'manual', 'off'].includes(f.accentMode), 'INVALID_ACCENT'); return { ...f, seat: f.seatRow || f.seatNum ? f.seatRow + '排' + f.seatNum + '號' : '', saleTime: f.saleDate ? f.saleDate.split('-').map((v, i) => i ? String(Number(v)) : v).join('.') + (f.saleClock ? ' ' + f.saleClock : '') : '' }; }
+    need(!f[k] || /^#[0-9a-f]{6}$/i.test(f[k]), 'INVALID_COLOR'); need(['', 'manual', 'off'].includes(f.accentMode), 'INVALID_ACCENT'); need(!Object.hasOwn(f,'sponsorMore')||f.sponsorMore===''||sponsorsOk(f.sponsorMore),'INVALID_SPONSOR');/*v2.3.123*/ return { ...f, seat: f.seatRow || f.seatNum ? f.seatRow + '排' + f.seatNum + '號' : '', saleTime: f.saleDate ? f.saleDate.split('-').map((v, i) => i ? String(Number(v)) : v).join('.') + (f.saleClock ? ' ' + f.saleClock : '') : '' }; }
 function createConcertStore(seed, { photoId = compat_mjs_1.randomUUID, today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()) } = {}) {
     let records = structuredClone(seed), revision = 0, highWater = Math.max(...seed.map(x => x.id)), pending = null;
     const protectedIds = new Set(seed.map(x => x.id)), history = [];
@@ -14673,8 +14747,9 @@ const need = (ok, reason) => { if (!ok)
     throw Error(reason); };
 const eq = (a, b) => (0, Fanaxy_VersionStore_v2_3_5_preview_mjs_1.canonical)(a) === (0, Fanaxy_VersionStore_v2_3_5_preview_mjs_1.canonical)(b);
 const date = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(v + 'T00:00:00Z')) && new Date(v + 'T00:00:00Z').toISOString().slice(0, 10) === v;
-const texts = ['name', 'date', 'artist', 'venue', 'type', 'liveUrl', 'organizer', 'showTime', 'ticketSite', 'saleDate', 'saleClock', 'ticketUrl', 'memberStart', 'memberEnd', 'memberUrl', 'presaleCode', 'sponsorStart', 'sponsorEnd', 'sponsorUrl', 'sponsorElig', 'sponsorCode', 'ticketType', 'seatRow', 'seatNum', 'pickup', 'pickupSeq', 'pickupCode', 'note', 'status', 'currency', 'coverColor', 'coverAccent', 'accentMode', 'accentColor', 'subtitle']; /*v2.3.107*/
-const tx = f => Object.hasOwn(f, 'subtitle') ? texts : texts.filter(k => k !== 'subtitle'); /*v2.3.108*/
+const texts = ['name', 'date', 'artist', 'venue', 'type', 'liveUrl', 'organizer', 'showTime', 'ticketSite', 'saleDate', 'saleClock', 'ticketUrl', 'memberStart', 'memberEnd', 'memberUrl', 'presaleCode', 'sponsorStart', 'sponsorEnd', 'sponsorUrl', 'sponsorElig', 'sponsorCode', 'ticketType', 'seatRow', 'seatNum', 'pickup', 'pickupSeq', 'pickupCode', 'note', 'status', 'currency', 'coverColor', 'coverAccent', 'accentMode', 'accentColor', 'subtitle', 'sponsorName', 'sponsorMore']; /*v2.3.123*/ /*v2.3.107*/
+const OPT = ['subtitle', 'sponsorName', 'sponsorMore']; const tx = f => texts.filter(k => !OPT.includes(k) || Object.hasOwn(f, k)); /*v2.3.108,v2.3.123*/
+const SP_KEYS=['name','start','end','url','elig','code'],SP_DT=/^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/;const sponsorsOk=v=>{let a;try{a=JSON.parse(v);}catch{return false;}return Array.isArray(a)&&a.length>=1&&a.length<=3&&a.every(s=>s&&typeof s==='object'&&!Array.isArray(s)&&Object.keys(s).length===SP_KEYS.length&&SP_KEYS.every(k=>typeof s[k]==='string'&&s[k].length<=500)&&(!s.start||SP_DT.test(s.start)&&date(s.start.slice(0,10)))&&(!s.end||SP_DT.test(s.end)&&date(s.end.slice(0,10)))&&(!s.start||!s.end||s.end>=s.start)&&(!s.url||/^https?:\/\/[^\s"'<>]+$/i.test(s.url))&&SP_KEYS.some(k=>s[k]));};/*v2.3.123*/
 /*v2.3.109*/ const origOk = x => !Object.hasOwn(x, 'coverOriginal') || typeof x.coverOriginal === 'string' && (x.coverOriginal === '' || (0, image_policy_mjs_1.driveRef)(x.coverOriginal) && (0, image_policy_mjs_1.driveRef)(x.cover));
 const coverValid = x => { need(x && Object.keys(x).length === (Object.hasOwn(x, 'coverOriginal') ? 4 : 3) && origOk(x) && typeof x.cover === 'string' && typeof x.autoColor === 'string' && typeof x.autoTextColor === 'string', 'COVER_FORMAT'); (0, image_policy_mjs_1.imageValue)(x.cover); need((0, image_policy_mjs_1.colorValue)(x.autoColor) && ((0, image_policy_mjs_1.colorValue)(x.autoTextColor) || x.autoTextColor === 'none') && (x.cover || (!x.autoColor && !x.autoTextColor)), 'COVER_COLOR'); return x; };
 function verifyMedia(records, protectedIds) { let total = 0; const ids = new Set(); for (const c of records) {
@@ -14698,7 +14773,7 @@ function valid(f) { need(f && Object.keys(f).length === tx(f).length + 2 && tx(f
     need(!f[k] || /^([01]\d|2[0-3]):[0-5]\d$/.test(f[k]), 'INVALID_TIME'); for (const k of ['memberStart', 'memberEnd', 'sponsorStart', 'sponsorEnd'])
     need(!f[k] || /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/.test(f[k]) && date(f[k].slice(0, 10)), 'INVALID_PRESALE_DATE'); for (const p of ['member', 'sponsor'])
     need(!f[p + 'Start'] || !f[p + 'End'] || f[p + 'End'] >= f[p + 'Start'], 'PRESALE_RANGE'); for (const k of ['coverColor', 'coverAccent', 'accentColor'])
-    need(!f[k] || /^#[0-9a-f]{6}$/i.test(f[k]), 'INVALID_COLOR'); need(['', 'manual', 'off'].includes(f.accentMode), 'INVALID_ACCENT'); return { ...f, seat: f.seatRow || f.seatNum ? f.seatRow + '排' + f.seatNum + '號' : '', saleTime: f.saleDate ? f.saleDate.split('-').map((v, i) => i ? String(Number(v)) : v).join('.') + (f.saleClock ? ' ' + f.saleClock : '') : '' }; }
+    need(!f[k] || /^#[0-9a-f]{6}$/i.test(f[k]), 'INVALID_COLOR'); need(['', 'manual', 'off'].includes(f.accentMode), 'INVALID_ACCENT'); need(!Object.hasOwn(f,'sponsorMore')||f.sponsorMore===''||sponsorsOk(f.sponsorMore),'INVALID_SPONSOR');/*v2.3.123*/ return { ...f, seat: f.seatRow || f.seatNum ? f.seatRow + '排' + f.seatNum + '號' : '', saleTime: f.saleDate ? f.saleDate.split('-').map((v, i) => i ? String(Number(v)) : v).join('.') + (f.saleClock ? ' ' + f.saleClock : '') : '' }; }
 function createConcertStore(seed, { photoId = compat_mjs_1.randomUUID, today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()) } = {}) {
     let records = structuredClone(seed), revision = 0, highWater = Math.max(...seed.map(x => x.id)), pending = null;
     const protectedIds = new Set(seed.map(x => x.id)), history = [];
@@ -17022,7 +17097,7 @@ window.FANAXY_RELEASE_CONFIG={
  google:{clientId:'572542517903-838346ubpiappoibgm0o5632mr74qplq.apps.googleusercontent.com',emailSha256:'52f55def066a34e70692fd1aff6db13f92a6ded949661c53602761290d716ccf',book:'1wg8vLcBEscfiEC6Cz7CElodBLsHEpFD78Cdzec0czC0',title:'Fanaxy｜受控資料移轉 v2.2.5 測試副本',archiveSheetId:1290947824}
 };
 
-</script><script>// Fanaxy v2.3.122 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
+</script><script>// Fanaxy v2.3.123 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
 // Microsoft: MSAL 4.x redirect login, token cache in localStorage, engine auth session
 // (approved account + drive only). Data: shared browser runtime (OneDrive version chain).
 // Google: optional click-to-connect, open-time source import (read-only, no Gmail scope).
@@ -17047,7 +17122,7 @@ const SCOPES=['https://graph.microsoft.com/User.Read','https://graph.microsoft.c
 const $=id=>document.getElementById(id);
 // v2.3.87: the version, from this file's first line, is shown at the top of the timing panel and (via the build) at
 // the bottom of the home page inside the UI frame.
-const FX_VERSION='v2.3.122';
+const FX_VERSION='v2.3.123';
 // ---- v2.3.77 (A) timing ----
 // ?timing=1 turns the panel on for this device, ?timing=0 off (kept in localStorage because the
 // Microsoft sign-in redirect drops the address query). Times are ms since the page started loading.
@@ -17273,7 +17348,7 @@ function startPhotos(){state.photos=E.createPhotoService({approvedDrive:C.approv
 addEventListener('message',e=>{const f=document.querySelector('iframe'),m=e.data;if(!f||e.source!==f.contentWindow||!m||m.type!=='FX_THEME_COLOR'||typeof m.color!=='string'||!/^#[0-9a-fA-F]{6}$/.test(m.color))return;
  let t=document.querySelector('meta[name="theme-color"]');if(!t||t.getAttribute('content')!==m.color){if(t)t.remove();t=document.createElement('meta');t.setAttribute('name','theme-color');t.setAttribute('content',m.color);document.head.appendChild(t);}
  document.documentElement.style.backgroundColor=m.color;if(document.body)document.body.style.backgroundColor=m.color;});
-// v2.3.122: the frame's own storage lives in memory only, so it hands a few display settings to this page to keep on the
+// v2.3.123: the frame's own storage lives in memory only, so it hands a few display settings to this page to keep on the
 // device: the artist photo crop, custom artist photos and the 星圖／清單 choice. Only these keys, only from our own frame,
 // a crop as small JSON and a photo as a JPEG data URL of at most 600 kB.
 // TP 12/19: artist photos and crops are also shared between devices through one small file next to the posters in the
