@@ -10360,10 +10360,12 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
  // v2.3.122: this page runs in a sandbox whose localStorage only lives in memory, so the artist photo crop, a custom
  // artist photo and the 星圖／清單 choice were lost on every reload (TP 「藝人圖片好像沒辦法裁切」). These keys are now
  // also handed to the outer page, which keeps them on this device and gives them back when the page opens.
- var PREF_RE=/^fx_(galaxy_view|artist_crop|artist_photo:[^\u0000]{1,80})$/;
+ // v2.3.125: the 回憶 相本／照片牆 choice, each album's layout and its chosen cover go the same way (album_cover is also shared between devices).
+ var PREF_RE=/^fx_(galaxy_view|album_view|album_layout|album_cover|artist_crop|artist_photo:[^\u0000]{1,80})$/;
  function store(k,v){var r=null;try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){}
   if(v!==undefined&amp;&amp;PREF_RE.test(k)){try{W.parent.postMessage({type:'FX_PREF_SET',key:k,value:v===null?null:String(v)},'*');}catch(e){}}
   return r;}
+ W.fxStore=store;
  W.addEventListener('message',function(e){var m=e.data;if(e.source!==W.parent||!m||m.type!=='FX_PREFS'||!m.prefs||typeof m.prefs!=='object')return;
   var any=false;Object.keys(m.prefs).forEach(function(k){var v=m.prefs[k];if(PREF_RE.test(k)&amp;&amp;typeof v==='string'){try{if(v==='')localStorage.removeItem(k);else localStorage.setItem(k,v);any=true;}catch(x){}}});
   if(any&amp;&amp;W.currentTab==='artist'&amp;&amp;typeof W.fxArtistRender==='function'){try{W.fxArtistRender();}catch(x){}}});
@@ -10617,7 +10619,10 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
     card.appendChild(b);});
    card.addEventListener('click',function(e){var b=e.target.closest&amp;&amp;e.target.closest('.fxc-tl');if(b&amp;&amp;typeof openConcertView==='function')openConcertView(Number(b.getAttribute('data-id')));});
    x.appendChild(card);inner.appendChild(x);}
-  group('即將到來','UPCOMING',up);group('回憶','MEMORIES',past);
+  group('即將到來','UPCOMING',up);
+  // v2.3.125 (TP): 回憶 shows the photos of past shows as albums (one per show) or a photo wall (frame-album.js); the list of
+  // past shows stays underneath so every show page can still be opened.
+  if(typeof W.fxMemories==='function'){try{W.fxMemories(inner,a,past);}catch(e){console.error(e);}group('過去場次','PAST SHOWS',past);}else group('回憶','MEMORIES',past);
  }
 
  // ── 5. 設定：外觀 淺色／星空／跟著手機 ───────────────────────────
@@ -11250,7 +11255,185 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
  }
  if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',boot);else boot();
 })();
-&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.124&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
+&lt;/script&gt;&lt;script&gt;// v2.3.125: the artist page's 回憶 as albums or a photo wall (TP 「想看M2、M3兩個版本上機的樣子」).
+// 相本: one album per past show that has photos, two portrait covers to a row (TP 「一場一本 封面單獨一張照片」, 「想要直的相本」).
+//   An open album turns sideways page by page; 拼貼混排 mixes 2–4 photo collages with single full pages (the same layout
+//   every time for the same show), 一張一頁 shows one whole photo per page. The choice is kept per album on this device.
+//   The cover is the show's first photo unless another one was chosen with 「設為這本的封面」 in the photo viewer; that
+//   choice is kept in the small artist-photos file on OneDrive (fx_album_cover), so iPhone and PC show the same cover.
+// 照片牆: every photo of the artist's past shows in two staggered columns, newest show first, each with its date.
+// Photos are only read (through the photo bridge, as the show page does). Nothing here saves a show or an order.
+(function(){
+ var D=document,W=window;
+ if(W.fxMemories)return;
+ function el(tag,cls,txt){var e=D.createElement(tag);if(cls)e.className=cls;if(txt!==undefined&amp;&amp;txt!==null)e.textContent=String(txt);return e;}
+ function store(k,v){if(typeof W.fxStore==='function')return W.fxStore(k,v);try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){}return null;}
+ function json(k){try{var o=JSON.parse(store(k)||'{}');return o&amp;&amp;typeof o==='object'&amp;&amp;!Array.isArray(o)?o:{};}catch(e){return {};}}
+ function pad(n){return (n&lt;10?'0':'')+n;}
+ var WEEK=['SUN','MON','TUE','WED','THU','FRI','SAT'];
+ function ymd(v){var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(v||''));if(!m)return null;var d=new Date(+m[1],+m[2]-1,+m[3]);return isNaN(d)?null:d;}
+ function dateText(c){var d=ymd(c.date);return d?d.getFullYear()+'.'+pad(d.getMonth()+1)+'.'+pad(d.getDate()):'';}
+ function shortDate(c){var d=ymd(c.date);return d?pad(d.getMonth()+1)+'.'+pad(d.getDate()):'';}
+ function idOf(c){return String(c&amp;&amp;c.id!=null?c.id:'');}
+ // a photo is a reference string or {url, originalUrl}; the screen copy (url) is what is shown
+ function photosOf(c){return (Array.isArray(c&amp;&amp;c.photos)?c.photos:[]).map(function(p){return typeof p==='string'?p:(p&amp;&amp;typeof p.url==='string'?p.url:'');}).filter(function(r){return typeof r==='string'&amp;&amp;r.length&gt;0&amp;&amp;r.length&lt;=4000;});}
+ function coverOf(c){var list=photosOf(c),k=json('fx_album_cover')[idOf(c)];return k&amp;&amp;list.indexOf(k)&gt;=0?k:list[0]||'';}
+ function setCover(c,ref){var all=json('fx_album_cover'),id=idOf(c);if(!/^[A-Za-z0-9_-]{1,40}$/.test(id))return;
+  if(!ref||ref===photosOf(c)[0])delete all[id];else all[id]=ref;store('fx_album_cover',Object.keys(all).length?JSON.stringify(all):null);}
+ function layoutOf(c){return json('fx_album_layout')[idOf(c)]==='single'?'single':'mix';}
+ function setLayout(c,v){var all=json('fx_album_layout'),id=idOf(c);if(!/^[A-Za-z0-9_-]{1,40}$/.test(id))return;if(v==='single')all[id]='single';else delete all[id];store('fx_album_layout',Object.keys(all).length?JSON.stringify(all):null);}
+ function viewOf(){return store('fx_album_view')==='wall'?'wall':'book';}
+
+ // ── loading pictures (only when they come near the screen) ──
+ var io=null;
+ function resolve(ref,full,cb){
+  if(String(ref).indexOf('onedrive:')!==0){cb(ref);return;}
+  var r=full?(typeof W.resolveUrl==='function'?W.resolveUrl:null):(typeof W.resolveThumb==='function'?W.resolveThumb:null);
+  if(typeof W.poolResolve==='function')W.poolResolve(ref,cb,r||undefined);else if(r)r(ref,cb);else cb(null);}
+ function paint(img){var ref=img.getAttribute('data-ref');if(!ref||img.getAttribute('data-shown'))return;img.setAttribute('data-shown','1');
+  img.onload=function(){img.classList.add('in');};img.onerror=function(){img.classList.add('bad');};
+  resolve(ref,img.getAttribute('data-full')==='1',function(u){if(u&amp;&amp;img.getAttribute('data-ref')===ref)img.src=u;});}
+ function pic(ref,cls,full){var img=el('img',cls);img.alt='';img.draggable=false;img.decoding='async';img.setAttribute('data-ref',ref);if(full)img.setAttribute('data-full','1');
+  if(!io&amp;&amp;typeof W.IntersectionObserver==='function')io=new W.IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){io.unobserve(e.target);paint(e.target);}});},{rootMargin:'400px 400px'});
+  if(io)io.observe(img);else paint(img);return img;}
+
+ // ── the section on the artist page ──
+ W.fxMemories=function(inner,a,past){
+  var shows=(past||[]).filter(function(c){return photosOf(c).length&gt;0;});
+  var box=el('div','fxc-group fxa-mem'),hd=el('div','home-section-head fxa-head'),tt=el('span','home-section-title fxh-title-pair');
+  tt.append(D.createTextNode('回憶 '));tt.appendChild(el('span','fxh-title-en','MEMORIES'));hd.appendChild(tt);
+  var view=viewOf(),seg=el('div','fxc-seg fxa-seg');seg.setAttribute('role','group');seg.setAttribute('aria-label','回憶的顯示方式');
+  [['book','相本'],['wall','照片牆']].forEach(function(x){var b=el('button','fxc-seg-btn'+(view===x[0]?' on':''),x[1]);b.type='button';b.setAttribute('aria-pressed',view===x[0]?'true':'false');
+   b.onclick=function(){if(viewOf()===x[0])return;store('fx_album_view',x[0]);var nb=build(x[0]);box.replaceChild(nb,body);body=nb;[].forEach.call(seg.children,function(s){var on=s===b;s.classList.toggle('on',on);s.setAttribute('aria-pressed',on?'true':'false');});};
+   seg.appendChild(b);});
+  if(shows.length)hd.appendChild(seg);box.appendChild(hd);
+  var total=shows.reduce(function(n,c){return n+photosOf(c).length;},0);
+  if(!shows.length){box.appendChild(el('p','fxa-empty','演唱會加入照片後，會在這裡排成相本。'));inner.appendChild(box);return box;}
+  box.appendChild(el('p','fxa-count',shows.length+' 場 · '+total+' 張'));
+  function build(v){return v==='wall'?wall(shows):shelf(shows);}
+  var body=build(view);box.appendChild(body);inner.appendChild(box);return box;
+ };
+ function shelf(shows){
+  var g=el('div','fxa-shelf');
+  shows.forEach(function(c){var b=el('button','fxa-book');b.type='button';b.setAttribute('data-id',idOf(c));b.setAttribute('aria-label',(dateText(c)+' '+(c.name||'')+'，'+photosOf(c).length+' 張照片').trim());
+   var cv=el('span','fxa-cover');cv.append(el('span','fxa-page2'),el('span','fxa-page1'));var face=el('span','fxa-face');face.appendChild(pic(coverOf(c),'fxa-cover-img'));
+   var cap=el('span','fxa-cover-cap');cap.append(el('span','fxa-cover-date',dateText(c)),el('span','fxa-cover-name',c.name||''));face.append(el('span','fxa-spine'),el('span','fxa-shade'),cap);cv.appendChild(face);
+   b.append(cv,el('span','fxa-venue',String(c.venue||'').trim()||' '),el('span','fxa-n',photosOf(c).length+' 張'));
+   b.onclick=function(){openAlbum(c);};g.appendChild(b);});
+  return g;}
+ function wall(shows){
+  var g=el('div','fxa-wall'),cols=[el('div','fxa-col'),el('div','fxa-col')],all=[],i=0;g.append(cols[0],cols[1]);
+  shows.forEach(function(c){photosOf(c).forEach(function(r,k){all.push({c:c,ref:r,first:k===0});});});
+  all.forEach(function(p,n){var b=el('button','fxa-tile');b.type='button';b.setAttribute('aria-label',dateText(p.c)+' 的照片');b.appendChild(pic(p.ref,'fxa-tile-img'));
+   if(p.first)b.appendChild(el('span','fxa-tile-date',shortDate(p.c)));
+   b.onclick=function(){viewer(all,n);};cols[i++%2].appendChild(b);});
+  return g;}
+
+ // ── an open album ──
+ function rng(seed){var h=2166136261;for(var i=0;i&lt;seed.length;i++){h^=seed.charCodeAt(i);h=Math.imul(h,16777619);}return function(){h^=h&lt;&lt;13;h^=h&gt;&gt;&gt;17;h^=h&lt;&lt;5;return ((h&gt;&gt;&gt;0)%10000)/10000;};}
+ // pages of the mixed layout: 2–4 photo collages with a single full page now and then; the same show always gets the same pages
+ function mixPages(list,id){var R=rng('fx'+id),out=[],i=0,last=0;
+  while(i&lt;list.length){var left=list.length-i,n;
+   if(left===1)n=1;else{var r=R();n=last===1?(r&lt;.4?2:r&lt;.75?3:4):(r&lt;.25?1:r&lt;.5?2:r&lt;.8?3:4);n=Math.min(n,left);if(left-n===1&amp;&amp;n&gt;2)n--;}
+   out.push({refs:list.slice(i,i+n),v:Math.floor(R()*2)});i+=n;last=n;}
+  return out;}
+ var openBox=null;
+ function lock(on){D.documentElement.classList.toggle('fxa-locked',!!on);}
+ function closeAlbum(){if(!openBox)return;openBox.remove();openBox=null;if(!D.querySelector('.fxa-view'))lock(false);}
+ function openAlbum(c){
+  closeAlbum();var list=photosOf(c);if(!list.length)return;
+  var o=el('div','fxa-album');o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label',(c.name||'相本')+' 相本');openBox=o;
+  var top=el('div','fxa-album-top'),back=el('button','fxa-back');back.type='button';back.innerHTML='&lt;svg width=&quot;22&quot; height=&quot;22&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.7&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;m14 6-6 6 6 6&quot;/&gt;&lt;/svg&gt;&lt;span&gt;回憶&lt;/span&gt;';
+  back.onclick=closeAlbum;
+  var d=ymd(c.date),meta=el('div','fxa-album-meta',(dateText(c)+(d?' '+WEEK[d.getDay()]:'')+(c.venue?' · '+c.venue:'')).trim());
+  var title=el('h2','fxa-album-title',c.name||'演出'),cnt=el('div','fxa-album-n');
+  var seg=el('div','fxc-seg fxa-seg fxa-layout');seg.setAttribute('role','group');seg.setAttribute('aria-label','內頁排法');
+  var pagesBox=el('div','fxa-pages'),dots=el('div','fxa-dots');
+  var more=el('button','fxa-detail','演出詳情');more.type='button';more.onclick=function(){var id=Number(c.id);closeAlbum();if(typeof W.openConcertView==='function')W.openConcertView(isNaN(id)?c.id:id);};
+  function draw(){var mode=layoutOf(c),pages=mode==='single'?list.map(function(r){return {refs:[r],v:0};}):mixPages(list,idOf(c));
+   pagesBox.innerHTML='';dots.innerHTML='';pagesBox.scrollLeft=0;cnt.textContent=list.length+' 張 · '+pages.length+' 頁';
+   pages.forEach(function(p,pi){var pg=el('div','fxa-page'+(mode==='single'?' fxa-whole':'')+' fxa-n'+p.refs.length+' fxa-v'+p.v);pg.setAttribute('aria-label','第 '+(pi+1)+' 頁，共 '+pages.length+' 頁');
+    p.refs.forEach(function(r){var b=el('button','fxa-cell');b.type='button';b.setAttribute('aria-label','放大照片');b.appendChild(pic(r,'fxa-cell-img',p.refs.length===1));b.onclick=function(){viewer(list.map(function(x){return {c:c,ref:x};}),list.indexOf(r),function(){if(openBox===o){var keep=pagesBox.scrollLeft;draw();pagesBox.scrollLeft=keep;}});};pg.appendChild(b);});
+    pagesBox.appendChild(pg);var dt=el('span','fxa-dot'+(pi===0?' on':''));dots.appendChild(dt);});
+   dots.hidden=pages.length&lt;2;}
+  [['mix','拼貼混排'],['single','一張一頁']].forEach(function(x){var b=el('button','fxc-seg-btn'+(layoutOf(c)===x[0]?' on':''),x[1]);b.type='button';b.setAttribute('aria-pressed',layoutOf(c)===x[0]?'true':'false');
+   b.onclick=function(){if(layoutOf(c)===x[0])return;setLayout(c,x[0]);[].forEach.call(seg.children,function(s){var on=s===b;s.classList.toggle('on',on);s.setAttribute('aria-pressed',on?'true':'false');});draw();};seg.appendChild(b);});
+  pagesBox.addEventListener('scroll',function(){var w=pagesBox.clientWidth||1,i=Math.round(pagesBox.scrollLeft/w);[].forEach.call(dots.children,function(x,k){x.classList.toggle('on',k===i);});},{passive:true});
+  top.appendChild(back);var head=el('div','fxa-album-head');head.append(meta,title,cnt);
+  o.append(top,head,seg,pagesBox,dots,el('p','fxa-hint','左右滑翻頁，點照片放大'),more);
+  draw();D.body.appendChild(o);lock(true);try{back.focus({preventScroll:true});}catch(e){}
+  return o;}
+
+ // ── the photo viewer ──
+ function viewer(items,start,changed){
+  if(!items.length)return;var v=el('div','fxa-view');v.setAttribute('role','dialog');v.setAttribute('aria-modal','true');v.setAttribute('aria-label','照片');
+  var track=el('div','fxa-view-track'),bar=el('div','fxa-view-bar'),x=el('button','fxa-view-close');x.type='button';x.setAttribute('aria-label','關閉');x.innerHTML='&lt;svg width=&quot;22&quot; height=&quot;22&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.8&quot; stroke-linecap=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M6 6l12 12M18 6 6 18&quot;/&gt;&lt;/svg&gt;';
+  var info=el('div','fxa-view-info'),n=el('span','fxa-view-n'),cov=el('button','fxa-view-cover');cov.type='button';
+  items.forEach(function(it){var s=el('div','fxa-slide');s.appendChild(pic(it.ref,'fxa-slide-img',true));track.appendChild(s);});
+  var cur=Math.max(0,Math.min(items.length-1,start||0));
+  function sync(){var it=items[cur],isCover=coverOf(it.c)===it.ref;n.textContent=(cur+1)+' / '+items.length;info.textContent=(dateText(it.c)+' '+(it.c.name||'')).trim();
+   cov.textContent=isCover?'這本的封面':'設為這本的封面';cov.disabled=isCover;}
+  cov.onclick=function(){var it=items[cur];setCover(it.c,it.ref);sync();if(changed)changed();redrawShelf();};
+  track.addEventListener('scroll',function(){var w=track.clientWidth||1,i=Math.round(track.scrollLeft/w);if(i!==cur&amp;&amp;i&gt;=0&amp;&amp;i&lt;items.length){cur=i;sync();}},{passive:true});
+  function close(){v.remove();if(!openBox)lock(false);D.removeEventListener('keydown',key);}
+  function key(e){if(e.key==='Escape')close();else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){var i=cur+(e.key==='ArrowRight'?1:-1);if(i&gt;=0&amp;&amp;i&lt;items.length){track.scrollLeft=i*(track.clientWidth||0);cur=i;sync();}}}
+  x.onclick=close;D.addEventListener('keydown',key);
+  bar.append(x,n);v.append(bar,track,info,cov);D.body.appendChild(v);lock(true);
+  track.scrollLeft=cur*(track.clientWidth||0);sync();try{x.focus({preventScroll:true});}catch(e){}
+  return v;}
+ // a new cover shows on the shelf behind the album at once
+ function redrawShelf(){[].forEach.call(D.querySelectorAll('.fxa-book'),function(b){var c=(W.concertData||[]).find(function(s){return idOf(s)===b.getAttribute('data-id');});if(!c)return;var img=b.querySelector('.fxa-cover-img'),ref=coverOf(c);
+   if(img&amp;&amp;img.getAttribute('data-ref')!==ref){var nw=pic(ref,'fxa-cover-img');img.replaceWith(nw);}});}
+ W.fxAlbumTest={photosOf:photosOf,coverOf:coverOf,setCover:setCover,layoutOf:layoutOf,mixPages:mixPages,openAlbum:openAlbum,viewer:viewer};
+
+ var css=[
+ '.fxa-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.fxa-seg .fxc-seg-btn{min-height:32px;padding:0 12px}',
+ '.fxa-count{margin:-4px 2px 14px;font-size:12px;color:var(--text2)}.fxa-empty{margin:0 2px;font-size:13px;color:var(--text2)}',
+ '.fxa-shelf{display:grid;grid-template-columns:1fr 1fr;gap:26px 16px;margin-bottom:28px}',
+ '.fxa-book{display:flex;flex-direction:column;align-items:stretch;text-align:left;border:0;padding:0;background:none;font:inherit;color:inherit;cursor:pointer;min-width:0}',
+ '.fxa-cover{position:relative;display:block;aspect-ratio:3/4}',
+ '.fxa-page2,.fxa-page1{position:absolute;border-radius:4px 14px 14px 4px}.fxa-page2{left:6px;right:-5px;top:5px;bottom:-5px;background:var(--border2,#DDE3EA)}.fxa-page1{left:3px;right:-2px;top:2px;bottom:-2px;background:var(--surface2,#E9EDF1)}',
+ '.fxa-face{position:absolute;inset:0;border-radius:4px 14px 14px 4px;overflow:hidden;background:var(--ticket-default-bg,#384E78);box-shadow:0 16px 30px -16px rgba(20,30,55,.55)}',
+ '.fxa-cover-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s}.fxa-cover-img.in{opacity:1}',
+ '.fxa-spine{position:absolute;left:0;top:0;bottom:0;width:8px;background:linear-gradient(to right,rgba(0,0,0,.28),rgba(255,255,255,.08) 60%,rgba(0,0,0,0))}',
+ '.fxa-shade{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(12,18,34,0) 45%,rgba(12,18,34,.85))}',
+ '.fxa-cover-cap{position:absolute;left:14px;right:10px;bottom:10px;display:flex;flex-direction:column;gap:1px}.fxa-cover-date{font-size:11px;letter-spacing:.05em;color:rgba(255,255,255,.85);font-variant-numeric:tabular-nums}',
+ '.fxa-cover-name{font-size:14px;font-weight:700;line-height:1.25;color:#fff;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}',
+ '.fxa-venue{margin-top:12px;font-size:12px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fxa-n{font-size:11px;color:var(--text2)}',
+ '.fxa-wall{display:flex;gap:10px;align-items:flex-start;margin-bottom:28px}.fxa-col{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}',
+ '.fxa-tile{position:relative;display:block;border:0;padding:0;border-radius:12px;overflow:hidden;background:var(--surface2,#E9EDF1);min-height:90px;cursor:pointer;box-shadow:0 10px 22px -16px rgba(20,30,55,.5)}',
+ '.fxa-tile-img{display:block;width:100%;height:auto;opacity:0;transition:opacity .25s}.fxa-tile-img.in{opacity:1}',
+ '.fxa-tile-date{position:absolute;left:8px;bottom:8px;padding:2px 7px;border-radius:8px;background:rgba(12,18,34,.45);color:#fff;font-size:11px;font-variant-numeric:tabular-nums}',
+ 'html.fxa-locked,html.fxa-locked body{overflow:hidden}',
+ '.fxa-album{position:fixed;inset:0;z-index:2147483000;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--bg);color:var(--text);padding:calc(env(safe-area-inset-top,0px) + 8px) 16px calc(env(safe-area-inset-bottom,0px) + 28px)}',
+ '.fxa-album-top{display:flex;align-items:center;min-height:44px}.fxa-back{display:inline-flex;align-items:center;gap:2px;border:0;background:none;padding:8px 8px 8px 0;font:inherit;font-size:15px;color:var(--accent);cursor:pointer}',
+ '.fxa-album-head{margin:6px 2px 14px}.fxa-album-meta{font-size:13px;color:var(--text2);font-variant-numeric:tabular-nums}.fxa-album-title{margin:2px 0 2px;font-size:24px;font-weight:700;line-height:1.2;color:var(--text)}.fxa-album-n{font-size:12px;color:var(--text2)}',
+ '.fxa-layout{margin:0 0 16px;align-self:flex-start;display:inline-flex}',
+ '.fxa-pages{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 -16px;padding:0;gap:0}.fxa-pages::-webkit-scrollbar{display:none}',
+ '.fxa-page{flex:0 0 100%;scroll-snap-align:center;box-sizing:border-box;padding:0 16px;display:grid;gap:8px;aspect-ratio:342/420;max-height:72vh}',
+ '.fxa-page&gt;.fxa-cell{position:relative;display:block;border:0;padding:0;margin:0;overflow:hidden;border-radius:12px;background:var(--surface2,#E9EDF1);cursor:pointer;min-height:0;box-shadow:0 14px 28px -18px rgba(20,30,55,.5)}',
+ '.fxa-cell-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s}.fxa-cell-img.in{opacity:1}',
+ '.fxa-whole&gt;.fxa-cell{background:var(--surface,#FBFCFC)}.fxa-whole .fxa-cell-img{object-fit:contain}',
+ '.fxa-n1{grid-template:1fr/1fr}',
+ '.fxa-n2.fxa-v0{grid-template:1fr 1fr/1fr}.fxa-n2.fxa-v1{grid-template:1fr/1fr 1fr}',
+ '.fxa-n3.fxa-v0{grid-template:1.3fr 1fr/1fr 1fr}.fxa-n3.fxa-v0&gt;.fxa-cell:first-child{grid-column:1/3}',
+ '.fxa-n3.fxa-v1{grid-template:1fr 1fr/1.3fr 1fr}.fxa-n3.fxa-v1&gt;.fxa-cell:first-child{grid-row:1/3}',
+ '.fxa-n4.fxa-v0{grid-template:1fr 1fr/1fr 1fr}',
+ '.fxa-n4.fxa-v1{grid-template:repeat(6,1fr)/1fr 1fr}.fxa-n4.fxa-v1&gt;.fxa-cell:nth-child(1){grid-row:1/4}.fxa-n4.fxa-v1&gt;.fxa-cell:nth-child(2){grid-row:1/3}.fxa-n4.fxa-v1&gt;.fxa-cell:nth-child(3){grid-row:4/7}.fxa-n4.fxa-v1&gt;.fxa-cell:nth-child(4){grid-row:3/7}',
+ '.fxa-dots{display:flex;justify-content:center;gap:6px;margin:14px 0 0}.fxa-dot{width:6px;height:6px;border-radius:3px;background:var(--border2,#B9C3CF);transition:width .2s}.fxa-dot.on{width:16px;background:var(--accent)}',
+ '.fxa-hint{margin:10px 0 0;text-align:center;font-size:12px;color:var(--text2)}',
+ '.fxa-detail{display:block;margin:18px auto 0;border:0;background:none;font:inherit;font-size:14px;color:var(--accent);padding:8px 12px;cursor:pointer}',
+ '.fxa-view{position:fixed;inset:0;z-index:2147483100;background:#05070C;color:#fff;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 6px) 0 calc(env(safe-area-inset-bottom,0px) + 18px)}',
+ '.fxa-view-bar{display:flex;align-items:center;justify-content:space-between;padding:0 10px;min-height:44px}.fxa-view-close{border:0;background:none;color:#fff;padding:10px;cursor:pointer}.fxa-view-n{font-size:13px;color:rgba(255,255,255,.75);padding:0 10px;font-variant-numeric:tabular-nums}',
+ '.fxa-view-track{flex:1;min-height:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none}.fxa-view-track::-webkit-scrollbar{display:none}',
+ '.fxa-slide{flex:0 0 100%;scroll-snap-align:center;display:flex;align-items:center;justify-content:center;position:relative}.fxa-slide-img{max-width:100%;max-height:100%;object-fit:contain;opacity:0;transition:opacity .25s}.fxa-slide-img.in{opacity:1}',
+ '.fxa-view-info{text-align:center;font-size:13px;color:rgba(255,255,255,.8);padding:10px 16px 0}',
+ '.fxa-view-cover{display:block;margin:12px auto 0;min-height:40px;padding:0 18px;border-radius:20px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:14px;cursor:pointer}.fxa-view-cover:disabled{opacity:.55;cursor:default}'
+ ].join('');
+ function addCss(){if(D.getElementById('fxa-css'))return;var s=D.createElement('style');s.id='fxa-css';s.textContent=css;(D.head||D.documentElement).appendChild(s);}
+ if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',addCss);else addCss();
+})();
+&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.125&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
 &lt;/html&gt;"></iframe></template><script>const fxVariant="v2";// This parent persists only the isolated synthetic route, never tokens or business data.
 const fxKey='fanaxy.synthetic.ui.v2329.'+fxVariant;
 window.addEventListener('message',e=>{
@@ -17111,7 +17294,7 @@ window.FANAXY_RELEASE_CONFIG={
  google:{clientId:'572542517903-838346ubpiappoibgm0o5632mr74qplq.apps.googleusercontent.com',emailSha256:'52f55def066a34e70692fd1aff6db13f92a6ded949661c53602761290d716ccf',book:'1wg8vLcBEscfiEC6Cz7CElodBLsHEpFD78Cdzec0czC0',title:'Fanaxy｜受控資料移轉 v2.2.5 測試副本',archiveSheetId:1290947824}
 };
 
-</script><script>// Fanaxy v2.3.124 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
+</script><script>// Fanaxy v2.3.125 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
 // Microsoft: MSAL 4.x redirect login, token cache in localStorage, engine auth session
 // (approved account + drive only). Data: shared browser runtime (OneDrive version chain).
 // Google: optional click-to-connect, open-time source import (read-only, no Gmail scope).
@@ -17136,7 +17319,7 @@ const SCOPES=['https://graph.microsoft.com/User.Read','https://graph.microsoft.c
 const $=id=>document.getElementById(id);
 // v2.3.87: the version, from this file's first line, is shown at the top of the timing panel and (via the build) at
 // the bottom of the home page inside the UI frame.
-const FX_VERSION='v2.3.124';
+const FX_VERSION='v2.3.125';
 // ---- v2.3.77 (A) timing ----
 // ?timing=1 turns the panel on for this device, ?timing=0 off (kept in localStorage because the
 // Microsoft sign-in redirect drops the address query). Times are ms since the page started loading.
@@ -17372,9 +17555,11 @@ addEventListener('message',e=>{const f=document.querySelector('iframe'),m=e.data
 // that was read, so a write from the other device is never overwritten (on a clash it reads again and merges). Moving a
 // crop only changes numbers in the file; a new custom photo replaces the old one inside the same file, so no image files
 // pile up. Before reading or writing, the account, drive and media folder are checked as the photo service does.
-const PREF_PREFIX='fanaxy_v2_pref:',PREF_AT='fanaxy_v2_pref_at',PREF_KEY_RE=/^fx_(galaxy_view|artist_crop|artist_photo:[^\u0000]{1,80})$/;
+// v2.3.125: the 回憶 view (相本／照片牆) and each album's layout stay on this device; the cover chosen for an album (fx_album_cover,
+// show id → one of that show's photo references) is shared through the same file, newer side wins per show.
+const PREF_PREFIX='fanaxy_v2_pref:',PREF_AT='fanaxy_v2_pref_at',PREF_KEY_RE=/^fx_(galaxy_view|album_view|album_layout|album_cover|artist_crop|artist_photo:[^\u0000]{1,80})$/;
 const ART_FILE='fanaxy-artist-photos.json',ART_MAX=3.5*1024*1024,PHOTO_RE=/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
-function prefOk(k,v){if(k==='fx_galaxy_view')return v==='list'||v==='map';if(k==='fx_artist_crop')return v.length<=20000&&/^\{/.test(v);return v.length<=600000&&PHOTO_RE.test(v);}
+function prefOk(k,v){if(k==='fx_galaxy_view')return v==='list'||v==='map';if(k==='fx_album_view')return v==='book'||v==='wall';if(k==='fx_album_layout')return v.length<=20000&&/^\{/.test(v);if(k==='fx_album_cover')return v.length<=60000&&/^\{/.test(v);if(k==='fx_artist_crop')return v.length<=20000&&/^\{/.test(v);return v.length<=600000&&PHOTO_RE.test(v);}
 function prefGet(k){try{return localStorage.getItem(PREF_PREFIX+k);}catch{return null;}}
 function prefPut(k,v){try{if(v===null)localStorage.removeItem(PREF_PREFIX+k);else localStorage.setItem(PREF_PREFIX+k,v);return true;}catch{return false;}}
 function prefAll(){const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(PREF_PREFIX)){const kk=k.slice(PREF_PREFIX.length),v=localStorage.getItem(k);if(PREF_KEY_RE.test(kk)&&typeof v==='string'&&prefOk(kk,v))o[kk]=v;}}}catch{}return o;}
@@ -17383,14 +17568,17 @@ function atKeep(o){try{localStorage.setItem(PREF_AT,JSON.stringify(o));}catch{}}
 const artName=n=>typeof n==='string'&&n.length>=1&&n.length<=80&&!/\u0000/.test(n);
 function artCrop(c){return c&&typeof c==='object'&&[c.x,c.y].every(v=>Number.isFinite(v)&&v>=0&&v<=100)&&(c.z===undefined||Number.isFinite(c.z)&&c.z>=1&&c.z<=4)?{x:c.x,y:c.y,z:c.z??1}:null;}
 function cropsLocal(){try{const o=JSON.parse(prefGet('fx_artist_crop')||'{}');if(!o||typeof o!=='object'||Array.isArray(o))return {};const out={};for(const [n,c] of Object.entries(o)){const v=artCrop(c);if(artName(n)&&v)out[n]=v;}return out;}catch{return {};}}
+const coverId=i=>typeof i==='string'&&/^[A-Za-z0-9_-]{1,40}$/.test(i),coverRef=r=>typeof r==='string'&&r.length>=1&&r.length<=600&&/^onedrive:[A-Za-z0-9!._-]+$/.test(r);
+function coversLocal(){try{const o=JSON.parse(prefGet('fx_album_cover')||'{}');if(!o||typeof o!=='object'||Array.isArray(o))return {};const out={};for(const [i,r] of Object.entries(o))if(coverId(i)&&coverRef(r))out[i]=r;return out;}catch{return {};}}
 function photosLocal(){const o={};for(const [k,v] of Object.entries(prefAll()))if(k.startsWith('fx_artist_photo:'))o[k.slice(16)]=v;return o;}
 // the clean shape of the shared file; anything else in it is dropped
-function artDoc(j){const out={v:1,crops:{},photos:{}};if(!j||typeof j!=='object')return out;
+function artDoc(j){const out={v:1,crops:{},photos:{},covers:{}};if(!j||typeof j!=='object')return out;
+ for(const [i,e] of Object.entries(j.covers||{})){if(!coverId(i)||!e||!Number.isSafeInteger(e.at)||e.at<=0)continue;if(e.del===true)out.covers[i]={del:true,at:e.at};else if(coverRef(e.ref))out.covers[i]={ref:e.ref,at:e.at};}
  for(const [n,e] of Object.entries(j.crops||{})){if(!artName(n)||!e||!Number.isSafeInteger(e.at)||e.at<=0)continue;if(e.del===true)out.crops[n]={del:true,at:e.at};else{const c=artCrop(e);if(c)out.crops[n]={...c,at:e.at};}}
  for(const [n,e] of Object.entries(j.photos||{})){if(!artName(n)||!e||!Number.isSafeInteger(e.at)||e.at<=0)continue;if(e.data===null)out.photos[n]={data:null,at:e.at};else if(typeof e.data==='string'&&e.data.length<=600000&&PHOTO_RE.test(e.data))out.photos[n]={data:e.data,at:e.at};}
  return out;}
 // newer side wins per artist and item; a device's setting that was never synced (no time yet) counts as older than any shared one
-function artMerge(remote,local){const R=artDoc(remote),A={...local.at},crops={...local.crops},photos={...local.photos},out={v:1,crops:{},photos:{}};let toLocal=false,toRemote=false;
+function artMerge(remote,local){const R=artDoc(remote),A={...local.at},crops={...local.crops},photos={...local.photos},covers={...(local.covers||{})},out={v:1,crops:{},photos:{},covers:{}};let toLocal=false,toRemote=false;
  const names=k=>new Set([...Object.keys(R[k]),...Object.keys(k==='crops'?crops:photos),...Object.keys(A).filter(x=>x.startsWith(k==='crops'?'crop:':'photo:')).map(x=>x.slice(k==='crops'?5:6))]);
  for(const n of names('crops')){if(!artName(n))continue;const r=R.crops[n],lat=A['crop:'+n]||(crops[n]?1:0),rat=r?r.at:0;
   if(rat>lat){if(r.del){if(crops[n]){delete crops[n];toLocal=true;}}else if(JSON.stringify(crops[n])!==JSON.stringify({x:r.x,y:r.y,z:r.z})){crops[n]={x:r.x,y:r.y,z:r.z};toLocal=true;}A['crop:'+n]=rat;out.crops[n]=r;}
@@ -17400,7 +17588,11 @@ function artMerge(remote,local){const R=artDoc(remote),A={...local.at},crops={..
   if(rat>lat){if(r.data===null){if(photos[n]){delete photos[n];toLocal=true;}}else if(photos[n]!==r.data){photos[n]=r.data;toLocal=true;}A['photo:'+n]=rat;out.photos[n]=r;}
   else if(lat>rat){out.photos[n]={data:photos[n]??null,at:lat};toRemote=true;}
   else if(r)out.photos[n]=r;}
- return {doc:out,local:{crops,photos,at:A},toLocal,toRemote};}
+ for(const i of new Set([...Object.keys(R.covers),...Object.keys(covers),...Object.keys(A).filter(x=>x.startsWith('cover:')).map(x=>x.slice(6))])){if(!coverId(i))continue;const r=R.covers[i],lat=A['cover:'+i]||(covers[i]?1:0),rat=r?r.at:0;
+  if(rat>lat){if(r.del){if(covers[i]){delete covers[i];toLocal=true;}}else if(covers[i]!==r.ref){covers[i]=r.ref;toLocal=true;}A['cover:'+i]=rat;out.covers[i]=r;}
+  else if(lat>rat){out.covers[i]=covers[i]?{ref:covers[i],at:lat}:{del:true,at:lat};toRemote=true;}
+  else if(r)out.covers[i]=r;}
+ return {doc:out,local:{crops,photos,covers,at:A},toLocal,toRemote};}
 const GRAPH='https://graph.microsoft.com/v1.0',gopts={redirect:'error',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'};
 async function artGraph(path,init={}){const t=await msToken();return fetch(GRAPH+path,{...gopts,...init,headers:{Authorization:'Bearer '+t,...(init.headers||{})},signal:AbortSignal.timeout(30000)});}
 async function artCheck(){const j=async p=>{const r=await artGraph(p);if(!r.ok)throw Error('ART_HTTP_'+r.status);return r.json();};
@@ -17417,6 +17609,7 @@ async function artWrite(doc,etag){const body=JSON.stringify(doc);if(body.length>
  const r=await artGraph(ART_ITEM()+':/content'+(etag?'':'?@microsoft.graph.conflictBehavior=fail'),{method:'PUT',headers:{'Content-Type':'application/json',...(etag?{'If-Match':etag}:{})},body});
  if(r.status===412||r.status===409)return false;if(!r.ok)throw Error('ART_HTTP_'+r.status);return true;}
 function artApply(L){const before=JSON.stringify(cropsLocal());prefPut('fx_artist_crop',Object.keys(L.crops).length?JSON.stringify(L.crops):null);
+ if(L.covers)prefPut('fx_album_cover',Object.keys(L.covers).length?JSON.stringify(L.covers):null);
  const have=photosLocal();for(const n of Object.keys(have))if(!(n in L.photos))prefPut('fx_artist_photo:'+n,null);for(const [n,v] of Object.entries(L.photos))if(have[n]!==v)prefPut('fx_artist_photo:'+n,v);
  atKeep(L.at);return before;}
 function sendPrefs(){const f=document.querySelector('iframe');const prefs=prefAll();
@@ -17424,7 +17617,7 @@ function sendPrefs(){const f=document.querySelector('iframe');const prefs=prefAl
  for(const k of artGone.splice(0))if(!(k in prefs))prefs[k]='';f?.contentWindow?.postMessage({type:'FX_PREFS',prefs},'*');}
 const artGone=[];let artBusy=null,artAgain=false,artTimer=0;
 async function artSyncOnce(){await artCheck();
- for(let i=0;i<3;i++){const {etag,doc}=await artRead();const m=artMerge(doc,{crops:cropsLocal(),photos:photosLocal(),at:atAll()});
+ for(let i=0;i<3;i++){const {etag,doc}=await artRead();const m=artMerge(doc,{crops:cropsLocal(),photos:photosLocal(),covers:coversLocal(),at:atAll()});
   if(m.toLocal){const oldKeys=Object.keys(prefAll());artApply(m.local);const now=prefAll();for(const k of oldKeys)if(!(k in now))artGone.push(k);sendPrefs();}else atKeep(m.local.at);
   if(!m.toRemote)return 'same';if(await artWrite(m.doc,etag))return 'written';}
  throw Error('ART_CLASH');}
@@ -17438,7 +17631,9 @@ addEventListener('message',e=>{const f=document.querySelector('iframe'),m=e.data
   if(m.key==='fx_artist_crop'){const old=cropsLocal();let nw={};try{nw=m.value?JSON.parse(m.value):{};}catch{return;}
    for(const n of new Set([...Object.keys(old),...Object.keys(nw)]))if(artName(n)&&JSON.stringify(old[n]??null)!==JSON.stringify(artCrop(nw[n])??null))A['crop:'+n]=now;}
   else if(m.key.startsWith('fx_artist_photo:')){const n=m.key.slice(16);if(prefGet(m.key)!==m.value)A['photo:'+n]=now;}
-  if(prefPut(m.key,m.value)){atKeep(A);if(m.key!=='fx_galaxy_view')artLater();}}
+  else if(m.key==='fx_album_cover'){const old=coversLocal();let nw={};try{nw=m.value?JSON.parse(m.value):{};}catch{return;}if(!nw||typeof nw!=='object'||Array.isArray(nw))return;
+   for(const i of new Set([...Object.keys(old),...Object.keys(nw)]))if(coverId(i)&&(old[i]??null)!==(coverRef(nw[i])?nw[i]:null))A['cover:'+i]=now;}
+  if(prefPut(m.key,m.value)){atKeep(A);if(m.key==='fx_artist_crop'||m.key==='fx_album_cover'||m.key.startsWith('fx_artist_photo:'))artLater();}}
  else if(m.type==='FX_PREF_GET'){sendPrefs();artLater(300);}});
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&document.querySelector('iframe'))artLater(800);});
 addEventListener('message',e=>{const f=document.querySelector('iframe'),m=e.data;if(!f||e.source!==f.contentWindow||!m||m.type!=='FX_CALENDAR')return;
