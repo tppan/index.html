@@ -10583,35 +10583,114 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
  var STACK_ONLY_SEATED=false;
  function hasSeat(c){return c&amp;&amp;(c.status==='picked'||c.status==='pickup'||(typeof isLiveType==='function'?isLiveType(c.type):/線上|直播|online|live\s*stream/i.test(String(c.type||''))));}
  function stackShows(){var t=today0();return (W.concertData||[]).filter(function(c){var d=ymd(c&amp;&amp;c.date);return d&amp;&amp;d&gt;=t&amp;&amp;(!STACK_ONLY_SEATED||hasSeat(c));}).sort(function(a,b){return String(a.date).localeCompare(String(b.date))||String(a.showTime||'').localeCompare(String(b.showTime||''));});}
- var stackIdx=0,STACK_MAX=10;
- function heroBlock(){
+ var stackIdx=0,STACK_MAX=10,curLayout=null;
+ W.addEventListener('resize',function(){try{if(curLayout)curLayout();}catch(e){}});
+ // v2.3.120 (TP): 「滑動會一直重讀取資訊 有點卡」. Before, every swipe rebuilt every card, so each poster was fetched,
+ // hidden and decoded again (and the front card switched between the small and the full image). Now each show's card is
+ // made once and kept: a swipe only moves the same elements and changes their transform. The full poster is loaded off
+ // screen and swapped in when it is ready (the small one stays visible meanwhile), and the next card's poster is loaded
+ // ahead of time. The same cache serves both home layouts.
+ var cardCache={},miniCache={},singleCache={};
+ function posterEntry(cache,c,cls,full){
+  var key=String(c.id),ref=typeof c.cover==='string'?c.cover:'',ent=cache[key];
+  if(ent&amp;&amp;ent.ref===ref)return ent;
+  var b=el('button',cls),ps=el('span',cls.indexOf('fxv-mini')===0?'fxv-next-thumb':'fxv-poster'),img=el('img');b.type='button';b.setAttribute('data-id',key);img.alt='';img.hidden=true;img.decoding='async';
+  if(ps.className==='fxv-poster')ps.innerHTML='&lt;span class=&quot;fxv-hero-stars&quot; aria-hidden=&quot;true&quot;&gt;&lt;/span&gt;';ps.appendChild(img);b.appendChild(ps);
+  ent=cache[key]={b:b,img:img,ref:ref,lvl:0,up:false};
+  img.onload=function(){img.hidden=false;};img.onerror=function(){if(ent.lvl&lt;2)img.hidden=true;};
+  if(!ref)return ent;
+  if(ref.indexOf('onedrive:')!==0){img.src=ref;ent.lvl=2;return ent;}
+  if(full)upgradePoster(ent);
+  else if(typeof poolResolve==='function'){ent.lvl=1;poolResolve(ref,function(u){if(u&amp;&amp;ent.lvl&lt;2&amp;&amp;!img.getAttribute('src'))img.src=u;},typeof resolveThumb==='function'?resolveThumb:undefined);}
+  return ent;
+ }
+ function upgradePoster(ent){
+  if(!ent||!ent.ref||ent.lvl&gt;=2||ent.up)return;
+  if(ent.ref.indexOf('onedrive:')!==0){ent.img.src=ent.ref;ent.lvl=2;return;}
+  if(typeof poolResolve!=='function')return;
+  ent.up=true;
+  poolResolve(ent.ref,function(u){if(!u){ent.up=false;return;}if(!ent.img.getAttribute('src')){ent.img.src=u;ent.lvl=2;ent.up=false;return;}var pre=new Image();pre.onload=function(){ent.img.src=u;ent.img.hidden=false;ent.lvl=2;ent.up=false;};pre.onerror=function(){ent.up=false;};pre.src=u;},typeof resolveUrl==='function'?resolveUrl:undefined);
+ }
+ W.fxPosterCacheTest={cards:function(){return cardCache;},singles:function(){return singleCache;},minis:function(){return miniCache;}};
+ function statusText(c){return c.status==='picked'?'已取票':c.status==='pickup'?'待取票':(hasSeat(c)?'線上直播':'還沒買票');}
+ function emptyUp(box){var e=el('div','fxv-none');e.append(el('p','fxv-none-t',STACK_ONLY_SEATED?'還沒有已買票或可看直播的演出':'沒有即將到來的演唱會'));if(STACK_ONLY_SEATED&amp;&amp;upcoming().length)e.append(el('p','fxv-none-s','還沒買票的場次列在下方「要處理的」。'));var q=el('button','fxc-btn primary','新增演唱會');q.type='button';q.onclick=function(){W.fxQuickConcert();};e.appendChild(q);box.appendChild(e);return box;}
+ // v2.3.120 (TP): two home layouts to choose from. 'stack' = 卡片堆疊 (cards behind spread to the right edge, the info
+ // follows the front card); 'single' = 單卡滑動 (one poster at a time with no text on it, the nearest two shows listed
+ // underneath and not tied to the swipe). HOME_LAYOUT is the one that ships.
+ var HOME_LAYOUT='stack';
+ function homeLayout(){var v=W.FX_HOME_LAYOUT||HOME_LAYOUT;return v==='single'?'single':'stack';}
+ function heroBlock(){return homeLayout()==='single'?singleBlock():stackBlock();}
+ function singleBlock(){
+  var up=stackShows(),box=el('section','fxv-top fxv-top-single');box.id='fxvTop';curLayout=null;
+  var head=el('div','fxv-head');head.innerHTML='&lt;div&gt;&lt;span class=&quot;fxc-kick&quot;&gt;'+starSvg(8)+'&lt;span&gt;UPCOMING&lt;/span&gt;&lt;/span&gt;&lt;h2&gt;即將到來&lt;/h2&gt;&lt;/div&gt;'+(up.length&gt;1?'&lt;span class=&quot;fxv-more&quot;&gt;左右滑看海報&lt;/span&gt;':'');box.appendChild(head);
+  if(!up.length)return emptyUp(box);
+  var track=el('div','fxv-single');track.setAttribute('role','group');track.setAttribute('aria-label','即將到來的演出海報，共 '+up.length+' 場');
+  var ents=up.map(function(c,i){var ent=posterEntry(singleCache,c,'fxv-scard',i&lt;2);var d=ymd(c.date);ent.b.setAttribute('aria-label',(c.artist||c.name||'演出')+'，'+countdown(d));ent.b.onclick=function(){openRecord('concert',c.id);};track.appendChild(ent.b);return ent;});
+  box.appendChild(track);
+  if(up.length&gt;1){
+   var cnt=el('div','fxv-single-count');cnt.setAttribute('aria-live','polite');var lastI=-1;
+   function sync(){var cw=ents[0].b.offsetWidth||1,gap=12,i=Math.max(0,Math.min(up.length-1,Math.round(track.scrollLeft/(cw+gap))));if(i===lastI)return;lastI=i;cnt.textContent=(i+1)+' / '+up.length;upgradePoster(ents[i]);upgradePoster(ents[i+1]);}
+   var raf=0;track.addEventListener('scroll',function(){if(raf)return;raf=(W.requestAnimationFrame||setTimeout)(function(){raf=0;sync();});},{passive:true});
+   sync();box.appendChild(cnt);
+  }
+  var list=el('div','fxv-next2');list.appendChild(el('div','fxv-next2-kick','最近兩場'));
+  up.slice(0,2).forEach(function(c,i){var d=ymd(c.date),r=el('button','fxv-next2-row');r.type='button';r.setAttribute('data-id',String(c.id));
+   var title=c.name&amp;&amp;c.name!==c.artist?c.name:'';
+   r.innerHTML='&lt;span class=&quot;fxv-next2-date&quot;&gt;&lt;strong&gt;'+pad(d.getMonth()+1)+'.'+pad(d.getDate())+'&lt;/strong&gt;&lt;em&gt;'+WEEK[d.getDay()]+'&lt;/em&gt;'+(d.getFullYear()!==new Date().getFullYear()?'&lt;small&gt;'+d.getFullYear()+'&lt;/small&gt;':'')+'&lt;/span&gt;'
+    +'&lt;span class=&quot;fxv-next2-info&quot;&gt;&lt;span class=&quot;fxc-kick&quot;&gt;'+starSvg(8)+'&lt;span&gt;'+(i===0?'NEXT':'SECOND')+' · '+esc(countdown(d))+'&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;fxv-next2-name&quot;&gt;'+esc([c.artist||c.name||'未命名演出',title].filter(Boolean).join(' '))+'&lt;/span&gt;&lt;span class=&quot;fxv-next2-sub&quot;&gt;'+esc([c.venue,statusText(c)].filter(Boolean).join(' · '))+'&lt;/span&gt;&lt;/span&gt;';
+   r.onclick=function(){openRecord('concert',c.id);};list.appendChild(r);});
+  box.appendChild(list);
+  return box;
+ }
+ function stackBlock(){
   var up=stackShows(),box=el('section','fxv-top');box.id='fxvTop';
   var head=el('div','fxv-head');head.innerHTML='&lt;div&gt;&lt;span class=&quot;fxc-kick&quot;&gt;'+starSvg(8)+'&lt;span&gt;UPCOMING&lt;/span&gt;&lt;/span&gt;&lt;h2&gt;即將到來&lt;/h2&gt;&lt;/div&gt;'+(up.length&gt;1?'&lt;span class=&quot;fxv-more&quot;&gt;左右滑換下一張&lt;/span&gt;':'');box.appendChild(head);
-  if(!up.length){var e=el('div','fxv-none');e.append(el('p','fxv-none-t',STACK_ONLY_SEATED?'還沒有已買票或可看直播的演出':'沒有即將到來的演唱會'));if(STACK_ONLY_SEATED&amp;&amp;upcoming().length)e.append(el('p','fxv-none-s','還沒買票的場次列在下方「要處理的」。'));var q=el('button','fxc-btn primary','新增演唱會');q.type='button';q.onclick=function(){W.fxQuickConcert();};e.appendChild(q);box.appendChild(e);return box;}
+  if(!up.length){curLayout=null;return emptyUp(box);}
   if(stackIdx&gt;=up.length)stackIdx=0;
   var stack=el('div','fxv-stack'),info=el('div','fxv-stack-info'),mini=el('div','fxv-stack-mini');stack.setAttribute('role','group');stack.setAttribute('aria-label','即將到來的演出，共 '+up.length+' 場');
+  var cnt=el('span','fxv-stack-count');
   function cardFor(c,pos){
-   var b=el('button','fxv-card fxv-card-'+pos),ps=el('span','fxv-poster'),img=el('img');b.type='button';b.setAttribute('data-id',String(c.id));img.alt='';img.hidden=true;ps.innerHTML='&lt;span class=&quot;fxv-hero-stars&quot; aria-hidden=&quot;true&quot;&gt;&lt;/span&gt;';ps.appendChild(img);coverInto(img,c.cover,pos===0);b.appendChild(ps);
+   var ent=posterEntry(cardCache,c,'fxv-card',pos&lt;2),b=ent.b;
+   b.className='fxv-card fxv-card-'+pos;b.setAttribute('data-pos',String(pos));
    var d=ymd(c.date);b.setAttribute('aria-label',(c.artist||c.name||'演出')+'，'+countdown(d)+(pos?'，移到最前面':''));
-   b.onclick=function(){if(pos===0)openRecord('concert',c.id);else{stackIdx=(stackIdx+pos)%up.length;draw();}};
+   b.onclick=function(){var p=+b.getAttribute('data-pos')||0;if(p===0)openRecord('concert',c.id);else{stackIdx=(stackIdx+p)%up.length;draw();}};
+   if(pos&lt;2)upgradePoster(ent);
    return b;
   }
+  // v2.3.120 (TP): the cards behind are spread evenly over the whole width to the right of the front card, so the last
+  // one ends at the right edge (before: a fixed small step left the right side empty).
+  function layoutStack(){
+   var cards=[].slice.call(stack.querySelectorAll('.fxv-card'));var n=cards.length;
+   var cw=Math.min((W.innerWidth||390)*.58,240),boxW=stack.clientWidth||Math.min((W.innerWidth||390)-40,600);
+   function scl(k){return Math.max(.7,1-.06*k-.04);}
+   var step=n&gt;1?Math.max(0,(boxW-2-cw*scl(n-1))/(n-1)):0;
+   cards.forEach(function(cd){var k=+(/fxv-card-(\d+)/.exec(cd.className)||[0,0])[1];if(!k){cd.style.transform='';cd.style.opacity='';return;}var sc=scl(k),op=Math.max(.45,1-.1*k);cd.style.transform='translate('+(step*k).toFixed(1)+'px,'+((1-sc)/2*100).toFixed(1)+'%) scale('+sc.toFixed(3)+')';cd.style.opacity=op.toFixed(2);});
+  }
+  curLayout=layoutStack;
   function draw(){
-   stack.innerHTML='';info.innerHTML='';mini.innerHTML='';
+   info.innerHTML='';
    // v2.3.119 (TP): as many cards behind as there are shows. Up to STACK_MAX are drawn; the step between them shrinks so
    // the stack always fits the width; any further shows sit behind the last drawn card (the counter still shows all).
    var order=[];for(var k=0;k&lt;up.length;k++)order.push(up[(stackIdx+k)%up.length]);
-   var n=Math.min(order.length,STACK_MAX),cw=Math.min((W.innerWidth||390)*.58,240),boxW=stack.clientWidth||Math.min((W.innerWidth||390)-40,600),room=Math.max(0,boxW-cw-4),step=n&gt;1?Math.min(cw*.26,room/(n-1)):0;
-   for(var p2=n-1;p2&gt;=0;p2--){var cd=cardFor(order[p2],p2);if(p2){var sc=Math.max(.7,1-.06*p2-.04),op=Math.max(.45,1-.1*p2);cd.style.transform='translate('+(step*p2).toFixed(1)+'px,'+((1-sc)/2*100).toFixed(1)+'%) scale('+sc.toFixed(3)+')';cd.style.opacity=op.toFixed(2);}stack.appendChild(cd);}
-   if(up.length&gt;1){var cnt=el('span','fxv-stack-count',(stackIdx+1)+' / '+up.length);stack.appendChild(cnt);}
+   var n=Math.min(order.length,STACK_MAX),want=[];
+   for(var p2=n-1;p2&gt;=0;p2--)want.push(cardFor(order[p2],p2));
+   // keep the same elements: drop the ones no longer drawn, then put the rest in order (moving a node keeps its image)
+   [].slice.call(stack.children).forEach(function(ch){if(want.indexOf(ch)&lt;0&amp;&amp;ch!==cnt)ch.remove();});
+   want.forEach(function(b){stack.appendChild(b);});
+   layoutStack();
+   if(up.length&gt;1){cnt.textContent=(stackIdx+1)+' / '+up.length;stack.appendChild(cnt);}else if(cnt.parentNode)cnt.remove();
+   if(order[n])upgradePoster(posterEntry(cardCache,order[n],'fxv-card',false));
    var c=order[0],d=ymd(c.date),k2=el('span','fxc-kick'),dl=el('span','fxv-hero-date'),nm=el('span','fxv-hero-name',c.artist||c.name||'未命名演出'),sub=el('span','fxv-hero-sub');
    k2.innerHTML=starSvg(8)+'&lt;span&gt;'+(stackIdx===0?'NEXT · ':'')+esc(countdown(d))+'&lt;/span&gt;';
    dl.innerHTML='&lt;strong&gt;'+pad(d.getMonth()+1)+'.'+pad(d.getDate())+'&lt;/strong&gt;&lt;em&gt;'+WEEK[d.getDay()]+'&lt;/em&gt;'+(d.getFullYear()!==new Date().getFullYear()?'&lt;small&gt;'+d.getFullYear()+'&lt;/small&gt;':'');
-   var title=c.name&amp;&amp;c.name!==c.artist?c.name:'';sub.textContent=[title,c.venue,c.status==='picked'?'已取票':c.status==='pickup'?'待取票':(hasSeat(c)?'線上直播':'還沒買票')].filter(Boolean).join(' · ');
+   var title=c.name&amp;&amp;c.name!==c.artist?c.name:'';sub.textContent=[title,c.venue,statusText(c)].filter(Boolean).join(' · ');
    info.append(k2,dl,nm,sub);
-   order.slice(1,3).forEach(function(s,ix){var sd=ymd(s.date),m=el('button','fxv-mini'),th=el('span','fxv-next-thumb'),im=el('img');m.type='button';m.setAttribute('data-id',String(s.id));im.alt='';im.hidden=true;th.appendChild(im);coverInto(im,s.cover,false);
-    var tx=el('span','fxv-mini-text');tx.innerHTML='&lt;strong&gt;'+pad(sd.getMonth()+1)+'.'+pad(sd.getDate())+'&lt;/strong&gt;&lt;span&gt;'+esc(s.artist||s.name||'未命名演出')+'&lt;/span&gt;';m.append(th,tx);
-    m.onclick=function(){stackIdx=(stackIdx+ix+1)%up.length;draw();};mini.appendChild(m);});
+   var mw=[];
+   order.slice(1,3).forEach(function(s,ix){var sd=ymd(s.date),ent=posterEntry(miniCache,s,'fxv-mini',false),m=ent.b;
+    var tx=m.querySelector('.fxv-mini-text')||m.appendChild(el('span','fxv-mini-text'));tx.innerHTML='&lt;strong&gt;'+pad(sd.getMonth()+1)+'.'+pad(sd.getDate())+'&lt;/strong&gt;&lt;span&gt;'+esc(s.artist||s.name||'未命名演出')+'&lt;/span&gt;';
+    m.onclick=function(){stackIdx=(stackIdx+ix+1)%up.length;draw();};mw.push(m);});
+   [].slice.call(mini.children).forEach(function(ch){if(mw.indexOf(ch)&lt;0)ch.remove();});
+   mw.forEach(function(m){mini.appendChild(m);});
   }
   // v2.3.119 (TP): a sideways swipe sometimes dragged the whole page. The direction is decided after the first ~8px:
   // sideways → the page is held still (touchmove preventDefault, needs a non-passive listener on iPhone) and the front
@@ -10625,6 +10704,7 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
    if(d!=='x'||up.length&lt;2||Math.abs(dx)&lt;40)return;stackIdx=(stackIdx+(dx&lt;0?1:up.length-1))%up.length;draw();}
   stack.addEventListener('touchend',endSwipe,{passive:true});stack.addEventListener('touchcancel',function(){sx=null;dir='';if(front){front.style.transition='';front.style.transform='';}front=null;},{passive:true});
   draw();box.append(stack,info,mini);
+  if(W.requestAnimationFrame)W.requestAnimationFrame(layoutStack);
   return box;
  }
  var todoAll=false;
@@ -10898,6 +10978,12 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
  '.fxv-stack-count{position:absolute;z-index:4;top:14px;left:calc(min(58vw,240px) - 46px);padding:4px 9px;border-radius:12px;background:var(--surface,#FBFCFC);color:var(--accent);font-size:11px;box-shadow:0 6px 16px rgba(30,45,75,.18)}',
  '.fxv-stack-info{display:flex;flex-direction:column;gap:6px;margin-top:12px}',
  '.fxv-stack-mini{display:flex;gap:8px;margin-top:14px}.fxv-stack-mini:empty{display:none}',
+ '.fxv-single{display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none;margin:4px -20px 0;padding:4px 20px 18px;scroll-padding:0 20px}.fxv-single::-webkit-scrollbar{display:none}',
+ '.fxv-scard{flex:0 0 min(72vw,290px);scroll-snap-align:start;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}.fxv-scard .fxv-poster{width:100%;max-width:none;border-radius:18px;box-shadow:0 14px 28px rgba(30,45,75,.24)}',
+ '.fxv-single-count{margin:-6px 0 4px;text-align:center;font-size:11px;letter-spacing:.12em;color:var(--text2)}.fxv-next2{margin-top:10px}.fxv-next2-kick{font-size:10px;letter-spacing:.2em;color:var(--text2);margin-bottom:2px}',
+ '.fxv-next2-row{display:flex;align-items:center;gap:14px;width:100%;padding:14px 0;border:0;border-top:1px solid var(--border);background:none;font:inherit;color:var(--text);text-align:left;cursor:pointer}.fxv-next2-kick+.fxv-next2-row{border-top:0}',
+ '.fxv-next2-date{width:62px;flex:none;display:flex;flex-direction:column;align-items:flex-start;line-height:1}.fxv-next2-date strong{font-family:Arial,Helvetica,sans-serif;font-size:24px;font-weight:700;color:var(--text)}.fxv-next2-date em{font-style:normal;font-size:11px;letter-spacing:.16em;color:var(--accent);margin-top:4px}.fxv-next2-date small{font-size:11px;color:var(--text2);margin-top:2px}',
+ '.fxv-next2-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.fxv-next2-name{font-size:15px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}.fxv-next2-sub{font-size:12px;color:var(--text2);line-height:1.4}',
  '.fxv-mini{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:8px;border:0;border-radius:12px;background:var(--surface,#FBFCFC);box-shadow:0 6px 16px rgba(30,45,75,.08);font:inherit;color:var(--text);text-align:left;cursor:pointer}',
  '.fxv-mini .fxv-next-thumb{width:28px}.fxv-mini-text{display:flex;flex-direction:column;min-width:0}.fxv-mini-text strong{font-family:Arial,Helvetica,sans-serif;font-size:13px}.fxv-mini-text span{font-size:11px;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
  'button.fxv-spend-total{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;align-items:center}',
@@ -11015,7 +11101,7 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
  }
  if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',boot);else boot();
 })();
-&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.119&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
+&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.120&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
 &lt;/html&gt;"></iframe></template><script>const fxVariant="v2";// This parent persists only the isolated synthetic route, never tokens or business data.
 const fxKey='fanaxy.synthetic.ui.v2329.'+fxVariant;
 window.addEventListener('message',e=>{
@@ -16874,7 +16960,7 @@ window.FANAXY_RELEASE_CONFIG={
  google:{clientId:'572542517903-838346ubpiappoibgm0o5632mr74qplq.apps.googleusercontent.com',emailSha256:'52f55def066a34e70692fd1aff6db13f92a6ded949661c53602761290d716ccf',book:'1wg8vLcBEscfiEC6Cz7CElodBLsHEpFD78Cdzec0czC0',title:'Fanaxy｜受控資料移轉 v2.2.5 測試副本',archiveSheetId:1290947824}
 };
 
-</script><script>// Fanaxy v2.3.119 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
+</script><script>// Fanaxy v2.3.120 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
 // Microsoft: MSAL 4.x redirect login, token cache in localStorage, engine auth session
 // (approved account + drive only). Data: shared browser runtime (OneDrive version chain).
 // Google: optional click-to-connect, open-time source import (read-only, no Gmail scope).
@@ -16899,7 +16985,7 @@ const SCOPES=['https://graph.microsoft.com/User.Read','https://graph.microsoft.c
 const $=id=>document.getElementById(id);
 // v2.3.87: the version, from this file's first line, is shown at the top of the timing panel and (via the build) at
 // the bottom of the home page inside the UI frame.
-const FX_VERSION='v2.3.119';
+const FX_VERSION='v2.3.120';
 // ---- v2.3.77 (A) timing ----
 // ?timing=1 turns the panel on for this device, ?timing=0 off (kept in localStorage because the
 // Microsoft sign-in redirect drops the address query). Times are ms since the page started loading.
