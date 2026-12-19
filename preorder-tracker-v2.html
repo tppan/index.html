@@ -10407,22 +10407,35 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
   var c=$('c-artist');if(c)c.value=a;
  }
  W.fxQuickConcert=function(artist){
-  var s=sheet('fxQuick','新增演唱會','NEW STAR'),dl=el('datalist');dl.id='fxQuickArtists';
-  artistNames().forEach(function(n){var o=D.createElement('option');o.value=n;dl.appendChild(o);});
-  var fa=field('藝人','text',artist||'','fxQuickArtists'),fd=field('日期','date',''),fv=field('地點','text','');
+  // v2.3.124 (TP 「快速新增用手機 藝人沒有選單可以選耶」): the artist used a text box with suggestions (datalist), which
+  // iPhone only offers as words above the keyboard once you start typing, so there was nothing to pick from. Now it is
+  // a menu of the artists you already have (選單管理 and your shows), with 其他藝人 at the end to type a new name.
+  var s=sheet('fxQuick','新增演唱會','NEW STAR'),names=artistNames();
+  var fa=field('藝人','text','',null),fd=field('日期','date',''),fv=field('地點','text','');
+  var sel=el('select','fxc-input fxc-select');sel.setAttribute('aria-label','藝人');
+  var o0=D.createElement('option');o0.value='';o0.textContent='選擇藝人';o0.disabled=true;sel.appendChild(o0);
+  names.forEach(function(n){var o=D.createElement('option');o.value=n;o.textContent=n;sel.appendChild(o);});
+  var oN=D.createElement('option');oN.value='__new';oN.textContent='其他藝人（自己輸入）';sel.appendChild(oN);
+  fa.input.placeholder='輸入藝人名稱';fa.input.parentNode.insertBefore(sel,fa.input);
+  function typing(){return !names.length||sel.value==='__new';}
+  function showType(){fa.input.hidden=!typing();sel.hidden=!names.length;}
+  if(artist&amp;&amp;names.indexOf(artist)&gt;=0)sel.value=artist;else if(artist){sel.value='__new';fa.input.value=artist;}else sel.value='';
+  showType();
+  W.fxQuickArtistValue=function(){return (typing()?fa.input.value:sel.value).trim();};
   var hint=el('p','fxc-hint','其他資料可於儲存後再補充。'),row=el('div','fxc-sheet-actions'),save=el('button','fxc-btn primary','儲存'),full=el('button','fxc-btn','填寫完整資料');
   save.type=full.type='button';
-  function ok(){save.disabled=!(fa.input.value.trim()&amp;&amp;fd.input.value);}
+  function ok(){save.disabled=!(W.fxQuickArtistValue()&amp;&amp;fd.input.value);}
+  sel.addEventListener('change',function(){showType();ok();if(typing())setTimeout(function(){fa.input.focus();},30);});
   [fa.input,fd.input,fv.input].forEach(function(i){i.addEventListener('input',ok);i.addEventListener('change',ok);});ok();
   function openForm(){var ov=$('concertSheetOverlay');if(typeof W.openConcertModal!=='function')return false;W.openConcertModal();return !!(ov&amp;&amp;ov.classList.contains('show'));}
   save.onclick=function(){
-   var a=fa.input.value.trim(),d=fd.input.value,v=fv.input.value.trim();if(!a||!d)return;
+   var a=W.fxQuickArtistValue(),d=fd.input.value,v=fv.input.value.trim();if(!a||!d)return;
    if(!openForm())return; // V2 says why (not signed in, or a save still running); the sheet stays so nothing typed is lost.
    s.close();fillConcertForm(a,d,v);W.saveConcert();
   };
-  full.onclick=function(){var a=fa.input.value.trim(),d=fd.input.value,v=fv.input.value.trim();if(!openForm())return;s.close();fillConcertForm(a,d,v);};
-  row.append(save,full);s.box.append(dl,fa.wrap,fd.wrap,fv.wrap,hint,row);
-  setTimeout(function(){(artist?fd.input:fa.input).focus();},60);
+  full.onclick=function(){var a=W.fxQuickArtistValue(),d=fd.input.value,v=fv.input.value.trim();if(!openForm())return;s.close();fillConcertForm(a,d,v);};
+  row.append(save,full);s.box.append(fa.wrap,fd.wrap,fv.wrap,hint,row);
+  setTimeout(function(){(artist?fd.input:(typing()?fa.input:sel)).focus();},60);
  };
  function addChooser(){
   var s=sheet('fxAddChoose','新增','ADD');
@@ -11036,6 +11049,7 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
  '.fxc-link{background:none;border:0;padding:8px 0 8px 12px;min-height:44px;font:inherit;font-size:14px;color:var(--text2);cursor:pointer}',
  '.fxc-field{display:flex;flex-direction:column;gap:6px}.fxc-field-label{font-size:12px;color:var(--text2)}',
  '.fxc-input{font:inherit;font-size:16px;color:var(--text);background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;min-height:46px;box-sizing:border-box;width:100%;-webkit-appearance:none;appearance:none}',
+ '.fxc-input[hidden]{display:none}.fxc-select{padding-right:38px;background-image:url(&quot;data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2714%27 height=%2714%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23667381%27 stroke-width=%272%27 stroke-linecap=%27round%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E&quot;);background-repeat:no-repeat;background-position:right 14px center}.fxc-select+.fxc-input:not([hidden]){margin-top:8px}',
  '.fxc-input:focus{outline:2px solid var(--accent);outline-offset:1px}',
  '.fxc-hint{margin:0;font-size:12px;line-height:1.5;color:var(--text2)}.fxc-hint.center{text-align:center}.fxc-hint:empty{display:none}',
  '.fxc-sheet-actions{display:flex;flex-direction:column;gap:10px}',
@@ -11236,7 +11250,7 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
  }
  if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',boot);else boot();
 })();
-&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.123&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
+&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.124&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
 &lt;/html&gt;"></iframe></template><script>const fxVariant="v2";// This parent persists only the isolated synthetic route, never tokens or business data.
 const fxKey='fanaxy.synthetic.ui.v2329.'+fxVariant;
 window.addEventListener('message',e=>{
@@ -17097,7 +17111,7 @@ window.FANAXY_RELEASE_CONFIG={
  google:{clientId:'572542517903-838346ubpiappoibgm0o5632mr74qplq.apps.googleusercontent.com',emailSha256:'52f55def066a34e70692fd1aff6db13f92a6ded949661c53602761290d716ccf',book:'1wg8vLcBEscfiEC6Cz7CElodBLsHEpFD78Cdzec0czC0',title:'Fanaxy｜受控資料移轉 v2.2.5 測試副本',archiveSheetId:1290947824}
 };
 
-</script><script>// Fanaxy v2.3.123 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
+</script><script>// Fanaxy v2.3.124 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
 // Microsoft: MSAL 4.x redirect login, token cache in localStorage, engine auth session
 // (approved account + drive only). Data: shared browser runtime (OneDrive version chain).
 // Google: optional click-to-connect, open-time source import (read-only, no Gmail scope).
@@ -17122,7 +17136,7 @@ const SCOPES=['https://graph.microsoft.com/User.Read','https://graph.microsoft.c
 const $=id=>document.getElementById(id);
 // v2.3.87: the version, from this file's first line, is shown at the top of the timing panel and (via the build) at
 // the bottom of the home page inside the UI frame.
-const FX_VERSION='v2.3.123';
+const FX_VERSION='v2.3.124';
 // ---- v2.3.77 (A) timing ----
 // ?timing=1 turns the panel on for this device, ?timing=0 off (kept in localStorage because the
 // Microsoft sign-in redirect drops the address query). Times are ms since the page started loading.
@@ -17348,7 +17362,7 @@ function startPhotos(){state.photos=E.createPhotoService({approvedDrive:C.approv
 addEventListener('message',e=>{const f=document.querySelector('iframe'),m=e.data;if(!f||e.source!==f.contentWindow||!m||m.type!=='FX_THEME_COLOR'||typeof m.color!=='string'||!/^#[0-9a-fA-F]{6}$/.test(m.color))return;
  let t=document.querySelector('meta[name="theme-color"]');if(!t||t.getAttribute('content')!==m.color){if(t)t.remove();t=document.createElement('meta');t.setAttribute('name','theme-color');t.setAttribute('content',m.color);document.head.appendChild(t);}
  document.documentElement.style.backgroundColor=m.color;if(document.body)document.body.style.backgroundColor=m.color;});
-// v2.3.123: the frame's own storage lives in memory only, so it hands a few display settings to this page to keep on the
+// v2.3.124: the frame's own storage lives in memory only, so it hands a few display settings to this page to keep on the
 // device: the artist photo crop, custom artist photos and the 星圖／清單 choice. Only these keys, only from our own frame,
 // a crop as small JSON and a photo as a JPEG data URL of at most 600 kB.
 // TP 12/19: artist photos and crops are also shared between devices through one small file next to the posters in the
