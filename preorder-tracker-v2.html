@@ -10361,7 +10361,7 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
  // artist photo and the 星圖／清單 choice were lost on every reload (TP 「藝人圖片好像沒辦法裁切」). These keys are now
  // also handed to the outer page, which keeps them on this device and gives them back when the page opens.
  // v2.3.125: the 回憶 相本／照片牆 choice, each album's layout and its chosen cover go the same way (album_cover is also shared between devices).
- var PREF_RE=/^fx_(galaxy_view|album_view|album_layout|album_cover|artist_crop|artist_photo:[^\u0000]{1,80})$/;
+ var PREF_RE=/^fx_(galaxy_view|album_view|album_layout|album_cover|memory_view|album_crop|artist_crop|artist_photo:[^\u0000]{1,80})$/;
  function store(k,v){var r=null;try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){}
   if(v!==undefined&amp;&amp;PREF_RE.test(k)){try{W.parent.postMessage({type:'FX_PREF_SET',key:k,value:v===null?null:String(v)},'*');}catch(e){}}
   return r;}
@@ -11263,6 +11263,7 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
 //   choice is kept in the small artist-photos file on OneDrive (fx_album_cover), so iPhone and PC show the same cover.
 // 照片牆: every photo of the artist's past shows in two staggered columns, newest show first, each with its date.
 // Photos are only read (through the photo bridge, as the show page does). Nothing here saves a show or an order.
+ // v2.3.127: a third view, 膠捲盒 (the default), opens each show as 銀河底片; see the 銀河底片 section below.
 (function(){
  var D=document,W=window;
  if(W.fxMemories)return;
@@ -11302,15 +11303,15 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
   var shows=(past||[]).filter(function(c){return photosOf(c).length&gt;0;});
   var box=el('div','fxc-group fxa-mem'),hd=el('div','home-section-head fxa-head'),tt=el('span','home-section-title fxh-title-pair');
   tt.append(D.createTextNode('回憶 '));tt.appendChild(el('span','fxh-title-en','MEMORIES'));hd.appendChild(tt);
-  var view=viewOf(),seg=el('div','fxc-seg fxa-seg');seg.setAttribute('role','group');seg.setAttribute('aria-label','回憶的顯示方式');
-  [['book','相本'],['wall','照片牆']].forEach(function(x){var b=el('button','fxc-seg-btn'+(view===x[0]?' on':''),x[1]);b.type='button';b.setAttribute('aria-pressed',view===x[0]?'true':'false');
-   b.onclick=function(){if(viewOf()===x[0])return;store('fx_album_view',x[0]);var nb=build(x[0]);box.replaceChild(nb,body);body=nb;[].forEach.call(seg.children,function(s){var on=s===b;s.classList.toggle('on',on);s.setAttribute('aria-pressed',on?'true':'false');});};
+  var view=memView(),seg=el('div','fxc-seg fxa-seg');seg.setAttribute('role','group');seg.setAttribute('aria-label','回憶的顯示方式');
+  [['film','膠捲盒'],['book','相本'],['wall','照片牆']].forEach(function(x){var b=el('button','fxc-seg-btn'+(view===x[0]?' on':''),x[1]);b.type='button';b.setAttribute('aria-pressed',view===x[0]?'true':'false');
+   b.onclick=function(){if(memView()===x[0])return;store('fx_memory_view',x[0]);var nb=build(x[0]);box.replaceChild(nb,body);body=nb;[].forEach.call(seg.children,function(s){var on=s===b;s.classList.toggle('on',on);s.setAttribute('aria-pressed',on?'true':'false');});};
    seg.appendChild(b);});
   if(shows.length)hd.appendChild(seg);box.appendChild(hd);
   var total=shows.reduce(function(n,c){return n+photosOf(c).length;},0);
   if(!shows.length){box.appendChild(el('p','fxa-empty','演唱會加入照片後，會在這裡排成相本。'));inner.appendChild(box);return box;}
   box.appendChild(el('p','fxa-count',shows.length+' 場 · '+total+' 張'));
-  function build(v){return v==='wall'?wall(shows):shelf(shows);}
+  function build(v){return v==='wall'?wall(shows):v==='book'?shelf(shows):canisters(shows);}
   var body=build(view);box.appendChild(body);inner.appendChild(box);return box;
  };
  function shelf(shows){
@@ -11339,7 +11340,7 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
   return out;}
  var openBox=null;
  function lock(on){D.documentElement.classList.toggle('fxa-locked',!!on);}
- function closeAlbum(){if(!openBox)return;if(openBox.fxDispose)openBox.fxDispose();openBox.remove();openBox=null;if(!D.querySelector('.fxa-view'))lock(false);}
+ function closeAlbum(){if(!openBox)return;if(openBox.fxDispose)openBox.fxDispose();openBox.remove();openBox=null;if(!D.querySelector('.fxa-view')&amp;&amp;!filmBox)lock(false);}
  function openAlbum(c){
   closeAlbum();var list=photosOf(c);if(!list.length)return;
   var o=el('div','fxa-album');o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label',(c.name||'相本')+' 相本');openBox=o;
@@ -11401,28 +11402,187 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
   return o;}
 
  // ── the photo viewer ──
- function viewer(items,start,changed){
+ function viewer(items,start,changed,opts){opts=opts||{};
   if(!items.length)return;var v=el('div','fxa-view');v.setAttribute('role','dialog');v.setAttribute('aria-modal','true');v.setAttribute('aria-label','照片');
   var track=el('div','fxa-view-track'),bar=el('div','fxa-view-bar'),x=el('button','fxa-view-close');x.type='button';x.setAttribute('aria-label','關閉');x.innerHTML='&lt;svg width=&quot;22&quot; height=&quot;22&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.8&quot; stroke-linecap=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M6 6l12 12M18 6 6 18&quot;/&gt;&lt;/svg&gt;';
   var info=el('div','fxa-view-info'),n=el('span','fxa-view-n'),cov=el('button','fxa-view-cover');cov.type='button';
+  var acts=el('div','fxa-view-acts'),cropB=null;acts.appendChild(cov);
+  if(opts.crop){cropB=el('button','fxa-view-cover fxa-view-crop','調整裁切範圍');cropB.type='button';cropB.onclick=function(){cropper(items[cur].ref,function(){if(changed)changed();});};acts.appendChild(cropB);}
   items.forEach(function(it){var s=el('div','fxa-slide');s.appendChild(pic(it.ref,'fxa-slide-img',true));track.appendChild(s);});
   var cur=Math.max(0,Math.min(items.length-1,start||0));
-  function sync(){var it=items[cur],isCover=coverOf(it.c)===it.ref;n.textContent=(cur+1)+' / '+items.length;info.textContent=(dateText(it.c)+' '+(it.c.name||'')).trim();
+  function sync(){var it=items[cur],isCover=coverOf(it.c)===it.ref;n.textContent=(cur+1)+' / '+items.length;info.textContent=((opts.where?opts.where(cur)+' · ':'')+dateText(it.c)+' '+(it.c.name||'')).trim();
    cov.textContent=isCover?'這本的封面':'設為這本的封面';cov.disabled=isCover;}
-  cov.onclick=function(){var it=items[cur];setCover(it.c,it.ref);sync();if(changed)changed();redrawShelf();};
+  cov.onclick=function(){var it=items[cur];setCover(it.c,it.ref);sync();if(changed)changed();redrawShelf();redrawCans();};
   track.addEventListener('scroll',function(){var w=track.clientWidth||1,i=Math.round(track.scrollLeft/w);if(i!==cur&amp;&amp;i&gt;=0&amp;&amp;i&lt;items.length){cur=i;sync();}},{passive:true});
-  function close(){v.remove();if(!openBox)lock(false);D.removeEventListener('keydown',key);}
+  function close(){v.remove();if(!openBox&amp;&amp;!filmBox)lock(false);D.removeEventListener('keydown',key);}
   function key(e){if(e.key==='Escape')close();else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){var i=cur+(e.key==='ArrowRight'?1:-1);if(i&gt;=0&amp;&amp;i&lt;items.length){track.scrollLeft=i*(track.clientWidth||0);cur=i;sync();}}}
   x.onclick=close;D.addEventListener('keydown',key);
-  bar.append(x,n);v.append(bar,track,info,cov);D.body.appendChild(v);lock(true);
+  bar.append(x,n);v.append(bar,track,info,acts);D.body.appendChild(v);lock(true);
   track.scrollLeft=cur*(track.clientWidth||0);sync();try{x.focus({preventScroll:true});}catch(e){}
   return v;}
+
+ // ── v2.3.127: 銀河底片 and 膠捲盒 ──
+ // TP picked 銀河底片 A (「A!! 但想動慢一點」): a show's photos lie on film rolls set at different angles across a night sky;
+ // each roll keeps moving slowly along its own angle like a conveyor (the middle one the other way), a finger drags it,
+ // and it moves on by itself a few seconds after letting go. Up to 32 photos go 8 to a roll; more are shared by 4 rolls.
+ // Tapping a frame opens the photo whole in the viewer. 「減少動態效果」 on the phone stops the moving, dragging still works.
+ // The 回憶 cover is a film canister per show (TP 「回憶放底片盒好酷 可以盒子是放海報圖 露出來的第一張再放封面嗎」, 「金屬罐」):
+ // a brushed metal can with the show's poster as its label and the photo count, and the cover photo on the pulled-out frame.
+ // Every frame is the same portrait size; each photo is cut into it (TP 「想要裁切過的 但想要可以選裁切範圍」). The part kept is
+ // chosen in the viewer with 「調整裁切範圍」 and stored as three numbers per photo (fx_album_crop); the photo itself is untouched.
+ function cropAllP(){return json('fx_album_crop');}
+ function clampP(v,a,b){return Math.max(a,Math.min(b,v));}
+ function pcrop(ref){var c=cropAllP()[ref];return c&amp;&amp;isFinite(c.x)&amp;&amp;isFinite(c.y)?{x:clampP(+c.x,0,100),y:clampP(+c.y,0,100),z:isFinite(c.z)&amp;&amp;+c.z&gt;=1?Math.min(4,+c.z):1}:{x:50,y:50,z:1};}
+ function setPcrop(ref,c){if(typeof ref!=='string'||!ref||ref.length&gt;600)return;var a=cropAllP();
+  if(c)a[ref]={x:Math.round(clampP(c.x,0,100)*10)/10,y:Math.round(clampP(c.y,0,100)*10)/10,z:Math.round(clampP(c.z||1,1,4)*100)/100};else delete a[ref];
+  store('fx_album_crop',Object.keys(a).length?JSON.stringify(a):null);}
+ function showCrop(img,c){img.style.objectPosition=c.x+'% '+c.y+'%';img.style.transformOrigin=c.x+'% '+c.y+'%';img.style.transform=c.z&gt;1?'scale('+c.z.toFixed(3)+')':'';}
+ function fpic(ref,cls,full){var i=pic(ref,cls+' fxcrop',full);showCrop(i,pcrop(ref));return i;}
+ function recrop(ref){[].forEach.call(D.querySelectorAll('img.fxcrop'),function(i){if(i.getAttribute('data-ref')===ref)showCrop(i,pcrop(ref));});}
+ function memView(){var v=store('fx_memory_view');return v==='book'||v==='wall'?v:'film';}
+
+ function canisters(shows){
+  var g=el('div','fxk-grid');
+  shows.forEach(function(c){var n=photosOf(c).length,b=el('button','fxk');b.type='button';b.setAttribute('data-id',idOf(c));
+   b.setAttribute('aria-label',(dateText(c)+' '+(c.name||'')+'，'+n+' 張照片').trim());
+   var st=el('span','fxk-stage'),can=el('span','fxk-can');can.append(el('span','fxk-brush'),el('span','fxk-rim fxk-rim-t'),el('span','fxk-rim fxk-rim-b'));
+   var po=el('span','fxk-poster');
+   if(typeof c.cover==='string'&amp;&amp;c.cover)po.appendChild(pic(c.cover,'fxk-poster-img'));else{po.classList.add('fxk-none');po.appendChild(el('span','fxk-none-date',dateText(c)));}
+   po.appendChild(el('span','fxk-gloss'));
+   var lab=el('span','fxk-label'),num=el('span','fxk-num',n);num.appendChild(el('span','fxk-exp',' EXP'));lab.append(num,el('span','fxk-brand','FANAXY FILM'));
+   can.append(po,lab);
+   var lead=el('span','fxk-lead'),fr=el('span','fxk-frame');fr.appendChild(fpic(coverOf(c),'fxk-frame-img'));lead.append(el('span','fxk-holes'),fr,el('span','fxk-holes'));
+   st.append(el('span','fxk-floor'),can,lead);
+   var cap=el('span','fxk-cap');cap.append(el('span','fxk-date',dateText(c)+' · '+n+' 張'),el('span','fxk-name',c.name||''));
+   b.append(st,cap);b.onclick=function(){openFilm(c);};g.appendChild(b);});
+  return g;}
+ function redrawCans(){[].forEach.call(D.querySelectorAll('.fxk'),function(b){var c=(W.concertData||[]).find(function(s){return idOf(s)===b.getAttribute('data-id');});if(!c)return;
+   var img=b.querySelector('.fxk-frame-img'),ref=coverOf(c);if(img&amp;&amp;img.getAttribute('data-ref')!==ref)img.replaceWith(fpic(ref,'fxk-frame-img'));});}
+
+ // rolls: up to 32 photos 8 to a roll, more shared evenly by 4 rolls; 第 1 卷 is the nearest (largest, at the bottom)
+ function rollsOf(list){var n=list.length;if(!n)return [];var per=n&lt;=32?8:Math.ceil(n/4),out=[];for(var i=0;i&lt;n;i+=per)out.push(list.slice(i,i+per));return out;}
+ var ROLL=[{h:116,rot:-14,v:13,dir:1,op:1},{h:98,rot:10,v:10,dir:-1,op:.88},{h:84,rot:-20,v:7,dir:1,op:.74},{h:72,rot:8,v:6,dir:-1,op:.62}];
+ var filmBox=null;
+ function closeFilm(){if(!filmBox)return;if(filmBox.fxStop)filmBox.fxStop();filmBox.remove();filmBox=null;if(!D.querySelector('.fxa-view')&amp;&amp;!openBox)lock(false);}
+ function openFilm(c){
+  closeFilm();var list=photosOf(c);if(!list.length)return;
+  var o=el('div','fxf');o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label',(c.name||'演出')+' 銀河底片');filmBox=o;
+  var top=el('div','fxf-top'),back=el('button','fxf-back');back.type='button';back.innerHTML='&lt;svg width=&quot;22&quot; height=&quot;22&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.7&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;m14 6-6 6 6 6&quot;/&gt;&lt;/svg&gt;&lt;span&gt;回憶&lt;/span&gt;';
+  back.onclick=closeFilm;top.appendChild(back);
+  var rolls=rollsOf(list),d=ymd(c.date),head=el('div','fxf-head');
+  head.append(el('div','fxf-meta',(dateText(c)+(d?' '+WEEK[d.getDay()]:'')+(c.venue?' · '+c.venue:'')).trim()),el('h2','fxf-title',c.name||'演出'),el('div','fxf-n',list.length+' 張 · '+rolls.length+' 卷'));
+  var sky=el('div','fxf-sky');sky.appendChild(el('span','fxf-glow'));
+  var Wd=Math.max(320,Math.min(560,W.innerWidth||390)),y=10,R=[],items=list.map(function(x){return {c:c,ref:x};});
+  var where=[];rolls.forEach(function(r,ri){r.forEach(function(ref,j){where.push([ri+1,j+1]);});});
+  for(var ri=rolls.length-1;ri&gt;=0;ri--){
+   var g=ROLL[ri],fh=g.h,fw=Math.round(fh*.8),rad=g.rot*Math.PI/180,bandW=Math.round(Wd*1.6),laneH=Math.round(bandW*Math.abs(Math.sin(rad))+fh+52);
+   var band=el('div','fxf-band');band.style.width=bandW+'px';band.style.left=Math.round((Wd-bandW)/2)+'px';band.style.top=Math.round(y+laneH/2-(fh+40)/2)+'px';band.style.transform='rotate('+g.rot+'deg)';band.style.opacity=String(g.op);
+   var strip=el('div','fxf-strip'),reps=Math.max(1,Math.ceil((bandW+120)/((fw+16)*rolls[ri].length))),copies=[];
+   for(var k=0;k&lt;2;k++){var cp=el('div','fxf-copy');
+    for(var rp=0;rp&lt;reps;rp++)rolls[ri].forEach(function(ref){var f=el('span','fxf-frame');f.style.width=fw+'px';f.style.height=fh+'px';f.setAttribute('data-i',String(list.indexOf(ref)));f.appendChild(fpic(ref,'fxf-img'));cp.appendChild(f);});
+    if(k)cp.setAttribute('aria-hidden','true');copies.push(cp);}
+   var holes1=el('div','fxf-holes'),holes2=el('div','fxf-holes'),rowF=el('div','fxf-row');rowF.append(copies[0],copies[1]);
+   strip.append(holes1,rowF,holes2,el('div','fxf-label','✦ 第 '+(ri+1)+' 卷 · '+rolls[ri].length+' 張'));band.appendChild(strip);sky.appendChild(band);
+   R.push({band:band,strip:strip,copy:copies[0],rad:rad,v:g.v,dir:g.dir,off:0,hold:0,drag:null});
+   y+=laneH;}
+  sky.style.height=(y+10)+'px';
+  var more=el('button','fxf-detail','演出詳情');more.type='button';more.onclick=function(){var id=Number(c.id);closeFilm();if(typeof W.openConcertView==='function')W.openConcertView(isNaN(id)?c.id:id);};
+  o.append(top,head,sky,el('p','fxf-hint','手指拖動底片，點一格放大看整張'),more);
+  function openAt(i){viewer(items,i,function(){redrawCans();redrawShelf();},{crop:true,where:function(n){var w=where[n];return w?'第 '+w[0]+' 卷 · 第 '+w[1]+' 格':'';}});}
+  // moving
+  var mq=W.matchMedia?W.matchMedia('(prefers-reduced-motion: reduce)'):null,raf=0,last=0,alive=true;
+  function paused(){return (mq&amp;&amp;mq.matches)||D.hidden||!!D.querySelector('.fxa-view,.fxf-crop');}
+  function place(r){var w=r.copy.offsetWidth||0;var x=w&gt;0?-(((r.off%w)+w)%w):0;r.strip.style.transform='translate3d('+x.toFixed(1)+'px,0,0)';}
+  function tick(t){if(!alive)return;var dt=last?Math.min(.05,(t-last)/1000):0;last=t;var stop=paused(),now=Date.now();
+   R.forEach(function(r){if(!stop&amp;&amp;!r.drag&amp;&amp;now&gt;=r.hold)r.off+=r.dir*r.v*dt;place(r);});raf=W.requestAnimationFrame(tick);}
+  R.forEach(function(r){
+   r.band.addEventListener('pointerdown',function(e){r.drag={x:e.clientX,y:e.clientY,off:r.off,moved:false,id:e.pointerId,t:e.target};try{r.band.setPointerCapture(e.pointerId);}catch(x){}});
+   r.band.addEventListener('pointermove',function(e){var g=r.drag;if(!g||g.id!==e.pointerId)return;var dx=e.clientX-g.x,dy=e.clientY-g.y;if(Math.abs(dx)+Math.abs(dy)&gt;6)g.moved=true;
+    r.off=g.off-(dx*Math.cos(r.rad)+dy*Math.sin(r.rad));place(r);});
+   function up(e){var g=r.drag;if(!g||g.id!==e.pointerId)return;r.drag=null;r.hold=Date.now()+2500;
+    if(!g.moved&amp;&amp;e.type==='pointerup'){var f=g.t&amp;&amp;g.t.closest?g.t.closest('.fxf-frame'):null;if(f)openAt(+f.getAttribute('data-i')||0);}}
+   r.band.addEventListener('pointerup',up);r.band.addEventListener('pointercancel',up);});
+  // a keyboard or screen reader can still open each photo
+  R.forEach(function(r){[].forEach.call(r.copy.children,function(f){f.tabIndex=0;f.setAttribute('role','button');f.setAttribute('aria-label','放大照片');f.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();openAt(+f.getAttribute('data-i')||0);}});});});
+  o.fxStop=function(){alive=false;if(raf&amp;&amp;W.cancelAnimationFrame)W.cancelAnimationFrame(raf);};
+  D.body.appendChild(o);lock(true);
+  if(typeof W.requestAnimationFrame==='function')raf=W.requestAnimationFrame(tick);else R.forEach(place);
+  try{back.focus({preventScroll:true});}catch(e){}
+  o.fxRolls=R;o.fxOpenAt=openAt;
+  return o;}
+
+ // 調整裁切範圍: the photo fills a portrait frame; drag to move, pinch or the slider to zoom (the same model as the artist photo)
+ function cropper(ref,done){
+  var o=el('div','fxf-crop');o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','調整裁切範圍');
+  var bar=el('div','fxf-crop-bar'),cancel=el('button','fxf-crop-cancel','取消');cancel.type='button';bar.append(cancel,el('span','fxf-crop-title','調整裁切範圍'),el('span','fxf-crop-gap'));
+  var frame=el('div','fxf-crop-frame'),img=pic(ref,'fxf-crop-img',true),pos=pcrop(ref);frame.appendChild(img);showCrop(img,pos);
+  var zoom=el('input','fxf-crop-zoom');zoom.type='range';zoom.min='1';zoom.max='4';zoom.step='0.01';zoom.value=String(pos.z);zoom.setAttribute('aria-label','放大比例');
+  var hint=el('p','fxf-crop-hint','拖曳照片調整位置，兩指縮放或用滑桿放大。底片格和膠捲盒都用這個範圍，單張看仍顯示整張照片。');
+  function slack(){var Sw=frame.clientWidth||240,Sh=frame.clientHeight||Math.round(Sw*1.25),iw=img.naturalWidth||Sw,ih=img.naturalHeight||Sh,k=Math.max(Sw/iw,Sh/ih)*pos.z;return {x:iw*k-Sw,y:ih*k-Sh};}
+  var pts={},start=null,pinch=null;
+  function begin(){var ids=Object.keys(pts);if(ids.length===1){var p=pts[ids[0]];start={x:p.x,y:p.y,p:{x:pos.x,y:pos.y}};pinch=null;}else if(ids.length&gt;=2){var p1=pts[ids[0]],p2=pts[ids[1]];pinch={d:Math.hypot(p1.x-p2.x,p1.y-p2.y)||1,z:pos.z};start=null;}}
+  frame.addEventListener('pointerdown',function(e){pts[e.pointerId]={x:e.clientX,y:e.clientY};try{frame.setPointerCapture(e.pointerId);}catch(x){}begin();e.preventDefault();});
+  frame.addEventListener('pointermove',function(e){if(!pts[e.pointerId])return;pts[e.pointerId]={x:e.clientX,y:e.clientY};
+   if(pinch){var ids=Object.keys(pts),p1=pts[ids[0]],p2=pts[ids[1]];pos.z=clampP(pinch.z*(Math.hypot(p1.x-p2.x,p1.y-p2.y)||1)/pinch.d,1,4);zoom.value=String(pos.z);}
+   else if(start){var sl=slack();if(sl.x&gt;0.5)pos.x=clampP(start.p.x-(e.clientX-start.x)/sl.x*100,0,100);if(sl.y&gt;0.5)pos.y=clampP(start.p.y-(e.clientY-start.y)/sl.y*100,0,100);}
+   showCrop(img,pos);});
+  function end(e){delete pts[e.pointerId];begin();}
+  frame.addEventListener('pointerup',end);frame.addEventListener('pointercancel',end);
+  zoom.addEventListener('input',function(){pos.z=clampP(+zoom.value||1,1,4);showCrop(img,pos);});
+  var okB=el('button','fxf-crop-ok','確認裁切範圍'),reset=el('button','fxf-crop-reset','恢復預設裁切');okB.type=reset.type='button';
+  function close(){o.remove();D.removeEventListener('keydown',key,true);}
+  function key(e){if(e.key==='Escape'){e.stopImmediatePropagation();close();}}
+  cancel.onclick=close;
+  okB.onclick=function(){setPcrop(ref,pos);recrop(ref);close();if(done)done();};
+  reset.onclick=function(){setPcrop(ref,null);recrop(ref);close();if(done)done();};
+  D.addEventListener('keydown',key,true);
+  o.append(bar,frame,zoom,hint,okB,reset);D.body.appendChild(o);try{cancel.focus({preventScroll:true});}catch(e){}
+  return o;}
+
  // a new cover shows on the shelf behind the album at once
  function redrawShelf(){[].forEach.call(D.querySelectorAll('.fxa-book'),function(b){var c=(W.concertData||[]).find(function(s){return idOf(s)===b.getAttribute('data-id');});if(!c)return;var img=b.querySelector('.fxa-cover-img'),ref=coverOf(c);
    if(img&amp;&amp;img.getAttribute('data-ref')!==ref){var nw=pic(ref,'fxa-cover-img');img.replaceWith(nw);}});}
- W.fxAlbumTest={photosOf:photosOf,coverOf:coverOf,setCover:setCover,layoutOf:layoutOf,mixPages:mixPages,openAlbum:openAlbum,viewer:viewer};
+ W.fxAlbumTest={photosOf:photosOf,coverOf:coverOf,setCover:setCover,layoutOf:layoutOf,mixPages:mixPages,openAlbum:openAlbum,viewer:viewer,
+  pcrop:pcrop,setPcrop:setPcrop,rollsOf:rollsOf,openFilm:openFilm,closeFilm:closeFilm,cropper:cropper,memView:memView};
 
  var css=[
+ '.fxa-view-acts{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:12px}.fxa-view-acts .fxa-view-cover{margin:0}',
+ '.fxk-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px 16px;margin-bottom:28px}',
+ '.fxk{display:flex;flex-direction:column;align-items:stretch;text-align:left;border:0;padding:0;background:none;font:inherit;color:inherit;cursor:pointer;min-width:0}',
+ '.fxk-stage{position:relative;display:block;aspect-ratio:163/200}',
+ '.fxk-floor{position:absolute;left:2%;width:52%;top:89%;height:7%;border-radius:50%;background:radial-gradient(closest-side,rgba(30,40,70,.38),rgba(30,40,70,0))}',
+ '.fxk-can{position:absolute;left:0;top:10%;width:54%;height:80%;border-radius:8px;background:linear-gradient(90deg,#7C838E,#E9ECF0 22%,#C3C8CF 45%,#F7F8FA 62%,#8D939D);box-shadow:0 18px 26px -16px rgba(20,30,55,.6)}',
+ '.fxk-brush{position:absolute;inset:0;border-radius:8px;background:repeating-linear-gradient(0deg,rgba(255,255,255,.07) 0 1px,rgba(0,0,0,.03) 1px 2px)}',
+ '.fxk-rim{position:absolute;left:-6%;right:-6%;height:8%;border-radius:5px;background:linear-gradient(90deg,#8E949E,#F4F6F8 30%,#B9BEC6 55%,#6E747E);box-shadow:inset 0 -2px 0 rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.7)}.fxk-rim-t{top:-5%}.fxk-rim-b{bottom:-5%}',
+ '.fxk-poster{position:absolute;left:9%;right:9%;top:8%;aspect-ratio:4/5;border-radius:3px;overflow:hidden;background:#1E2638;box-shadow:0 0 0 1px rgba(255,255,255,.6),0 4px 10px rgba(20,30,55,.25)}',
+ '.fxk-poster-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s}.fxk-poster-img.in{opacity:1}',
+ '.fxk-gloss{position:absolute;inset:0;background:linear-gradient(105deg,rgba(255,255,255,.32),rgba(255,255,255,0) 38%,rgba(255,255,255,0) 72%,rgba(255,255,255,.14));pointer-events:none}',
+ '.fxk-none{background:radial-gradient(120% 90% at 30% 15%,#3A4C86,#151C3A 62%,#0B1026);display:flex;align-items:flex-end;justify-content:center}.fxk-none-date{margin-bottom:10%;font-size:10px;letter-spacing:.06em;color:#F3E7C8;font-variant-numeric:tabular-nums}',
+ '.fxk-label{position:absolute;left:9%;right:9%;top:68%;height:23%;border-radius:3px;background:linear-gradient(#FBF6EA,#EFE5CF);box-shadow:inset 0 0 0 1px rgba(120,100,70,.18);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}',
+ '.fxk-num{font-family:Georgia,serif;font-size:16px;line-height:1;color:#2E2A24}.fxk-exp{font-family:Arial,sans-serif;font-size:8px;letter-spacing:.12em;color:#7A6A50}.fxk-brand{font-family:Arial,sans-serif;font-size:7px;letter-spacing:.16em;color:#7A6A50}',
+ '.fxk-lead{position:absolute;left:49%;top:24%;width:51%;padding:4px 0;border-radius:0 4px 4px 0;background:linear-gradient(90deg,rgba(20,16,36,.98),rgba(36,26,58,.96) 30%);box-shadow:0 0 18px rgba(170,190,255,.45),0 10px 16px -10px rgba(0,0,0,.6)}',
+ '.fxk-holes,.fxf-holes{display:block;height:5px;margin:0 7px;border-radius:2px;background:repeating-linear-gradient(90deg,#FFF4D6 0 8px,rgba(0,0,0,0) 8px 14px);filter:drop-shadow(0 0 3px rgba(255,230,170,.8))}',
+ '.fxk-frame{position:relative;display:block;margin:4px 5px 4px 3px;aspect-ratio:4/5;overflow:hidden;background:#141A2E}',
+ '.fxk-frame-img,.fxf-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s}.fxk-frame-img.in,.fxf-img.in{opacity:1}',
+ '.fxk-cap{display:flex;flex-direction:column;margin-top:8px;min-width:0}.fxk-date{font-size:11px;color:var(--text2);letter-spacing:.03em;font-variant-numeric:tabular-nums}.fxk-name{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+ '.fxf{position:fixed;inset:0;z-index:2147483000;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;background:radial-gradient(120% 70% at 50% 40%,#17204A,#060814 78%),#060814;color:#E8ECF2;padding:calc(env(safe-area-inset-top,0px) + 8px) 0 calc(env(safe-area-inset-bottom,0px) + 28px)}',
+ '.fxf-top{display:flex;align-items:center;min-height:44px;padding:0 16px}.fxf-back{display:inline-flex;align-items:center;gap:2px;border:0;background:none;padding:8px 8px 8px 0;font:inherit;font-size:15px;color:#9FB7E0;cursor:pointer}',
+ '.fxf-head{padding:4px 18px 8px}.fxf-meta{font-size:12px;color:#9AA3B2;font-variant-numeric:tabular-nums}.fxf-title{margin:2px 0;font-size:22px;font-weight:700;line-height:1.25;color:#F2F4F8}.fxf-n{font-size:11px;letter-spacing:.14em;color:#F3E7C8}',
+ '.fxf-sky{position:relative;overflow:hidden;margin-top:6px;background-image:radial-gradient(1px 1px at 12% 18%,rgba(255,247,224,.9),transparent),radial-gradient(1.5px 1.5px at 72% 9%,rgba(255,247,224,.8),transparent),radial-gradient(1px 1px at 40% 62%,rgba(255,247,224,.7),transparent),radial-gradient(1px 1px at 88% 48%,rgba(255,247,224,.8),transparent),radial-gradient(1.5px 1.5px at 22% 84%,rgba(255,247,224,.7),transparent),radial-gradient(1px 1px at 60% 30%,rgba(255,247,224,.6),transparent)}',
+ '.fxf-glow{position:absolute;left:-30%;right:-30%;top:15%;height:60%;transform:rotate(-14deg);background:radial-gradient(closest-side,rgba(190,170,255,.3),rgba(120,150,255,.1) 55%,rgba(0,0,0,0));filter:blur(16px);pointer-events:none}',
+ '.fxf-band{position:absolute;overflow:hidden;touch-action:none;cursor:grab;transform-origin:50% 50%}',
+ '.fxf-strip{width:max-content;will-change:transform;background:linear-gradient(90deg,rgba(40,28,60,.92),rgba(30,22,52,.92));padding:6px 0;box-shadow:0 0 26px rgba(190,170,255,.4)}',
+ '.fxf-row{display:flex;padding:6px 0}.fxf-copy{display:flex;gap:10px;padding-left:10px}',
+ '.fxf-frame{position:relative;flex:none;display:block;overflow:hidden;background:#141A2E;box-shadow:0 0 0 3px rgba(10,8,20,.9),0 0 0 4px rgba(255,236,190,.25);cursor:pointer;outline:none}.fxf-frame:focus-visible{box-shadow:0 0 0 3px #F3E7C8}',
+ '.fxf-label{padding:2px 14px 0;font-family:Arial,sans-serif;font-size:9px;letter-spacing:.14em;color:#F3E7C8}',
+ '.fxf-hint{margin:6px 16px 0;text-align:center;font-size:12px;color:#9AA3B2}.fxf-detail{display:block;margin:14px auto 0;border:0;background:none;font:inherit;font-size:14px;color:#9FB7E0;padding:8px 12px;cursor:pointer}',
+ '.fxf-crop{position:fixed;inset:0;z-index:2147483200;background:#05060C;color:#E8ECF2;display:flex;flex-direction:column;align-items:center;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 6px) 20px calc(env(safe-area-inset-bottom,0px) + 20px)}',
+ '.fxf-crop-bar{align-self:stretch;display:flex;align-items:center;justify-content:space-between;min-height:44px}.fxf-crop-cancel{border:0;background:none;font:inherit;font-size:15px;color:#9FB7E0;padding:8px 8px 8px 0;cursor:pointer}.fxf-crop-title{font-size:15px;font-weight:600}.fxf-crop-gap{width:40px}',
+ '.fxf-crop-frame{position:relative;width:min(76vw,300px);aspect-ratio:4/5;overflow:hidden;margin-top:12px;touch-action:none;background:#141A2E;box-shadow:0 0 0 1.5px #F6E3A8,0 0 26px rgba(246,227,168,.4)}',
+ '.fxf-crop-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s;pointer-events:none}.fxf-crop-img.in{opacity:1}',
+ '.fxf-crop-zoom{width:min(76vw,300px);margin:18px 0 6px;accent-color:#F6E3A8}',
+ '.fxf-crop-hint{max-width:300px;margin:6px 0 14px;font-size:12px;line-height:1.7;color:#C9D1E0;text-align:center}',
+ '.fxf-crop-ok,.fxf-crop-reset{width:min(76vw,300px);min-height:44px;border-radius:12px;font:inherit;font-size:14px;cursor:pointer}.fxf-crop-ok{border:0;background:linear-gradient(90deg,#C9A35A,#F6E3A8);color:#2E2A24;font-weight:600;box-shadow:0 0 18px rgba(246,227,168,.35)}.fxf-crop-reset{margin-top:8px;border:0;background:transparent;color:#C9D1E0;box-shadow:inset 0 0 0 1px rgba(243,231,200,.3)}',
  '.fxa-paper-mode.fxa-album{display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);overflow:hidden}.fxa-paper-mode&gt;.fxa-album-top{padding:0 14px;flex:none}.fxa-paper-mode&gt;:not(.fxa-album-top):not(.fxa-paper){display:none!important}.fxa-paper{position:relative;flex:1;min-height:0}.fxa-mount{position:absolute;inset:0;isolation:isolate;overflow:hidden}.fxa-modes .fxc-seg-btn{min-height:34px}',
 
  '.fxa-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.fxa-seg .fxc-seg-btn{min-height:32px;padding:0 12px}',
@@ -12093,7 +12253,7 @@ try{
 }
 window.fxPaper={read,open}
 })();
-&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.126&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
+&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.127&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
 &lt;/html&gt;"></iframe></template><script>const fxVariant="v2";// This parent persists only the isolated synthetic route, never tokens or business data.
 const fxKey='fanaxy.synthetic.ui.v2329.'+fxVariant;
 window.addEventListener('message',e=>{
@@ -17954,7 +18114,7 @@ window.FANAXY_RELEASE_CONFIG={
  google:{clientId:'572542517903-838346ubpiappoibgm0o5632mr74qplq.apps.googleusercontent.com',emailSha256:'52f55def066a34e70692fd1aff6db13f92a6ded949661c53602761290d716ccf',book:'1wg8vLcBEscfiEC6Cz7CElodBLsHEpFD78Cdzec0czC0',title:'Fanaxy｜受控資料移轉 v2.2.5 測試副本',archiveSheetId:1290947824}
 };
 
-</script><script>// Fanaxy v2.3.126 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
+</script><script>// Fanaxy v2.3.127 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
 // Microsoft: MSAL 4.x redirect login, token cache in localStorage, engine auth session
 // (approved account + drive only). Data: shared browser runtime (OneDrive version chain).
 // Google: optional click-to-connect, open-time source import (read-only, no Gmail scope).
@@ -17979,7 +18139,7 @@ const SCOPES=['https://graph.microsoft.com/User.Read','https://graph.microsoft.c
 const $=id=>document.getElementById(id);
 // v2.3.87: the version, from this file's first line, is shown at the top of the timing panel and (via the build) at
 // the bottom of the home page inside the UI frame.
-const FX_VERSION='v2.3.126';
+const FX_VERSION='v2.3.127';
 // ---- v2.3.77 (A) timing ----
 // ?timing=1 turns the panel on for this device, ?timing=0 off (kept in localStorage because the
 // Microsoft sign-in redirect drops the address query). Times are ms since the page started loading.
@@ -18217,9 +18377,9 @@ addEventListener('message',e=>{const f=document.querySelector('iframe'),m=e.data
 // pile up. Before reading or writing, the account, drive and media folder are checked as the photo service does.
 // v2.3.125: the 回憶 view (相本／照片牆) and each album's layout stay on this device; the cover chosen for an album (fx_album_cover,
 // show id → one of that show's photo references) is shared through the same file, newer side wins per show.
-const PREF_PREFIX='fanaxy_v2_pref:',PREF_AT='fanaxy_v2_pref_at',PREF_KEY_RE=/^fx_(galaxy_view|album_view|album_layout|album_cover|artist_crop|artist_photo:[^\u0000]{1,80})$/;
+const PREF_PREFIX='fanaxy_v2_pref:',PREF_AT='fanaxy_v2_pref_at',PREF_KEY_RE=/^fx_(galaxy_view|album_view|album_layout|album_cover|memory_view|album_crop|artist_crop|artist_photo:[^\u0000]{1,80})$/;
 const ART_FILE='fanaxy-artist-photos.json',ART_MAX=3.5*1024*1024,PHOTO_RE=/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
-function prefOk(k,v){if(k==='fx_galaxy_view')return v==='list'||v==='map';if(k==='fx_album_view')return v==='book'||v==='wall';if(k==='fx_album_layout')return v.length<=20000&&/^\{/.test(v);if(k==='fx_album_cover')return v.length<=60000&&/^\{/.test(v);if(k==='fx_artist_crop')return v.length<=20000&&/^\{/.test(v);return v.length<=600000&&PHOTO_RE.test(v);}
+function prefOk(k,v){if(k==='fx_galaxy_view')return v==='list'||v==='map';if(k==='fx_album_view')return v==='book'||v==='wall';if(k==='fx_memory_view')return v==='film'||v==='book'||v==='wall';if(k==='fx_album_crop')return v.length<=300000&&/^\{/.test(v);if(k==='fx_album_layout')return v.length<=20000&&/^\{/.test(v);if(k==='fx_album_cover')return v.length<=60000&&/^\{/.test(v);if(k==='fx_artist_crop')return v.length<=20000&&/^\{/.test(v);return v.length<=600000&&PHOTO_RE.test(v);}
 function prefGet(k){try{return localStorage.getItem(PREF_PREFIX+k);}catch{return null;}}
 function prefPut(k,v){try{if(v===null)localStorage.removeItem(PREF_PREFIX+k);else localStorage.setItem(PREF_PREFIX+k,v);return true;}catch{return false;}}
 function prefAll(){const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(PREF_PREFIX)){const kk=k.slice(PREF_PREFIX.length),v=localStorage.getItem(k);if(PREF_KEY_RE.test(kk)&&typeof v==='string'&&prefOk(kk,v))o[kk]=v;}}}catch{}return o;}
@@ -18230,6 +18390,21 @@ function artCrop(c){return c&&typeof c==='object'&&[c.x,c.y].every(v=>Number.isF
 function cropsLocal(){try{const o=JSON.parse(prefGet('fx_artist_crop')||'{}');if(!o||typeof o!=='object'||Array.isArray(o))return {};const out={};for(const [n,c] of Object.entries(o)){const v=artCrop(c);if(artName(n)&&v)out[n]=v;}return out;}catch{return {};}}
 const coverId=i=>typeof i==='string'&&/^[A-Za-z0-9_-]{1,40}$/.test(i),coverRef=r=>typeof r==='string'&&r.length>=1&&r.length<=600&&/^onedrive:[A-Za-z0-9!._-]+$/.test(r);
 function coversLocal(){try{const o=JSON.parse(prefGet('fx_album_cover')||'{}');if(!o||typeof o!=='object'||Array.isArray(o))return {};const out={};for(const [i,r] of Object.entries(o))if(coverId(i)&&coverRef(r))out[i]=r;return out;}catch{return {};}}
+// v2.3.127 (TP 「想要裁切過的 但想要可以選裁切範圍」): each 回憶 photo is cut into the same portrait film frame; the part kept
+// (fx_album_crop, photo reference → {x,y,z}) is only numbers, kept in its own small file next to the artist file
+// (fanaxy-album-crops.json), never in the photos or the V2 records. A separate file, because v2.3.126 rewrites the artist
+// file with only the parts it knows and would drop the crops. Newer side wins per photo, as for covers.
+const ALB_FILE='fanaxy-album-crops.json';
+function acropsLocal(){try{const o=JSON.parse(prefGet('fx_album_crop')||'{}');if(!o||typeof o!=='object'||Array.isArray(o))return {};const out={};for(const [r,c] of Object.entries(o)){const v=artCrop(c);if(coverRef(r)&&v)out[r]=v;}return out;}catch{return {};}}
+function albDoc(j){const out={v:1,crops:{}};if(!j||typeof j!=='object')return out;
+ for(const [r,e] of Object.entries(j.crops||{})){if(!coverRef(r)||!e||!Number.isSafeInteger(e.at)||e.at<=0)continue;if(e.del===true)out.crops[r]={del:true,at:e.at};else{const c=artCrop(e);if(c)out.crops[r]={...c,at:e.at};}}
+ return out;}
+function albMerge(remote,local){const R=albDoc(remote),A={...local.at},crops={...local.crops},out={v:1,crops:{}};let toLocal=false,toRemote=false;
+ for(const r of new Set([...Object.keys(R.crops),...Object.keys(crops),...Object.keys(A).filter(x=>x.startsWith('acrop:')).map(x=>x.slice(6))])){if(!coverRef(r))continue;const e=R.crops[r],lat=A['acrop:'+r]||(crops[r]?1:0),rat=e?e.at:0;
+  if(rat>lat){if(e.del){if(crops[r]){delete crops[r];toLocal=true;}}else if(JSON.stringify(crops[r])!==JSON.stringify({x:e.x,y:e.y,z:e.z})){crops[r]={x:e.x,y:e.y,z:e.z};toLocal=true;}A['acrop:'+r]=rat;out.crops[r]=e;}
+  else if(lat>rat){out.crops[r]=crops[r]?{...crops[r],at:lat}:{del:true,at:lat};toRemote=true;}
+  else if(e)out.crops[r]=e;}
+ return {doc:out,local:{crops,at:A},toLocal,toRemote};}
 function photosLocal(){const o={};for(const [k,v] of Object.entries(prefAll()))if(k.startsWith('fx_artist_photo:'))o[k.slice(16)]=v;return o;}
 // the clean shape of the shared file; anything else in it is dropped
 function artDoc(j){const out={v:1,crops:{},photos:{},covers:{}};if(!j||typeof j!=='object')return out;
@@ -18258,15 +18433,15 @@ async function artGraph(path,init={}){const t=await msToken();return fetch(GRAPH
 async function artCheck(){const j=async p=>{const r=await artGraph(p);if(!r.ok)throw Error('ART_HTTP_'+r.status);return r.json();};
  const [a,d,m]=await Promise.all([j('/me?$select=id'),j('/me/drive?$select=id,driveType'),j('/me/drive/items/'+encodeURIComponent(C.identity.mediaFolderId)+'?$select=id,name,folder,parentReference')]);
  if(a.id!==C.approvedDrive.accountId||d.id!==C.approvedDrive.driveId||d.driveType!=='personal'||m.id!==C.identity.mediaFolderId||m.name!==C.identity.mediaFolderName||!m.folder||m.parentReference?.driveId!==C.approvedDrive.driveId||m.parentReference?.id!==C.approvedDrive.rootId)throw Error('ART_DRIVE');}
-const ART_ITEM=()=>'/me/drive/items/'+encodeURIComponent(C.identity.mediaFolderId)+':/'+ART_FILE;
-async function artRead(){const r=await artGraph(ART_ITEM()+'?$select=id,eTag,size,file,parentReference,@microsoft.graph.downloadUrl');
+const ART_ITEM=(f=ART_FILE)=>'/me/drive/items/'+encodeURIComponent(C.identity.mediaFolderId)+':/'+f;
+async function artRead(f=ART_FILE){const r=await artGraph(ART_ITEM(f)+'?$select=id,eTag,size,file,parentReference,@microsoft.graph.downloadUrl');
  if(r.status===404)return {etag:null,doc:{v:1,crops:{},photos:{}}};if(!r.ok)throw Error('ART_HTTP_'+r.status);const m=await r.json(),u=m['@microsoft.graph.downloadUrl'];
  if(m.parentReference?.id!==C.identity.mediaFolderId||m.parentReference?.driveId!==C.approvedDrive.driveId||!m.file||!(m.size>0&&m.size<=4*1024*1024)||typeof m.eTag!=='string')throw Error('ART_META');
  let h;try{h=new URL(u);}catch{throw Error('ART_URL');}if(h.protocol!=='https:'||!/(^|\.)(1drv\.com|livefilestore\.com|sharepoint\.com|onedrive\.com)$/.test(h.hostname))throw Error('ART_URL');
  const c=await fetch(u,{...gopts,signal:AbortSignal.timeout(30000)});if(!c.ok)throw Error('ART_HTTP_'+c.status);const txt=await c.text();if(txt.length>4*1024*1024)throw Error('ART_SIZE');
  let j;try{j=JSON.parse(txt);}catch{throw Error('ART_JSON');}return {etag:m.eTag,doc:j};}
-async function artWrite(doc,etag){const body=JSON.stringify(doc);if(body.length>ART_MAX)throw Error('ART_SIZE');
- const r=await artGraph(ART_ITEM()+':/content'+(etag?'':'?@microsoft.graph.conflictBehavior=fail'),{method:'PUT',headers:{'Content-Type':'application/json',...(etag?{'If-Match':etag}:{})},body});
+async function artWrite(doc,etag,f=ART_FILE){const body=JSON.stringify(doc);if(body.length>ART_MAX)throw Error('ART_SIZE');
+ const r=await artGraph(ART_ITEM(f)+':/content'+(etag?'':'?@microsoft.graph.conflictBehavior=fail'),{method:'PUT',headers:{'Content-Type':'application/json',...(etag?{'If-Match':etag}:{})},body});
  if(r.status===412||r.status===409)return false;if(!r.ok)throw Error('ART_HTTP_'+r.status);return true;}
 function artApply(L){const before=JSON.stringify(cropsLocal());prefPut('fx_artist_crop',Object.keys(L.crops).length?JSON.stringify(L.crops):null);
  if(L.covers)prefPut('fx_album_cover',Object.keys(L.covers).length?JSON.stringify(L.covers):null);
@@ -18276,10 +18451,13 @@ function sendPrefs(){const f=document.querySelector('iframe');const prefs=prefAl
  // keys that are gone are sent as empty, so the frame drops them too
  for(const k of artGone.splice(0))if(!(k in prefs))prefs[k]='';f?.contentWindow?.postMessage({type:'FX_PREFS',prefs},'*');}
 const artGone=[];let artBusy=null,artAgain=false,artTimer=0;
-async function artSyncOnce(){await artCheck();
+async function artSyncOnce(){await artCheck();let wrote=false;
  for(let i=0;i<3;i++){const {etag,doc}=await artRead();const m=artMerge(doc,{crops:cropsLocal(),photos:photosLocal(),covers:coversLocal(),at:atAll()});
   if(m.toLocal){const oldKeys=Object.keys(prefAll());artApply(m.local);const now=prefAll();for(const k of oldKeys)if(!(k in now))artGone.push(k);sendPrefs();}else atKeep(m.local.at);
-  if(!m.toRemote)return 'same';if(await artWrite(m.doc,etag))return 'written';}
+  if(!m.toRemote)break;if(await artWrite(m.doc,etag)){wrote=true;break;}if(i===2)throw Error('ART_CLASH');}
+ for(let i=0;i<3;i++){const {etag,doc}=await artRead(ALB_FILE);const m=albMerge(doc,{crops:acropsLocal(),at:atAll()});
+  if(m.toLocal){const old=prefGet('fx_album_crop');prefPut('fx_album_crop',Object.keys(m.local.crops).length?JSON.stringify(m.local.crops):null);atKeep(m.local.at);if(old!==null&&prefGet('fx_album_crop')===null)artGone.push('fx_album_crop');sendPrefs();}else atKeep(m.local.at);
+  if(!m.toRemote)return wrote?'written':'same';if(await artWrite(m.doc,etag,ALB_FILE))return 'written';}
  throw Error('ART_CLASH');}
 function artistSync(){if(artBusy){artAgain=true;return artBusy;}
  artBusy=artSyncOnce().catch(e=>{mark('藝人照片同步',code(e));}).finally(()=>{artBusy=null;if(artAgain){artAgain=false;artLater(500);}});return artBusy;}
@@ -18291,9 +18469,11 @@ addEventListener('message',e=>{const f=document.querySelector('iframe'),m=e.data
   if(m.key==='fx_artist_crop'){const old=cropsLocal();let nw={};try{nw=m.value?JSON.parse(m.value):{};}catch{return;}
    for(const n of new Set([...Object.keys(old),...Object.keys(nw)]))if(artName(n)&&JSON.stringify(old[n]??null)!==JSON.stringify(artCrop(nw[n])??null))A['crop:'+n]=now;}
   else if(m.key.startsWith('fx_artist_photo:')){const n=m.key.slice(16);if(prefGet(m.key)!==m.value)A['photo:'+n]=now;}
+  else if(m.key==='fx_album_crop'){const old=acropsLocal();let nw={};try{nw=m.value?JSON.parse(m.value):{};}catch{return;}if(!nw||typeof nw!=='object'||Array.isArray(nw))return;
+   for(const r of new Set([...Object.keys(old),...Object.keys(nw)]))if(coverRef(r)&&JSON.stringify(old[r]??null)!==JSON.stringify(artCrop(nw[r])??null))A['acrop:'+r]=now;}
   else if(m.key==='fx_album_cover'){const old=coversLocal();let nw={};try{nw=m.value?JSON.parse(m.value):{};}catch{return;}if(!nw||typeof nw!=='object'||Array.isArray(nw))return;
    for(const i of new Set([...Object.keys(old),...Object.keys(nw)]))if(coverId(i)&&(old[i]??null)!==(coverRef(nw[i])?nw[i]:null))A['cover:'+i]=now;}
-  if(prefPut(m.key,m.value)){atKeep(A);if(m.key==='fx_artist_crop'||m.key==='fx_album_cover'||m.key.startsWith('fx_artist_photo:'))artLater();}}
+  if(prefPut(m.key,m.value)){atKeep(A);if(m.key==='fx_artist_crop'||m.key==='fx_album_cover'||m.key==='fx_album_crop'||m.key.startsWith('fx_artist_photo:'))artLater();}}
  else if(m.type==='FX_PREF_GET'){sendPrefs();artLater(300);}});
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&document.querySelector('iframe'))artLater(800);});
 addEventListener('message',e=>{const f=document.querySelector('iframe'),m=e.data;if(!f||e.source!==f.contentWindow||!m||m.type!=='FX_CALENDAR')return;
