@@ -10361,11 +10361,15 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
  // artist photo and the 星圖／清單 choice were lost on every reload (TP 「藝人圖片好像沒辦法裁切」). These keys are now
  // also handed to the outer page, which keeps them on this device and gives them back when the page opens.
  // v2.3.125: the 回憶 相本／照片牆 choice, each album's layout and its chosen cover go the same way (album_cover is also shared between devices).
- var PREF_RE=/^fx_(galaxy_view|album_view|album_layout|album_cover|memory_view|album_crop|artist_crop|artist_photo:[^\u0000]{1,80})$/;
+ var PREF_RE=/^fx_(galaxy_view|album_view|album_layout|album_cover|memory_view|album_crop|order_name|artist_crop|artist_photo:[^\u0000]{1,80})$/;
  function store(k,v){var r=null;try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){}
   if(v!==undefined&amp;&amp;PREF_RE.test(k)){try{W.parent.postMessage({type:'FX_PREF_SET',key:k,value:v===null?null:String(v)},'*');}catch(e){}}
   return r;}
  W.fxStore=store;
+ // v2.3.130: the outer page asks before it loads a newer version; an open edit page, sheet or photo screen counts as busy.
+ function fxBusy(){return !!D.querySelector('.sheet-overlay.show,#fxSrcNew:not([hidden]),.fxf-crop,.fxc-sheet,.fx-saving');}
+ W.fxBusy=fxBusy;
+ W.addEventListener('message',function(e){var m=e.data;if(e.source!==W.parent||!m||m.type!=='FX_BUSY_Q')return;try{W.parent.postMessage({type:'FX_BUSY',busy:fxBusy()},'*');}catch(x){}});
  W.addEventListener('message',function(e){var m=e.data;if(e.source!==W.parent||!m||m.type!=='FX_PREFS'||!m.prefs||typeof m.prefs!=='object')return;
   var any=false;Object.keys(m.prefs).forEach(function(k){var v=m.prefs[k];if(PREF_RE.test(k)&amp;&amp;typeof v==='string'){try{if(v==='')localStorage.removeItem(k);else localStorage.setItem(k,v);any=true;}catch(x){}}});
   if(any&amp;&amp;W.currentTab==='artist'&amp;&amp;typeof W.fxArtistRender==='function'){try{W.fxArtistRender();}catch(x){}}});
@@ -11284,6 +11288,14 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
  // v2.3.129 (TP 「預購清單列表不要分組 照訂購時間排就好」 「列表內容想放上一版的資訊 只是排版想照目前這樣」): one panel in the
  // order the sort menu gives (訂購日, newest first by default), and each row shows what the v2.3.127 card showed: the
  // 訂購商品 name, 訂購日期, 已付款／未付款, the amount, the status, 預計出貨／到貨, 到貨方式 · 地點, 備註 and the items.
+ // v2.3.130 (TP 「做顯示名稱」): an optional 顯示名稱 per order, shown in place of 訂購商品 in the list and on the order
+ // page; 訂購商品 itself is not changed (it stays locked on old orders matched to a Gmail source). Kept as order id → name
+ // (fx_order_name), shared between devices through a small file by the outer page; nothing goes into the V2 records.
+ function pstore(k,v){if(typeof W.fxStore==='function')return W.fxStore(k,v);try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){}return null;}
+ function namesAll(){try{var o=JSON.parse(pstore('fx_order_name')||'{}');return o&amp;&amp;typeof o==='object'&amp;&amp;!Array.isArray(o)?o:{};}catch(e){return {};}}
+ function nameOf(d){var v=d&amp;&amp;namesAll()[String(d.id)];return typeof v==='string'&amp;&amp;v.trim()?v:'';}
+ function setName(id,v){id=String(id);if(!/^[1-9]\d{0,8}$/.test(id))return;v=String(v||'').replace(/[&lt;&gt;\u0000-\u001f]/g,'').trim().slice(0,200);var a=namesAll();if(v)a[id]=v;else delete a[id];pstore('fx_order_name',Object.keys(a).length?JSON.stringify(a):null);}
+ W.fxOrderName=nameOf;
  function md(v){var e=fullDate(v);if(e)return (e.getMonth()+1)+'/'+e.getDate();var m=/^(\d{4})[-.\/](\d{1,2})$/.exec(String(v||''));return m?(+m[2])+' 月':'';}
  function itemsLine(d){var l=Array.isArray(d.itemList)?d.itemList.filter(function(it){return it&amp;&amp;it.name;}):[];if(!l.length)return String(d.items||'');
   return l.map(function(it){return it.name+(it.qty!=null&amp;&amp;it.qty!==''&amp;&amp;Number(it.qty)!==1?' ×'+it.qty:'');}).join('、');}
@@ -11295,9 +11307,9 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
   var whenTxt=st==='arrived'||st==='done'?LABEL[st]:(eta?'預計 '+eta:'日期未定');
   var items=itemsLine(d);
   return '&lt;div class=&quot;swipe-cell fxpo2-cell fxpo2-'+pos+'&quot; data-id=&quot;'+esc(d.id)+'&quot; data-arch=&quot;'+(st==='done'?'1':'0')+'&quot;&gt;&lt;div class=&quot;swipe-hint&quot;&gt;&lt;/div&gt;'+
-   '&lt;div class=&quot;swipe-fg fxpo2-row&quot; role=&quot;button&quot; tabindex=&quot;0&quot; aria-label=&quot;'+esc((d.store||'未填訂購商品')+'，'+LABEL[st]+(n?'，逾期 '+n+' 天':''))+'&quot; onclick=&quot;cardTap('+id+')&quot; onkeydown=&quot;if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();cardTap('+id+')}&quot;&gt;'+
+   '&lt;div class=&quot;swipe-fg fxpo2-row&quot; role=&quot;button&quot; tabindex=&quot;0&quot; aria-label=&quot;'+esc((nameOf(d)||d.store||'未填訂購商品')+'，'+LABEL[st]+(n?'，逾期 '+n+' 天':''))+'&quot; onclick=&quot;cardTap('+id+')&quot; onkeydown=&quot;if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();cardTap('+id+')}&quot;&gt;'+
    '&lt;span class=&quot;fxpo2-thumb'+(ref?'':' fxpo2-noimg')+'&quot;&gt;'+(ref?'&lt;img class=&quot;fxpo2-img&quot; alt=&quot;&quot; data-ref=&quot;'+esc(ref)+'&quot;&gt;':STAR)+'&lt;/span&gt;'+
-   '&lt;span class=&quot;fxpo2-main&quot;&gt;&lt;span class=&quot;fxpo2-name&quot;&gt;'+esc(d.store||'未填訂購商品')+'&lt;/span&gt;&lt;span class=&quot;fxpo2-sub&quot;&gt;'+line1.map(function(x,k){return k===2||/^&lt;span/.test(x)?x:esc(x);}).join(' · ')+'&lt;/span&gt;'+
+   '&lt;span class=&quot;fxpo2-main&quot;&gt;&lt;span class=&quot;fxpo2-name&quot;&gt;'+esc(nameOf(d)||d.store||'未填訂購商品')+'&lt;/span&gt;&lt;span class=&quot;fxpo2-sub&quot;&gt;'+line1.map(function(x,k){return k===2||/^&lt;span/.test(x)?x:esc(x);}).join(' · ')+'&lt;/span&gt;'+
    (where.length?'&lt;span class=&quot;fxpo2-sub&quot;&gt;'+esc(where.join(' · '))+'&lt;/span&gt;':'')+
    (items?'&lt;span class=&quot;fxpo2-sub fxpo2-items&quot;&gt;'+esc(items)+'&lt;/span&gt;':'')+
    (d.note?'&lt;span class=&quot;fxpo2-sub fxpo2-note&quot;&gt;備註 · '+esc(d.note)+'&lt;/span&gt;':'')+
@@ -11305,7 +11317,7 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
    '&lt;span class=&quot;fxpo2-when'+(n?' fxpo2-is-late':'')+'&quot;&gt;'+esc(whenTxt)+'&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;';}
  W.fxpoRenderList=function(list){
   return list.map(function(d,i){return row(d,list.length===1?'one':i===0?'first':i===list.length-1?'last':'mid');}).join('');};
- W.fxPreorder2Test={late:late,when:when,title:title,picRef:picRef,stOf:stOf,md:md};
+ W.fxPreorder2Test={late:late,when:when,title:title,picRef:picRef,stOf:stOf,md:md,nameOf:nameOf,setName:setName};
  // the title and tabs, once
  var TABS=[['','全部'],['pending','等待中'],['shipped','已出貨'],['arrived','已到貨'],['done','已完成']];
  function setup(){var mc=D.getElementById('mainContent'),sel=D.getElementById('filterStatus');if(!mc||!sel||D.getElementById('fxpo2Head'))return;
@@ -11339,17 +11351,49 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
   MANUAL_TARGET_NOT_APPROVED:'這筆訂單目前不能修改，這次沒有儲存。',TARGET_MISSING:'找不到這筆訂單，請關閉後重新整理頁面。',INVALID_FORM:'有欄位的內容不能儲存（例如含有 &lt; 或 &gt; 符號），這次沒有儲存。'};
  function oLine(){var ov=D.getElementById('sheetOverlay'),btn=ov&amp;&amp;ov.querySelector('.btn-save');if(!btn)return null;var l=D.getElementById('fxpoSaveWhy');
   if(!l){l=D.createElement('p');l.id='fxpoSaveWhy';l.className='fxpo2-save-why';l.setAttribute('role','status');l.hidden=true;btn.parentNode.insertBefore(l,btn);}return l;}
+ // v2.3.130: also the refusals that come after the first check (「未確認儲存：CODE。請勿重送。」, which also stops further
+ // saves until the page is opened again), another device's newer save, a form changed while saving, and a save of
+ // unknown result.
  function oText(msg){msg=String(msg||'');if(/^沒有變更/.test(msg))return '沒有變更，這次沒有儲存。';if(/^資料在別處有更新/.test(msg))return OWHY.STALE_HEAD;
+  var c=/^未確認儲存：\s*([A-Z0-9_]+)/.exec(msg);if(c)return (OWHY[c[1]]||'這次沒有存到。')+'請重新整理頁面後再試一次。（代碼 '+c[1]+'）';
+  if(/^(另一台裝置剛存了資料|確認前表單已變更|這次可能沒有存到|授權已變更)/.test(msg))return msg;
   var m=/^未儲存：\s*([A-Z0-9_]+)\s*$/.exec(msg);if(m)return (OWHY[m[1]]||'這次沒有儲存。')+'（代碼 '+m[1]+'）';var m2=/^未儲存：(.+)$/.exec(msg);return m2?'這次沒有儲存：'+m2[1]:'';}
  function oOpen(){var ov=D.getElementById('sheetOverlay');return !!ov&amp;&amp;ov.classList.contains('show');}
  function oShow(t){var l=oLine();if(!l||!t)return;l.textContent=t;l.hidden=false;}
  function oClear(){var l=D.getElementById('fxpoSaveWhy');if(l){l.hidden=true;l.textContent='';}}
- var savedFor=0;
+ var savedFor=0,curId=null,nameChanged=false;
+ function nameField(){var inp=D.getElementById('f-dispname');if(inp)return inp;var st=D.getElementById('f-store');if(!st)return null;var grp=st.closest('.form-group');if(!grp)return null;
+  var g=D.createElement('div');g.className='form-group';g.id='fxpoNameGroup';g.innerHTML='&lt;label class=&quot;form-label&quot; for=&quot;f-dispname&quot;&gt;顯示名稱（選填）&lt;/label&gt;&lt;input class=&quot;form-input&quot; id=&quot;f-dispname&quot; maxlength=&quot;200&quot; placeholder=&quot;例：2027 年曆組（香水版）&quot;&gt;&lt;div class=&quot;fxpo2-name-hint&quot;&gt;清單和訂單頁會顯示這個名稱；訂購商品原本的名稱不變。&lt;/div&gt;';
+  grp.parentNode.insertBefore(g,grp.nextSibling);return D.getElementById('f-dispname');}
+ function fillName(id){var inp=nameField();if(!inp)return;var g=D.getElementById('fxpoNameGroup');curId=id?Number(id):null;g.hidden=!curId;var d=curId&amp;&amp;typeof data!=='undefined'&amp;&amp;Array.isArray(data)?data.find(function(x){return x.id===curId;}):null;inp.value=d?nameOf(d):'';inp.setAttribute('data-was',inp.value);}
+ // v2.3.130 (TP 「訂單狀態要可編輯」): 「重新追蹤」 used to go back to the status remembered before 已完成; when that
+ // was not known it did nothing. It now asks which status to go back to and saves it through the normal edit form.
+ function find(id){id=Number(id);return typeof data!=='undefined'&amp;&amp;Array.isArray(data)?data.find(function(x){return x.id===id;}):null;}
+ function stClose(){var e=D.getElementById('fxpoStSheet');if(e)e.remove();}
+ function stPick(id,s){var why=D.querySelector('#fxpoStSheet .fxpo-st-why');if(typeof W.openModal==='function')W.openModal(id);var ov=D.getElementById('sheetOverlay');
+  if(!ov||!ov.classList.contains('show')){if(why){why.textContent='這筆訂單目前不能修改，狀態沒有變更。';why.hidden=false;}return false;}
+  ov.classList.add('fx-saving');stClose();if(typeof W.setPill==='function')W.setPill(s);if(typeof W.saveItem==='function')W.saveItem();return true;}
+ function statusSheet(id){var d=find(id);if(!d)return;stClose();var cur=d.status==='archived'?'done':d.status;
+  var e=D.createElement('div');e.id='fxpoStSheet';e.className='fxpo-st';e.setAttribute('role','dialog');e.setAttribute('aria-label','修改訂單狀態');
+  var opts=['pending','shipped','arrived','done'].filter(function(s){return s!==cur;}).map(function(s){return '&lt;button type=&quot;button&quot; class=&quot;fxpo-st-opt&quot; data-st=&quot;'+s+'&quot;&gt;&lt;span&gt;'+LABEL[s]+'&lt;/span&gt;&lt;i class=&quot;fxpo-st-bar fxpo-st-'+s+'&quot;&gt;&lt;/i&gt;&lt;/button&gt;';}).join('');
+  e.innerHTML='&lt;div class=&quot;fxpo-st-card&quot;&gt;&lt;div class=&quot;fxpo-st-h&quot;&gt;修改訂單狀態&lt;/div&gt;&lt;div class=&quot;fxpo-st-now&quot;&gt;目前：'+LABEL[cur]+'&lt;/div&gt;'+opts+'&lt;div class=&quot;fxpo-st-why&quot; hidden&gt;&lt;/div&gt;&lt;button type=&quot;button&quot; class=&quot;fxpo-st-cancel&quot;&gt;取消&lt;/button&gt;&lt;/div&gt;';
+  e.addEventListener('click',function(ev){var b=ev.target.closest&amp;&amp;ev.target.closest('button');if(ev.target===e||b&amp;&amp;b.classList.contains('fxpo-st-cancel'))return stClose();if(b&amp;&amp;b.dataset.st)stPick(id,b.dataset.st);});
+  D.body.appendChild(e);}
+ W.fxStatusSheet=statusSheet;
+ function closeForm(){try{if(typeof W.closeModal==='function')W.closeModal();else{var ov=D.getElementById('sheetOverlay');if(ov)ov.classList.remove('show');}}catch(e){}if(typeof W.render==='function')try{W.render();}catch(e){}if(curId!=null)try{retitle(curId);}catch(e){}}
+ function retitle(id){var host=D.getElementById('poDetailHost'),root=host&amp;&amp;host.shadowRoot,h=root&amp;&amp;root.querySelector('h1');if(!h)return;var d=typeof data!=='undefined'&amp;&amp;Array.isArray(data)?data.find(function(x){return x.id===Number(id);}):null;if(d)h.textContent=nameOf(d)||d.store||d.items||'';}
  function hookOrderWhy(){
-  var nt=W.fxNote;if(typeof nt==='function'&amp;&amp;!nt._fxpo){var n2=function(t){if(savedFor&amp;&amp;Date.now()-savedFor&lt;120000){var x=oText(t);if(x){setTimeout(function(){if(oOpen())oShow(x);},0);}}return nt.apply(this,arguments);};n2._fxpo=true;W.fxNote=n2;}
-  var si=W.saveItem;if(typeof si==='function'&amp;&amp;!si._fxpo){var s2=function(){oClear();savedFor=Date.now();var r;try{r=si.apply(this,arguments);}catch(e){if(oOpen())oShow('這次沒有儲存（代碼 '+String(e&amp;&amp;e.message||'UNKNOWN').slice(0,40)+'）');throw e;}
+  var nt=W.fxNote;if(typeof nt==='function'&amp;&amp;!nt._fxpo){var n2=function(t){if(nameChanged&amp;&amp;Date.now()-savedFor&lt;30000&amp;&amp;/^沒有變更/.test(String(t||''))){nameChanged=false;setTimeout(closeForm,0);return;}if(savedFor&amp;&amp;Date.now()-savedFor&lt;120000){var x=oText(t);if(x){setTimeout(function(){if(oOpen())oShow(x);},0);}}return nt.apply(this,arguments);};n2._fxpo=true;W.fxNote=n2;}
+  var si=W.saveItem;if(typeof si==='function'&amp;&amp;!si._fxpo){var s2=function(){oClear();savedFor=Date.now();nameChanged=false;var inp=D.getElementById('f-dispname');
+   if(inp&amp;&amp;curId&amp;&amp;inp.value.trim()!==(inp.getAttribute('data-was')||'').trim()){setName(curId,inp.value);inp.setAttribute('data-was',inp.value.trim());nameChanged=true;try{W.render();}catch(e){}}
+   var r,ov=D.getElementById('sheetOverlay');try{r=si.apply(this,arguments);
+    // a save that was not even sent (another save still running, or the page lost its connection): the form never
+    // went into its saving state, so say so instead of doing nothing
+    if(ov&amp;&amp;ov.classList.contains('show')&amp;&amp;!ov.classList.contains('fx-saving'))oShow('這次沒有送出儲存（上一次存檔還沒結束，或頁面需要重新整理）。請重新整理頁面後再試一次。');}catch(e){if(oOpen())oShow('這次沒有儲存（代碼 '+String(e&amp;&amp;e.message||'UNKNOWN').slice(0,40)+'）');throw e;}
     Promise.resolve(r).then(null,function(e){setTimeout(function(){if(oOpen())oShow('這次沒有儲存（代碼 '+String(e&amp;&amp;e.message||'UNKNOWN').replace(/[^A-Z0-9_]/g,'').slice(0,40)+'）');},0);});return r;};s2._fxpo=true;W.saveItem=s2;}
-  var om=W.openModal;if(typeof om==='function'&amp;&amp;!om._fxpo){var o2=function(){oClear();savedFor=0;return om.apply(this,arguments);};o2._fxpo=true;W.openModal=o2;}}
+  var om=W.openModal;if(typeof om==='function'&amp;&amp;!om._fxpo){var o2=function(id){oClear();savedFor=0;nameChanged=false;var r=om.apply(this,arguments);try{fillName(id);}catch(e){}return r;};o2._fxpo=true;W.openModal=o2;}
+  if(typeof W.unarchiveItem==='function'&amp;&amp;!W.unarchiveItem._fxpo){var ua=function(id){statusSheet(id);return true;};ua._fxpo=true;W.unarchiveItem=ua;}
+  var ov=W.openPreorderView;if(typeof ov==='function'&amp;&amp;!ov._fxpo){var v2=function(id){var r=ov.apply(this,arguments);try{retitle(id);}catch(e){}return r;};v2._fxpo=true;W.openPreorderView=v2;}}
  W.fxPoWhyTest=Object.freeze({text:oText});
  // ── v2.3.129 (TP 「如果已經不需要 可以幫我刪掉嗎」): the 「Gmail 同步來源」 panel at the bottom only lists what the Gmail relay
  // read; orders are made from it automatically since v2.3.89. It now stays hidden unless one of its rows has something to
@@ -11362,6 +11406,16 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
  if(typeof orig==='function'){W.render=function(){var r=orig.apply(this,arguments);try{sync();}catch(e){}return r;};}
  W.fxPreorder2Sync=sync;
  var css=[
+ '.fxpo-st{position:fixed;inset:0;z-index:2147482000;display:flex;align-items:flex-end;justify-content:center;background:rgba(20,16,24,.32);padding:0 12px calc(env(safe-area-inset-bottom,0px) + 14px)}',
+ '.fxpo-st-card{width:100%;max-width:420px;background:var(--surface,#fffaf5);border-radius:22px;padding:18px 16px 12px;box-shadow:0 18px 50px rgba(30,20,40,.22)}',
+ '.fxpo-st-h{font-size:16px;font-weight:700;color:var(--text,#2a2230)}',
+ '.fxpo-st-now{margin:4px 0 10px;font-size:12px;color:var(--text2,#7a7080)}',
+ '.fxpo-st-opt{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;border-top:1px solid var(--border,rgba(0,0,0,.08));background:none;padding:14px 4px;font:inherit;font-size:15px;color:var(--text,#2a2230);text-align:left}',
+ '.fxpo-st-bar{width:34px;height:6px;border-radius:3px;background:var(--accent,#c9a6d8)}',
+ '.fxpo-st-pending{opacity:.35}.fxpo-st-shipped{opacity:.55}.fxpo-st-arrived{opacity:.78}.fxpo-st-done{opacity:1}',
+ '.fxpo-st-why{margin:8px 4px 0;font-size:12px;color:#b4533a}',
+ '.fxpo-st-cancel{display:block;width:100%;margin-top:8px;border:0;border-radius:14px;background:var(--surface2,rgba(0,0,0,.05));padding:12px;font:inherit;font-size:14px;color:var(--text2,#7a7080)}',
+ '.fxpo2-name-hint{margin-top:6px;font-size:11px;line-height:1.5;color:var(--text3,var(--text2))}',
  '.fxpo2-save-why{margin:0 0 10px;padding:9px 12px;border-radius:10px;background:var(--fxpo-unpaid-bg,#F2E5E1);color:var(--fxpo-unpaid-ink,#98513F);font-size:13px;line-height:1.6}',
  'html body #mainContent.fxpo2{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 150px)!important}',
  '#mainContent.fxpo2 #stats{display:none!important}#mainContent.fxpo2 #filterStatus{display:none!important}',
@@ -12400,7 +12454,7 @@ try{
 }
 window.fxPaper={read,open}
 })();
-&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.129&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
+&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.130&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
 &lt;/html&gt;"></iframe></template><script>const fxVariant="v2";// This parent persists only the isolated synthetic route, never tokens or business data.
 const fxKey='fanaxy.synthetic.ui.v2329.'+fxVariant;
 window.addEventListener('message',e=>{
@@ -18261,7 +18315,7 @@ window.FANAXY_RELEASE_CONFIG={
  google:{clientId:'572542517903-838346ubpiappoibgm0o5632mr74qplq.apps.googleusercontent.com',emailSha256:'52f55def066a34e70692fd1aff6db13f92a6ded949661c53602761290d716ccf',book:'1wg8vLcBEscfiEC6Cz7CElodBLsHEpFD78Cdzec0czC0',title:'Fanaxy｜受控資料移轉 v2.2.5 測試副本',archiveSheetId:1290947824}
 };
 
-</script><script>// Fanaxy v2.3.129 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
+</script><script>// Fanaxy v2.3.130 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
 // Microsoft: MSAL 4.x redirect login, token cache in localStorage, engine auth session
 // (approved account + drive only). Data: shared browser runtime (OneDrive version chain).
 // Google: optional click-to-connect, open-time source import (read-only, no Gmail scope).
@@ -18286,7 +18340,7 @@ const SCOPES=['https://graph.microsoft.com/User.Read','https://graph.microsoft.c
 const $=id=>document.getElementById(id);
 // v2.3.87: the version, from this file's first line, is shown at the top of the timing panel and (via the build) at
 // the bottom of the home page inside the UI frame.
-const FX_VERSION='v2.3.129';
+const FX_VERSION='v2.3.130';
 // ---- v2.3.77 (A) timing ----
 // ?timing=1 turns the panel on for this device, ?timing=0 off (kept in localStorage because the
 // Microsoft sign-in redirect drops the address query). Times are ms since the page started loading.
@@ -18524,9 +18578,9 @@ addEventListener('message',e=>{const f=document.querySelector('iframe'),m=e.data
 // pile up. Before reading or writing, the account, drive and media folder are checked as the photo service does.
 // v2.3.125: the 回憶 view (相本／照片牆) and each album's layout stay on this device; the cover chosen for an album (fx_album_cover,
 // show id → one of that show's photo references) is shared through the same file, newer side wins per show.
-const PREF_PREFIX='fanaxy_v2_pref:',PREF_AT='fanaxy_v2_pref_at',PREF_KEY_RE=/^fx_(galaxy_view|album_view|album_layout|album_cover|memory_view|album_crop|artist_crop|artist_photo:[^\u0000]{1,80})$/;
+const PREF_PREFIX='fanaxy_v2_pref:',PREF_AT='fanaxy_v2_pref_at',PREF_KEY_RE=/^fx_(galaxy_view|album_view|album_layout|album_cover|memory_view|album_crop|order_name|artist_crop|artist_photo:[^\u0000]{1,80})$/;
 const ART_FILE='fanaxy-artist-photos.json',ART_MAX=3.5*1024*1024,PHOTO_RE=/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
-function prefOk(k,v){if(k==='fx_galaxy_view')return v==='list'||v==='map';if(k==='fx_album_view')return v==='book'||v==='wall';if(k==='fx_memory_view')return v==='film'||v==='book'||v==='wall';if(k==='fx_album_crop')return v.length<=300000&&/^\{/.test(v);if(k==='fx_album_layout')return v.length<=20000&&/^\{/.test(v);if(k==='fx_album_cover')return v.length<=60000&&/^\{/.test(v);if(k==='fx_artist_crop')return v.length<=20000&&/^\{/.test(v);return v.length<=600000&&PHOTO_RE.test(v);}
+function prefOk(k,v){if(k==='fx_galaxy_view')return v==='list'||v==='map';if(k==='fx_album_view')return v==='book'||v==='wall';if(k==='fx_memory_view')return v==='film'||v==='book'||v==='wall';if(k==='fx_album_crop')return v.length<=300000&&/^\{/.test(v);if(k==='fx_order_name')return v.length<=200000&&/^\{/.test(v);if(k==='fx_album_layout')return v.length<=20000&&/^\{/.test(v);if(k==='fx_album_cover')return v.length<=60000&&/^\{/.test(v);if(k==='fx_artist_crop')return v.length<=20000&&/^\{/.test(v);return v.length<=600000&&PHOTO_RE.test(v);}
 function prefGet(k){try{return localStorage.getItem(PREF_PREFIX+k);}catch{return null;}}
 function prefPut(k,v){try{if(v===null)localStorage.removeItem(PREF_PREFIX+k);else localStorage.setItem(PREF_PREFIX+k,v);return true;}catch{return false;}}
 function prefAll(){const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(PREF_PREFIX)){const kk=k.slice(PREF_PREFIX.length),v=localStorage.getItem(k);if(PREF_KEY_RE.test(kk)&&typeof v==='string'&&prefOk(kk,v))o[kk]=v;}}}catch{}return o;}
@@ -18552,6 +18606,20 @@ function albMerge(remote,local){const R=albDoc(remote),A={...local.at},crops={..
   else if(lat>rat){out.crops[r]=crops[r]?{...crops[r],at:lat}:{del:true,at:lat};toRemote=true;}
   else if(e)out.crops[r]=e;}
  return {doc:out,local:{crops,at:A},toLocal,toRemote};}
+// v2.3.130 (TP 「做顯示名稱」): an order can have a 顯示名稱 shown in place of its 訂購商品 name. An old order still matched
+// to a Gmail source keeps its 訂購商品 locked (the match depends on it), so the name is kept outside the V2 records, in
+// its own small file next to the others (fanaxy-order-names.json, order id → name), newer side wins per order.
+const NAME_FILE='fanaxy-order-names.json',nameId=i=>typeof i==='string'&&/^[1-9]\d{0,8}$/.test(i),nameVal=v=>typeof v==='string'&&v.trim().length>0&&v.length<=200&&!/[<>\u0000-\u001f]/.test(v);
+function namesLocal(){try{const o=JSON.parse(prefGet('fx_order_name')||'{}');if(!o||typeof o!=='object'||Array.isArray(o))return {};const out={};for(const [i,v] of Object.entries(o))if(nameId(i)&&nameVal(v))out[i]=v;return out;}catch{return {};}}
+function nameDoc(j){const out={v:1,names:{}};if(!j||typeof j!=='object')return out;
+ for(const [i,e] of Object.entries(j.names||{})){if(!nameId(i)||!e||!Number.isSafeInteger(e.at)||e.at<=0)continue;if(e.del===true)out.names[i]={del:true,at:e.at};else if(nameVal(e.name))out.names[i]={name:e.name,at:e.at};}
+ return out;}
+function nameMerge(remote,local){const R=nameDoc(remote),A={...local.at},names={...local.names},out={v:1,names:{}};let toLocal=false,toRemote=false;
+ for(const i of new Set([...Object.keys(R.names),...Object.keys(names),...Object.keys(A).filter(x=>x.startsWith('oname:')).map(x=>x.slice(6))])){if(!nameId(i))continue;const e=R.names[i],lat=A['oname:'+i]||(names[i]?1:0),rat=e?e.at:0;
+  if(rat>lat){if(e.del){if(names[i]){delete names[i];toLocal=true;}}else if(names[i]!==e.name){names[i]=e.name;toLocal=true;}A['oname:'+i]=rat;out.names[i]=e;}
+  else if(lat>rat){out.names[i]=names[i]?{name:names[i],at:lat}:{del:true,at:lat};toRemote=true;}
+  else if(e)out.names[i]=e;}
+ return {doc:out,local:{names,at:A},toLocal,toRemote};}
 function photosLocal(){const o={};for(const [k,v] of Object.entries(prefAll()))if(k.startsWith('fx_artist_photo:'))o[k.slice(16)]=v;return o;}
 // the clean shape of the shared file; anything else in it is dropped
 function artDoc(j){const out={v:1,crops:{},photos:{},covers:{}};if(!j||typeof j!=='object')return out;
@@ -18604,7 +18672,10 @@ async function artSyncOnce(){await artCheck();let wrote=false;
   if(!m.toRemote)break;if(await artWrite(m.doc,etag)){wrote=true;break;}if(i===2)throw Error('ART_CLASH');}
  for(let i=0;i<3;i++){const {etag,doc}=await artRead(ALB_FILE);const m=albMerge(doc,{crops:acropsLocal(),at:atAll()});
   if(m.toLocal){const old=prefGet('fx_album_crop');prefPut('fx_album_crop',Object.keys(m.local.crops).length?JSON.stringify(m.local.crops):null);atKeep(m.local.at);if(old!==null&&prefGet('fx_album_crop')===null)artGone.push('fx_album_crop');sendPrefs();}else atKeep(m.local.at);
-  if(!m.toRemote)return wrote?'written':'same';if(await artWrite(m.doc,etag,ALB_FILE))return 'written';}
+  if(!m.toRemote)break;if(await artWrite(m.doc,etag,ALB_FILE)){wrote=true;break;}if(i===2)throw Error('ART_CLASH');}
+ for(let i=0;i<3;i++){const {etag,doc}=await artRead(NAME_FILE);const m=nameMerge(doc,{names:namesLocal(),at:atAll()});
+  if(m.toLocal){const old=prefGet('fx_order_name');prefPut('fx_order_name',Object.keys(m.local.names).length?JSON.stringify(m.local.names):null);atKeep(m.local.at);if(old!==null&&prefGet('fx_order_name')===null)artGone.push('fx_order_name');sendPrefs();}else atKeep(m.local.at);
+  if(!m.toRemote)return wrote?'written':'same';if(await artWrite(m.doc,etag,NAME_FILE))return 'written';}
  throw Error('ART_CLASH');}
 function artistSync(){if(artBusy){artAgain=true;return artBusy;}
  artBusy=artSyncOnce().catch(e=>{mark('藝人照片同步',code(e));}).finally(()=>{artBusy=null;if(artAgain){artAgain=false;artLater(500);}});return artBusy;}
@@ -18616,11 +18687,13 @@ addEventListener('message',e=>{const f=document.querySelector('iframe'),m=e.data
   if(m.key==='fx_artist_crop'){const old=cropsLocal();let nw={};try{nw=m.value?JSON.parse(m.value):{};}catch{return;}
    for(const n of new Set([...Object.keys(old),...Object.keys(nw)]))if(artName(n)&&JSON.stringify(old[n]??null)!==JSON.stringify(artCrop(nw[n])??null))A['crop:'+n]=now;}
   else if(m.key.startsWith('fx_artist_photo:')){const n=m.key.slice(16);if(prefGet(m.key)!==m.value)A['photo:'+n]=now;}
+  else if(m.key==='fx_order_name'){const old=namesLocal();let nw={};try{nw=m.value?JSON.parse(m.value):{};}catch{return;}if(!nw||typeof nw!=='object'||Array.isArray(nw))return;
+   for(const i of new Set([...Object.keys(old),...Object.keys(nw)]))if(nameId(i)&&(old[i]??null)!==(nameVal(nw[i])?nw[i]:null))A['oname:'+i]=now;}
   else if(m.key==='fx_album_crop'){const old=acropsLocal();let nw={};try{nw=m.value?JSON.parse(m.value):{};}catch{return;}if(!nw||typeof nw!=='object'||Array.isArray(nw))return;
    for(const r of new Set([...Object.keys(old),...Object.keys(nw)]))if(coverRef(r)&&JSON.stringify(old[r]??null)!==JSON.stringify(artCrop(nw[r])??null))A['acrop:'+r]=now;}
   else if(m.key==='fx_album_cover'){const old=coversLocal();let nw={};try{nw=m.value?JSON.parse(m.value):{};}catch{return;}if(!nw||typeof nw!=='object'||Array.isArray(nw))return;
    for(const i of new Set([...Object.keys(old),...Object.keys(nw)]))if(coverId(i)&&(old[i]??null)!==(coverRef(nw[i])?nw[i]:null))A['cover:'+i]=now;}
-  if(prefPut(m.key,m.value)){atKeep(A);if(m.key==='fx_artist_crop'||m.key==='fx_album_cover'||m.key==='fx_album_crop'||m.key.startsWith('fx_artist_photo:'))artLater();}}
+  if(prefPut(m.key,m.value)){atKeep(A);if(m.key==='fx_artist_crop'||m.key==='fx_album_cover'||m.key==='fx_album_crop'||m.key==='fx_order_name'||m.key.startsWith('fx_artist_photo:'))artLater();}}
  else if(m.type==='FX_PREF_GET'){sendPrefs();artLater(300);}});
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&document.querySelector('iframe'))artLater(800);});
 addEventListener('message',e=>{const f=document.querySelector('iframe'),m=e.data;if(!f||e.source!==f.contentWindow||!m||m.type!=='FX_CALENDAR')return;
@@ -18768,6 +18841,29 @@ async function createDialog(){const b=$('fx-create');if(b)b.disabled=true;const 
  await open();
 })().catch(e=>show(TEXT.BLOCKED,[['重新整理',()=>location.reload()]],code(e)));
 })();
+// v2.3.130 (TP 「不是129!!!!」「重開還是128耶」): GitHub Pages lets a phone reuse its copy of the page for about ten
+// minutes, and a home-screen app may come back from memory without loading again, so a new version could take a
+// while to show. A tiny file next to the page (preorder-tracker-v2.version.json, written by the build) says which
+// version is online. The page reads it a few seconds after opening and when it comes back after a minute or more
+// away; when a newer version is online and no edit page is open in the frame, it loads the page again with the version
+// in the address (so no saved copy is reused). Once per version per visit, never during a Microsoft sign-in return.
+const VER_FILE='preorder-tracker-v2.version.json';
+function verNum(v){const m=/^v(\d+)\.(\d+)\.(\d+)$/.exec(String(v||''));return m?[+m[1],+m[2],+m[3]]:null;}
+function verNewer(a,b){const x=verNum(a),y=verNum(b);if(!x||!y)return false;for(let i=0;i<3;i++)if(x[i]!==y[i])return x[i]>y[i];return false;}
+let verHiddenAt=0,verAsk=null,verBusyCheck=false;
+async function verRemote(){try{const u=new URL(VER_FILE,location.href);u.search='?t='+Date.now();const r=await fetch(u.toString(),{cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(8000)});if(!r.ok)return null;const t=await r.text();if(t.length>200)return null;const j=JSON.parse(t);return typeof j?.version==='string'&&verNum(j.version)?j.version:null;}catch{return null;}}
+function frameBusy(){return new Promise(res=>{const f=document.querySelector('iframe');if(!f||!f.contentWindow)return res(false);const t=setTimeout(()=>{verAsk=null;res(true);},1500);verAsk=b=>{clearTimeout(t);verAsk=null;res(!!b);};try{f.contentWindow.postMessage({type:'FX_BUSY_Q'},'*');}catch{clearTimeout(t);verAsk=null;res(true);}});}
+async function verCheck(){if(verBusyCheck)return;verBusyCheck=true;try{
+ if(/(^|[#&?])(code|error|state)=/.test(location.hash.slice(1)+'&'+location.search.slice(1)))return;
+ const v=await verRemote();if(!v||!verNewer(v,FX_VERSION))return;
+ let done='';try{done=sessionStorage.getItem('fanaxy_v2_reloaded_for')||'';}catch{}if(done===v)return;
+ if(await frameBusy())return;
+ try{sessionStorage.setItem('fanaxy_v2_reloaded_for',v);}catch{}
+ const u=new URL(location.href);u.hash='';u.searchParams.set('fxv',v.slice(1));location.replace(u.toString());
+}finally{verBusyCheck=false;}}
+addEventListener('message',e=>{const f=document.querySelector('iframe');if(!f||e.source!==f.contentWindow||!e.data||e.data.type!=='FX_BUSY'||!verAsk)return;verAsk(e.data.busy===true);});
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){verHiddenAt=Date.now();return;}if(verHiddenAt&&Date.now()-verHiddenAt>=60000){verHiddenAt=0;verCheck();}});
+setTimeout(verCheck,4000);
 
 // The UI has an opaque origin. Keep each show's journal in a separate local
 // database in the host. No access to the drive, photo upload or order APIs.
