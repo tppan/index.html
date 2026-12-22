@@ -10612,7 +10612,7 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
   if(spend.length){var sp=el('p','fxc-lead','票價合計 '+spend.map(function(c){return (typeof fmtMoney==='function'?fmtMoney(a.spend[c],c):c+' '+a.spend[c]);}).join('、'));inner.appendChild(sp);}
   inner.appendChild(add);
   var t=today0(),up=a.shows.filter(function(c){var d=ymd(c.date);return d&amp;&amp;d&gt;=t;}).sort(function(x,y){return String(x.date).localeCompare(String(y.date));}),past=a.shows.filter(function(c){var d=ymd(c.date);return !d||d&lt;t;}).sort(function(x,y){return String(y.date||'').localeCompare(String(x.date||''));});
-  function group(title,en,rows){if(!rows.length)return;var x=el('div','fxc-group'),hd=el('div','home-section-head'),tt=el('span','home-section-title fxh-title-pair');tt.append(D.createTextNode(title+' '));tt.appendChild(el('span','fxh-title-en',en));hd.appendChild(tt);x.appendChild(hd);
+  function group(title,en,rows,cls){if(!rows.length)return;var x=el('div','fxc-group'+(cls?' '+cls:'')),hd=el('div','home-section-head'),tt=el('span','home-section-title fxh-title-pair');tt.append(D.createTextNode(title+' '));tt.appendChild(el('span','fxh-title-en',en));hd.appendChild(tt);x.appendChild(hd);
    var card=el('div','fxc-card fxc-list');rows.forEach(function(c){var d=ymd(c.date),b=el('button','fxc-tl');b.type='button';b.setAttribute('data-id',String(c.id));
     var kind=d&amp;&amp;d&gt;=t?'即將到來':c.attended===true?'已參與':c.streamed===true?'線上參與':'未參與';
     b.innerHTML='&lt;span class=&quot;fxc-tl-date&quot;&gt;&lt;span&gt;'+(d?pad(d.getMonth()+1)+'.'+pad(d.getDate()):'--.--')+'&lt;/span&gt;&lt;small&gt;'+(d?(d.getFullYear()!==t.getFullYear()?d.getFullYear():WEEK[d.getDay()]):'')+'&lt;/small&gt;&lt;/span&gt;&lt;span class=&quot;fxc-tl-info&quot;&gt;&lt;span class=&quot;fxc-tl-kind&quot;&gt;'+kind+'&lt;/span&gt;&lt;span class=&quot;fxc-tl-name&quot;&gt;'+esc(c.name||a.name)+'&lt;/span&gt;&lt;span class=&quot;fxc-tl-sub&quot;&gt;'+esc(c.venue||((typeof isLiveType==='function'&amp;&amp;isLiveType(c.type))?'線上演出':''))+'&lt;/span&gt;&lt;/span&gt;'+chev();
@@ -10622,7 +10622,8 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
   group('即將到來','UPCOMING',up);
   // v2.3.125 (TP): 回憶 shows the photos of past shows as albums (one per show) or a photo wall (frame-album.js); the list of
   // past shows stays underneath so every show page can still be opened.
-  if(typeof W.fxMemories==='function'){try{W.fxMemories(inner,a,past);}catch(e){console.error(e);}group('過去場次','PAST SHOWS',past);}else group('回憶','MEMORIES',past);
+  // v2.3.128: in 膠捲盒 every past show is already a can, so 過去場次 is hidden there (fxPastSync) and shown for 相本／照片牆.
+  if(typeof W.fxMemories==='function'){var mb=null;try{mb=W.fxMemories(inner,a,past);}catch(e){console.error(e);}group('過去場次','PAST SHOWS',past,'fxc-past');if(mb&amp;&amp;mb.fxPastSync)mb.fxPastSync();}else group('回憶','MEMORIES',past);
  }
 
  // ── 5. 設定：外觀 淺色／星空／跟著手機 ───────────────────────────
@@ -11255,6 +11256,101 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
  }
  if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',boot);else boot();
 })();
+&lt;/script&gt;&lt;script&gt;// v2.3.128 (TP 「預購頁 請幫我用奶霜的版型套主題色」): the 預購 list in the 奶霜 layout (K1 on the design page) with the V2
+// light-blue theme colours (TP's 「奶霜＋藍星 option 3」), and the 星空 theme through the same colour variables.
+// - a title (✦ PREORDERS / 預購) and one line of tabs 全部／等待中／已出貨／已到貨／已完成 with counts, in place of the three
+//   count boxes and the status menu (the menu stays hidden underneath, so search, sort and the totals work as before);
+// - orders grouped under 逾期 (expected date passed, not yet arrived), 等待中, 已出貨, 已到貨, 已完成, each group one rounded
+//   white panel; a row has the first product picture, the product, store · amount (未付款 when not paid), a four-step bar
+//   and the expected date or 逾期 N 天 on the right;
+// - a row is still a swipe cell (swipe left 刪除, right 標記完成) and a tap opens the order as before.
+// Only how the list looks changes: no order is read or saved differently.
+(function(){
+ var D=document,W=window;if(W.fxPreorder2)return;W.fxPreorder2=true;
+ function esc(v){v=String(v==null?'':v);return typeof W.escHtml==='function'?W.escHtml(v):v.replace(/[&amp;&lt;&gt;&quot;']/g,function(c){return {'&amp;':'&amp;amp;','&lt;':'&amp;lt;','&gt;':'&amp;gt;','&quot;':'&amp;quot;',&quot;'&quot;:'&amp;#39;'}[c];});}
+ var STEP={pending:1,shipped:2,arrived:3,done:4},LABEL={late:'逾期',pending:'等待中',shipped:'已出貨',arrived:'已到貨',done:'已完成'};
+ function done(d){return typeof W.fxpoIsComplete==='function'?!!W.fxpoIsComplete(d.status):(d.status==='done'||d.status==='archived');}
+ function stOf(d){return done(d)?'done':(STEP[d.status]?d.status:'pending');}
+ function day0(){var t=new Date();t.setHours(0,0,0,0);return t;}
+ function fullDate(v){var m=/^(\d{4})[-.\/](\d{1,2})[-.\/](\d{1,2})/.exec(String(v||''));if(!m)return null;var d=new Date(+m[1],+m[2]-1,+m[3]);return isNaN(d)?null:d;}
+ function late(d){var s=stOf(d);if(s!=='pending'&amp;&amp;s!=='shipped')return 0;var e=fullDate(d.eta);if(!e)return 0;var n=Math.round((day0()-e)/864e5);return n&gt;0?n:0;}
+ function when(d){var e=fullDate(d.eta);if(e)return (e.getMonth()+1)+'/'+e.getDate();var m=/^(\d{4})[-.\/](\d{1,2})$/.exec(String(d.eta||''));if(m)return (+m[2])+' 月';return '日期未定';}
+ var FREIGHT=/運費|运费|freight|shipping|運送/i;
+ function title(d){var l=Array.isArray(d.itemList)?d.itemList.filter(function(it){return it&amp;&amp;it.name;}):[];var g=l.filter(function(it){return !FREIGHT.test(it.name);});
+  if(g.length)return g[0].name+(g.length&gt;1?' 等 '+g.length+' 項':'');if(l.length)return l[0].name;return d.items||'未填商品';}
+ function picRef(d){var l=Array.isArray(d.itemList)?d.itemList:[];for(var i=0;i&lt;l.length;i++){var r=l[i]&amp;&amp;l[i].img;if(typeof r==='string'&amp;&amp;r&amp;&amp;!FREIGHT.test(l[i].name||'')&amp;&amp;(r.indexOf('onedrive:')===0||r.indexOf('data:image/')===0))return r;}return '';}
+ function money(d){var a=d.amount;if(a===''||a==null||!isFinite(Number(a)))return '';return (typeof W.curSym==='function'?W.curSym(d.currency||'TWD'):(d.currency||'TWD'))+' '+Number(a).toLocaleString();}
+ var STAR='&lt;svg viewBox=&quot;0 0 24 24&quot; width=&quot;16&quot; height=&quot;16&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M12 1C12.6 8 16 11.4 23 12C16 12.6 12.6 16 12 23C11.4 16 8 12.6 1 12C8 11.4 11.4 8 12 1Z&quot; fill=&quot;currentColor&quot;/&gt;&lt;/svg&gt;';
+ function row(d,pos){
+  var id=Number(d.id),st=stOf(d),n=late(d),ref=picRef(d),sub=[esc(d.store||'未填店家')],m=money(d);if(m)sub.push(esc(m));if(!d.paid&amp;&amp;st!=='done')sub.push('&lt;span class=&quot;fxpo2-unpaid&quot;&gt;未付款&lt;/span&gt;');
+  var bar='';for(var i=1;i&lt;=4;i++)bar+='&lt;i'+(i&lt;=STEP[st]?' class=&quot;on&quot;':'')+'&gt;&lt;/i&gt;';
+  var whenTxt=n?'逾期 '+n+' 天':st==='arrived'?'已到貨':st==='done'?'已完成':when(d);
+  return '&lt;div class=&quot;swipe-cell fxpo2-cell fxpo2-'+pos+'&quot; data-id=&quot;'+esc(d.id)+'&quot; data-arch=&quot;'+(st==='done'?'1':'0')+'&quot;&gt;&lt;div class=&quot;swipe-hint&quot;&gt;&lt;/div&gt;'+
+   '&lt;div class=&quot;swipe-fg fxpo2-row&quot; role=&quot;button&quot; tabindex=&quot;0&quot; aria-label=&quot;'+esc(title(d)+'，'+(n?'逾期 '+n+' 天':LABEL[st]))+'&quot; onclick=&quot;cardTap('+id+')&quot; onkeydown=&quot;if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();cardTap('+id+')}&quot;&gt;'+
+   '&lt;span class=&quot;fxpo2-thumb'+(ref?'':' fxpo2-noimg')+'&quot;&gt;'+(ref?'&lt;img class=&quot;fxpo2-img&quot; alt=&quot;&quot; data-ref=&quot;'+esc(ref)+'&quot;&gt;':STAR)+'&lt;/span&gt;'+
+   '&lt;span class=&quot;fxpo2-main&quot;&gt;&lt;span class=&quot;fxpo2-name&quot;&gt;'+esc(title(d))+'&lt;/span&gt;&lt;span class=&quot;fxpo2-sub&quot;&gt;'+sub.join(' · ')+'&lt;/span&gt;'+
+   '&lt;span class=&quot;fxpo2-bar fxpo2-'+(n?'late':st)+'&quot; aria-hidden=&quot;true&quot;&gt;'+bar+'&lt;/span&gt;&lt;/span&gt;'+
+   '&lt;span class=&quot;fxpo2-when'+(n?' fxpo2-is-late':'')+'&quot;&gt;'+esc(whenTxt)+'&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;';}
+ // groups in a fixed order; the list's own order (訂購日／出貨日 sort) is kept inside each group
+ W.fxpoRenderList=function(list){
+  var g={late:[],pending:[],shipped:[],arrived:[],done:[]};list.forEach(function(d){g[late(d)?'late':stOf(d)].push(d);});
+  var out='';['late','pending','shipped','arrived','done'].forEach(function(k){var a=g[k];if(!a.length)return;
+   out+='&lt;div class=&quot;fxpo2-group'+(k==='late'?' fxpo2-group-late':'')+'&quot;&gt;'+LABEL[k]+' · '+a.length+'&lt;/div&gt;';
+   a.forEach(function(d,i){out+=row(d,a.length===1?'one':i===0?'first':i===a.length-1?'last':'mid');});});
+  return out;};
+ W.fxPreorder2Test={late:late,when:when,title:title,picRef:picRef,stOf:stOf};
+ // the title and tabs, once
+ var TABS=[['','全部'],['pending','等待中'],['shipped','已出貨'],['arrived','已到貨'],['done','已完成']];
+ function setup(){var mc=D.getElementById('mainContent'),sel=D.getElementById('filterStatus');if(!mc||!sel||D.getElementById('fxpo2Head'))return;
+  mc.classList.add('fxpo2');
+  var head=D.createElement('header');head.id='fxpo2Head';head.className='fxpo2-head';
+  head.innerHTML='&lt;div class=&quot;fxpo2-titles&quot;&gt;&lt;span class=&quot;fxpo2-kick&quot;&gt;'+STAR.replace('width=&quot;16&quot; height=&quot;16&quot;','width=&quot;8&quot; height=&quot;8&quot;')+'PREORDERS&lt;/span&gt;&lt;h1 class=&quot;fxpo2-title&quot;&gt;預購&lt;/h1&gt;&lt;/div&gt;&lt;span class=&quot;fxpo2-total&quot; id=&quot;fxpo2Count&quot;&gt;&lt;/span&gt;';
+  var tabs=D.createElement('div');tabs.id='fxpo2Tabs';tabs.className='fxpo2-tabs';tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','預購狀態');
+  TABS.forEach(function(t){var b=D.createElement('button');b.type='button';b.className='fxpo2-tab';b.setAttribute('role','tab');b.setAttribute('data-v',t[0]);b.innerHTML=esc(t[1])+'&lt;small&gt;&lt;/small&gt;';
+   b.onclick=function(){if(sel.value===t[0])return;sel.value=t[0];if(typeof W.render==='function')W.render();};tabs.appendChild(b);});
+  mc.insertBefore(tabs,mc.firstChild);mc.insertBefore(head,tabs);}
+ function counts(){var c={'':0,pending:0,shipped:0,arrived:0,done:0},all=0;var list=typeof data!=='undefined'&amp;&amp;Array.isArray(data)?data:[];
+  list.forEach(function(d){var s=stOf(d);if(s==='done')c.done++;else{c['']++;c[s]++;}});return c;}
+ function sync(){setup();var sel=D.getElementById('filterStatus'),tabs=D.getElementById('fxpo2Tabs');if(!sel||!tabs)return;var c=counts(),v=sel.value==='archived'?'done':sel.value;
+  [].forEach.call(tabs.children,function(b){var k=b.getAttribute('data-v'),on=k===v;b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false');b.querySelector('small').textContent=String(c[k]||0);});
+  var n=D.querySelectorAll('#cards .fxpo2-cell').length,ct=D.getElementById('fxpo2Count');if(ct)ct.textContent=n?n+' 筆':'';
+  [].forEach.call(D.querySelectorAll('#cards img.fxpo2-img[data-ref]:not([data-shown])'),function(img){var ref=img.getAttribute('data-ref');img.setAttribute('data-shown','1');
+   img.onload=function(){img.classList.add('in');};img.onerror=function(){img.removeAttribute('data-shown');};
+   if(ref.indexOf('onedrive:')!==0){img.src=ref;return;}
+   var fn=typeof W.resolveThumb==='function'?W.resolveThumb:undefined,cb=function(u){if(u&amp;&amp;img.getAttribute('data-ref')===ref)img.src=u;else img.removeAttribute('data-shown');};
+   if(typeof W.poolResolve==='function')W.poolResolve(ref,cb,fn);else if(fn)fn(ref,cb);});}
+ var orig=W.render;
+ if(typeof orig==='function'){W.render=function(){var r=orig.apply(this,arguments);try{sync();}catch(e){}return r;};}
+ W.fxPreorder2Sync=sync;
+ var css=[
+ '#mainContent.fxpo2 #stats{display:none!important}#mainContent.fxpo2 #filterStatus{display:none!important}',
+ '#mainContent.fxpo2 .fxpo2-head{display:flex;align-items:flex-end;justify-content:space-between;padding:14px 20px 14px}',
+ '.fxpo2-titles{display:flex;flex-direction:column;gap:2px}.fxpo2-kick{display:flex;align-items:center;gap:6px;font-size:10px;letter-spacing:.16em;color:var(--text2)}.fxpo2-kick svg{color:var(--accent)}',
+ '.fxpo2-title{margin:0;font-size:25px;font-weight:600;letter-spacing:.02em;line-height:1.25;color:var(--text)}.fxpo2-total{font-size:12px;color:var(--text2);padding-bottom:4px}',
+ '.fxpo2-tabs{display:flex;gap:18px;margin:0 20px 12px;border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.fxpo2-tabs::-webkit-scrollbar{display:none}',
+ '.fxpo2-tab{flex:none;display:inline-flex;align-items:baseline;gap:4px;min-height:38px;background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:10px 0 8px;font:inherit;font-size:13px;color:var(--text2);cursor:pointer}',
+ '.fxpo2-tab small{font-size:11px;color:var(--text2);font-variant-numeric:tabular-nums}.fxpo2-tab.on{border-bottom-color:var(--accent);color:var(--text);font-weight:600}',
+ '#mainContent.fxpo2 #cards{gap:0}',
+ '#cards .fxpo2-group{margin:18px 4px 8px;font-size:11px;letter-spacing:.06em;color:var(--text2)}#cards .fxpo2-group:first-child{margin-top:4px}#cards .fxpo2-group-late{color:var(--danger,#B5533C);font-weight:600}',
+ '#cards .swipe-cell.fxpo2-cell{border:0;border-radius:0;background:var(--surface);box-shadow:0 0 0 1px var(--border)}',
+ '#cards .swipe-cell.fxpo2-first{border-radius:12px 12px 0 0}#cards .swipe-cell.fxpo2-last{border-radius:0 0 12px 12px;box-shadow:0 0 0 1px var(--border),0 10px 18px -12px rgba(30,45,75,.35)}#cards .swipe-cell.fxpo2-one{border-radius:12px;box-shadow:0 0 0 1px var(--border),0 10px 18px -12px rgba(30,45,75,.35)}',
+ '#cards .swipe-cell.fxpo2-cell .swipe-hint{border-radius:inherit}',
+ '#cards .fxpo2-row{display:flex;gap:12px;align-items:center;box-sizing:border-box;padding:14px 16px;background:var(--surface);color:var(--text);text-align:left;outline:none}',
+ '#cards .fxpo2-row:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}',
+ '#cards .fxpo2-first .fxpo2-row:after,#cards .fxpo2-mid .fxpo2-row:after{content:&quot;&quot;;position:absolute;left:76px;right:16px;bottom:0;height:1px;background:var(--border)}',
+ '.fxpo2-thumb{position:relative;width:48px;height:48px;flex:none;border-radius:8px;overflow:hidden;background:linear-gradient(135deg,var(--accent-lt,#A9C3DE),var(--accent,#384E78));display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.85);box-shadow:0 4px 10px -6px rgba(30,45,75,.5)}',
+ '.fxpo2-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s;background:var(--surface2,#EEF0F1)}.fxpo2-img.in{opacity:1}',
+ '.fxpo2-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}',
+ '.fxpo2-name{font-size:14px;line-height:1.4;color:var(--text);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}',
+ '.fxpo2-sub{font-size:12px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fxpo2-unpaid{color:var(--danger,#B5533C)}',
+ '.fxpo2-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:96px;margin-top:4px}.fxpo2-bar i{display:block;height:3px;border-radius:2px;background:var(--fxpo-track,#C8D0D9)}',
+ '.fxpo2-pending i.on{background:var(--fxpo-pend-dot,#8E83B2)}.fxpo2-shipped i.on{background:var(--fxpo-ship-dot,#7298BD)}.fxpo2-arrived i.on{background:var(--fxpo-arr-dot,#62978F)}.fxpo2-done i.on{background:var(--fxpo-done-dot,#8B96A7)}.fxpo2-late i.on{background:var(--danger,#B5533C)}',
+ '.fxpo2-when{flex:none;align-self:flex-start;margin-top:2px;font-size:12px;color:var(--text2);white-space:nowrap;font-variant-numeric:tabular-nums}.fxpo2-when.fxpo2-is-late{color:var(--danger,#B5533C);font-weight:600}'
+ ].join('');
+ function addCss(){if(D.getElementById('fxpo2-css'))return;var s=D.createElement('style');s.id='fxpo2-css';s.textContent=css;(D.head||D.documentElement).appendChild(s);}
+ function init(){addCss();setup();sync();}
+ if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',init);else init();
+})();
 &lt;/script&gt;&lt;script&gt;// v2.3.125: the artist page's 回憶 as albums or a photo wall (TP 「想看M2、M3兩個版本上機的樣子」).
 // 相本: one album per past show that has photos, two portrait covers to a row (TP 「一場一本 封面單獨一張照片」, 「想要直的相本」).
 //   An open album turns sideways page by page; 拼貼混排 mixes 2–4 photo collages with single full pages (the same layout
@@ -11299,20 +11395,26 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
   if(io)io.observe(img);else paint(img);return img;}
 
  // ── the section on the artist page ──
+ // v2.3.128 (TP 「想讓藝人頁的底片捲跟過去場次合併 沒有照片的場次就保留膠捲跟海報圖 不用跑膠捲出來」): in 膠捲盒 every past
+ // show is a can, so the separate 過去場次 list (marked .fxc-past by the artist page) is hidden there; a show without photos
+ // is a can with its poster and no film pulled out, and opens the show page. 相本 and 照片牆 still list only shows with
+ // photos, with 過去場次 underneath as before.
  W.fxMemories=function(inner,a,past){
-  var shows=(past||[]).filter(function(c){return photosOf(c).length&gt;0;});
+  past=past||[];if(!past.length)return null;
+  var shows=past.filter(function(c){return photosOf(c).length&gt;0;});
   var box=el('div','fxc-group fxa-mem'),hd=el('div','home-section-head fxa-head'),tt=el('span','home-section-title fxh-title-pair');
   tt.append(D.createTextNode('回憶 '));tt.appendChild(el('span','fxh-title-en','MEMORIES'));hd.appendChild(tt);
-  var view=memView(),seg=el('div','fxc-seg fxa-seg');seg.setAttribute('role','group');seg.setAttribute('aria-label','回憶的顯示方式');
+  var view=shows.length?memView():'film',seg=el('div','fxc-seg fxa-seg');seg.setAttribute('role','group');seg.setAttribute('aria-label','回憶的顯示方式');
   [['film','膠捲盒'],['book','相本'],['wall','照片牆']].forEach(function(x){var b=el('button','fxc-seg-btn'+(view===x[0]?' on':''),x[1]);b.type='button';b.setAttribute('aria-pressed',view===x[0]?'true':'false');
-   b.onclick=function(){if(memView()===x[0])return;store('fx_memory_view',x[0]);var nb=build(x[0]);box.replaceChild(nb,body);body=nb;[].forEach.call(seg.children,function(s){var on=s===b;s.classList.toggle('on',on);s.setAttribute('aria-pressed',on?'true':'false');});};
+   b.onclick=function(){if(view===x[0])return;view=x[0];store('fx_memory_view',x[0]);var nb=build(x[0]),nc=count(x[0]);box.replaceChild(nb,body);box.replaceChild(nc,cnt);body=nb;cnt=nc;syncPast();[].forEach.call(seg.children,function(s){var on=s===b;s.classList.toggle('on',on);s.setAttribute('aria-pressed',on?'true':'false');});};
    seg.appendChild(b);});
   if(shows.length)hd.appendChild(seg);box.appendChild(hd);
   var total=shows.reduce(function(n,c){return n+photosOf(c).length;},0);
-  if(!shows.length){box.appendChild(el('p','fxa-empty','演唱會加入照片後，會在這裡排成相本。'));inner.appendChild(box);return box;}
-  box.appendChild(el('p','fxa-count',shows.length+' 場 · '+total+' 張'));
-  function build(v){return v==='wall'?wall(shows):v==='book'?shelf(shows):canisters(shows);}
-  var body=build(view);box.appendChild(body);inner.appendChild(box);return box;
+  function count(v){return el('p','fxa-count',v==='film'?past.length+' 場 · '+total+' 張':shows.length+' 場 · '+total+' 張');}
+  function build(v){return v==='wall'?wall(shows):v==='book'?shelf(shows):canisters(past);}
+  function syncPast(){var p=inner.querySelector('.fxc-past');if(p)p.style.display=view==='film'?'none':'';}
+  var cnt=count(view),body=build(view);box.append(cnt,body);inner.appendChild(box);
+  box.fxPastSync=syncPast;return box;
  };
  function shelf(shows){
   var g=el('div','fxa-shelf');
@@ -11443,18 +11545,19 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
 
  function canisters(shows){
   var g=el('div','fxk-grid');
-  shows.forEach(function(c){var n=photosOf(c).length,b=el('button','fxk');b.type='button';b.setAttribute('data-id',idOf(c));
-   b.setAttribute('aria-label',(dateText(c)+' '+(c.name||'')+'，'+n+' 張照片').trim());
+  shows.forEach(function(c){var n=photosOf(c).length,b=el('button','fxk'+(n?'':' fxk-empty'));b.type='button';b.setAttribute('data-id',idOf(c));
+   var kind=c.attended===true?'已參與':c.streamed===true?'線上參與':'未參與';
+   b.setAttribute('aria-label',(dateText(c)+' '+(c.name||'')+'，'+(n?n+' 張照片':kind+'，沒有照片')).trim());
    var st=el('span','fxk-stage'),can=el('span','fxk-can');can.append(el('span','fxk-brush'),el('span','fxk-rim fxk-rim-t'),el('span','fxk-rim fxk-rim-b'));
    var po=el('span','fxk-poster');
    if(typeof c.cover==='string'&amp;&amp;c.cover)po.appendChild(pic(c.cover,'fxk-poster-img'));else{po.classList.add('fxk-none');po.appendChild(el('span','fxk-none-date',dateText(c)));}
    po.appendChild(el('span','fxk-gloss'));
    var lab=el('span','fxk-label'),num=el('span','fxk-num',n);num.appendChild(el('span','fxk-exp',' EXP'));lab.append(num,el('span','fxk-brand','FANAXY FILM'));
-   can.append(po,lab);
-   var lead=el('span','fxk-lead'),fr=el('span','fxk-frame');fr.appendChild(fpic(coverOf(c),'fxk-frame-img'));lead.append(el('span','fxk-holes'),fr,el('span','fxk-holes'));
-   st.append(el('span','fxk-floor'),can,lead);
-   var cap=el('span','fxk-cap');cap.append(el('span','fxk-date',dateText(c)+' · '+n+' 張'),el('span','fxk-name',c.name||''));
-   b.append(st,cap);b.onclick=function(){openFilm(c);};g.appendChild(b);});
+   can.append(po,lab);st.append(el('span','fxk-floor'),can);
+   if(n){var lead=el('span','fxk-lead'),fr=el('span','fxk-frame');fr.appendChild(fpic(coverOf(c),'fxk-frame-img'));lead.append(el('span','fxk-holes'),fr,el('span','fxk-holes'));st.appendChild(lead);}
+   var cap=el('span','fxk-cap');cap.append(el('span','fxk-date',dateText(c)+' · '+(n?n+' 張':kind)),el('span','fxk-name',c.name||''));
+   if(c.venue)cap.appendChild(el('span','fxk-venue',String(c.venue)));
+   b.append(st,cap);b.onclick=n?function(){openFilm(c);}:function(){var id=Number(c.id);if(typeof W.openConcertView==='function')W.openConcertView(isNaN(id)?c.id:id);};g.appendChild(b);});
   return g;}
  function redrawCans(){[].forEach.call(D.querySelectorAll('.fxk'),function(b){var c=(W.concertData||[]).find(function(s){return idOf(s)===b.getAttribute('data-id');});if(!c)return;
    var img=b.querySelector('.fxk-frame-img'),ref=coverOf(c);if(img&amp;&amp;img.getAttribute('data-ref')!==ref)img.replaceWith(fpic(ref,'fxk-frame-img'));});}
@@ -11564,7 +11667,7 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
  '.fxk-holes,.fxf-holes{display:block;height:5px;margin:0 7px;border-radius:2px;background:repeating-linear-gradient(90deg,#FFF4D6 0 8px,rgba(0,0,0,0) 8px 14px);filter:drop-shadow(0 0 3px rgba(255,230,170,.8))}',
  '.fxk-frame{position:relative;display:block;margin:4px 5px 4px 3px;aspect-ratio:4/5;overflow:hidden;background:#141A2E}',
  '.fxk-frame-img,.fxf-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s}.fxk-frame-img.in,.fxf-img.in{opacity:1}',
- '.fxk-cap{display:flex;flex-direction:column;margin-top:8px;min-width:0}.fxk-date{font-size:11px;color:var(--text2);letter-spacing:.03em;font-variant-numeric:tabular-nums}.fxk-name{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+ '.fxk-cap{display:flex;flex-direction:column;margin-top:8px;min-width:0}.fxk-date{font-size:11px;color:var(--text2);letter-spacing:.03em;font-variant-numeric:tabular-nums}.fxk-name{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fxk-venue{font-size:11px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
  '.fxf{position:fixed;inset:0;z-index:2147483000;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;background:radial-gradient(120% 70% at 50% 40%,#17204A,#060814 78%),#060814;color:#E8ECF2;padding:calc(env(safe-area-inset-top,0px) + 8px) 0 calc(env(safe-area-inset-bottom,0px) + 28px)}',
  '.fxf-top{display:flex;align-items:center;min-height:44px;padding:0 16px}.fxf-back{display:inline-flex;align-items:center;gap:2px;border:0;background:none;padding:8px 8px 8px 0;font:inherit;font-size:15px;color:#9FB7E0;cursor:pointer}',
  '.fxf-head{padding:4px 18px 8px}.fxf-meta{font-size:12px;color:#9AA3B2;font-variant-numeric:tabular-nums}.fxf-title{margin:2px 0;font-size:22px;font-weight:700;line-height:1.25;color:#F2F4F8}.fxf-n{font-size:11px;letter-spacing:.14em;color:#F3E7C8}',
@@ -12253,7 +12356,7 @@ try{
 }
 window.fxPaper={read,open}
 })();
-&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.127&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
+&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.128&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
 &lt;/html&gt;"></iframe></template><script>const fxVariant="v2";// This parent persists only the isolated synthetic route, never tokens or business data.
 const fxKey='fanaxy.synthetic.ui.v2329.'+fxVariant;
 window.addEventListener('message',e=>{
@@ -18114,7 +18217,7 @@ window.FANAXY_RELEASE_CONFIG={
  google:{clientId:'572542517903-838346ubpiappoibgm0o5632mr74qplq.apps.googleusercontent.com',emailSha256:'52f55def066a34e70692fd1aff6db13f92a6ded949661c53602761290d716ccf',book:'1wg8vLcBEscfiEC6Cz7CElodBLsHEpFD78Cdzec0czC0',title:'Fanaxy｜受控資料移轉 v2.2.5 測試副本',archiveSheetId:1290947824}
 };
 
-</script><script>// Fanaxy v2.3.127 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
+</script><script>// Fanaxy v2.3.128 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
 // Microsoft: MSAL 4.x redirect login, token cache in localStorage, engine auth session
 // (approved account + drive only). Data: shared browser runtime (OneDrive version chain).
 // Google: optional click-to-connect, open-time source import (read-only, no Gmail scope).
@@ -18139,7 +18242,7 @@ const SCOPES=['https://graph.microsoft.com/User.Read','https://graph.microsoft.c
 const $=id=>document.getElementById(id);
 // v2.3.87: the version, from this file's first line, is shown at the top of the timing panel and (via the build) at
 // the bottom of the home page inside the UI frame.
-const FX_VERSION='v2.3.127';
+const FX_VERSION='v2.3.128';
 // ---- v2.3.77 (A) timing ----
 // ?timing=1 turns the panel on for this device, ?timing=0 off (kept in localStorage because the
 // Microsoft sign-in redirect drops the address query). Times are ms since the page started loading.
