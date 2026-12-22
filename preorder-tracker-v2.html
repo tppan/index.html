@@ -11260,11 +11260,11 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
 // light-blue theme colours (TP's 「奶霜＋藍星 option 3」), and the 星空 theme through the same colour variables.
 // - a title (✦ PREORDERS / 預購) and one line of tabs 全部／等待中／已出貨／已到貨／已完成 with counts, in place of the three
 //   count boxes and the status menu (the menu stays hidden underneath, so search, sort and the totals work as before);
-// - orders grouped under 逾期 (expected date passed, not yet arrived), 等待中, 已出貨, 已到貨, 已完成, each group one rounded
-//   white panel; a row has the first product picture, the product, store · amount (未付款 when not paid), a four-step bar
-//   and the expected date or 逾期 N 天 on the right;
+// - (v2.3.129: no groups, one rounded white panel in the sort order; each row shows the v2.3.127 card's details, see row())
 // - a row is still a swipe cell (swipe left 刪除, right 標記完成) and a tap opens the order as before.
 // Only how the list looks changes: no order is read or saved differently.
+// v2.3.129: a refused order save says why above 儲存; the Gmail 同步來源 panel shows only when it has something to do;
+// the list ends with room above ＋ (TP: the button covered the last row).
 (function(){
  var D=document,W=window;if(W.fxPreorder2)return;W.fxPreorder2=true;
  function esc(v){v=String(v==null?'':v);return typeof W.escHtml==='function'?W.escHtml(v):v.replace(/[&amp;&lt;&gt;&quot;']/g,function(c){return {'&amp;':'&amp;amp;','&lt;':'&amp;lt;','&gt;':'&amp;gt;','&quot;':'&amp;quot;',&quot;'&quot;:'&amp;#39;'}[c];});}
@@ -11281,24 +11281,31 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
  function picRef(d){var l=Array.isArray(d.itemList)?d.itemList:[];for(var i=0;i&lt;l.length;i++){var r=l[i]&amp;&amp;l[i].img;if(typeof r==='string'&amp;&amp;r&amp;&amp;!FREIGHT.test(l[i].name||'')&amp;&amp;(r.indexOf('onedrive:')===0||r.indexOf('data:image/')===0))return r;}return '';}
  function money(d){var a=d.amount;if(a===''||a==null||!isFinite(Number(a)))return '';return (typeof W.curSym==='function'?W.curSym(d.currency||'TWD'):(d.currency||'TWD'))+' '+Number(a).toLocaleString();}
  var STAR='&lt;svg viewBox=&quot;0 0 24 24&quot; width=&quot;16&quot; height=&quot;16&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M12 1C12.6 8 16 11.4 23 12C16 12.6 12.6 16 12 23C11.4 16 8 12.6 1 12C8 11.4 11.4 8 12 1Z&quot; fill=&quot;currentColor&quot;/&gt;&lt;/svg&gt;';
+ // v2.3.129 (TP 「預購清單列表不要分組 照訂購時間排就好」 「列表內容想放上一版的資訊 只是排版想照目前這樣」): one panel in the
+ // order the sort menu gives (訂購日, newest first by default), and each row shows what the v2.3.127 card showed: the
+ // 訂購商品 name, 訂購日期, 已付款／未付款, the amount, the status, 預計出貨／到貨, 到貨方式 · 地點, 備註 and the items.
+ function md(v){var e=fullDate(v);if(e)return (e.getMonth()+1)+'/'+e.getDate();var m=/^(\d{4})[-.\/](\d{1,2})$/.exec(String(v||''));return m?(+m[2])+' 月':'';}
+ function itemsLine(d){var l=Array.isArray(d.itemList)?d.itemList.filter(function(it){return it&amp;&amp;it.name;}):[];if(!l.length)return String(d.items||'');
+  return l.map(function(it){return it.name+(it.qty!=null&amp;&amp;it.qty!==''&amp;&amp;Number(it.qty)!==1?' ×'+it.qty:'');}).join('、');}
  function row(d,pos){
-  var id=Number(d.id),st=stOf(d),n=late(d),ref=picRef(d),sub=[esc(d.store||'未填店家')],m=money(d);if(m)sub.push(esc(m));if(!d.paid&amp;&amp;st!=='done')sub.push('&lt;span class=&quot;fxpo2-unpaid&quot;&gt;未付款&lt;/span&gt;');
+  var id=Number(d.id),st=stOf(d),n=late(d),ref=picRef(d),m=money(d),dd=fullDate(d.date),od=dd?(dd.getFullYear()!==new Date().getFullYear()?dd.getFullYear()+'/':'')+(dd.getMonth()+1)+'/'+dd.getDate():'';
+  var line1=[od?'訂購 '+od:'訂購日期未定'];line1.push(d.paid?'已付款':'&lt;span class=&quot;fxpo2-unpaid&quot;&gt;未付款&lt;/span&gt;');if(m)line1.push(esc(m));
+  var where=[d.delivery,d.place].map(function(x){return String(x||'').trim();}).filter(Boolean),eta=md(d.eta);
   var bar='';for(var i=1;i&lt;=4;i++)bar+='&lt;i'+(i&lt;=STEP[st]?' class=&quot;on&quot;':'')+'&gt;&lt;/i&gt;';
-  var whenTxt=n?'逾期 '+n+' 天':st==='arrived'?'已到貨':st==='done'?'已完成':when(d);
+  var whenTxt=st==='arrived'||st==='done'?LABEL[st]:(eta?'預計 '+eta:'日期未定');
+  var items=itemsLine(d);
   return '&lt;div class=&quot;swipe-cell fxpo2-cell fxpo2-'+pos+'&quot; data-id=&quot;'+esc(d.id)+'&quot; data-arch=&quot;'+(st==='done'?'1':'0')+'&quot;&gt;&lt;div class=&quot;swipe-hint&quot;&gt;&lt;/div&gt;'+
-   '&lt;div class=&quot;swipe-fg fxpo2-row&quot; role=&quot;button&quot; tabindex=&quot;0&quot; aria-label=&quot;'+esc(title(d)+'，'+(n?'逾期 '+n+' 天':LABEL[st]))+'&quot; onclick=&quot;cardTap('+id+')&quot; onkeydown=&quot;if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();cardTap('+id+')}&quot;&gt;'+
+   '&lt;div class=&quot;swipe-fg fxpo2-row&quot; role=&quot;button&quot; tabindex=&quot;0&quot; aria-label=&quot;'+esc((d.store||'未填訂購商品')+'，'+LABEL[st]+(n?'，逾期 '+n+' 天':''))+'&quot; onclick=&quot;cardTap('+id+')&quot; onkeydown=&quot;if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();cardTap('+id+')}&quot;&gt;'+
    '&lt;span class=&quot;fxpo2-thumb'+(ref?'':' fxpo2-noimg')+'&quot;&gt;'+(ref?'&lt;img class=&quot;fxpo2-img&quot; alt=&quot;&quot; data-ref=&quot;'+esc(ref)+'&quot;&gt;':STAR)+'&lt;/span&gt;'+
-   '&lt;span class=&quot;fxpo2-main&quot;&gt;&lt;span class=&quot;fxpo2-name&quot;&gt;'+esc(title(d))+'&lt;/span&gt;&lt;span class=&quot;fxpo2-sub&quot;&gt;'+sub.join(' · ')+'&lt;/span&gt;'+
-   '&lt;span class=&quot;fxpo2-bar fxpo2-'+(n?'late':st)+'&quot; aria-hidden=&quot;true&quot;&gt;'+bar+'&lt;/span&gt;&lt;/span&gt;'+
+   '&lt;span class=&quot;fxpo2-main&quot;&gt;&lt;span class=&quot;fxpo2-name&quot;&gt;'+esc(d.store||'未填訂購商品')+'&lt;/span&gt;&lt;span class=&quot;fxpo2-sub&quot;&gt;'+line1.map(function(x,k){return k===2||/^&lt;span/.test(x)?x:esc(x);}).join(' · ')+'&lt;/span&gt;'+
+   (where.length?'&lt;span class=&quot;fxpo2-sub&quot;&gt;'+esc(where.join(' · '))+'&lt;/span&gt;':'')+
+   (items?'&lt;span class=&quot;fxpo2-sub fxpo2-items&quot;&gt;'+esc(items)+'&lt;/span&gt;':'')+
+   (d.note?'&lt;span class=&quot;fxpo2-sub fxpo2-note&quot;&gt;備註 · '+esc(d.note)+'&lt;/span&gt;':'')+
+   '&lt;span class=&quot;fxpo2-prog&quot;&gt;&lt;span class=&quot;fxpo2-bar fxpo2-'+st+'&quot; aria-hidden=&quot;true&quot;&gt;'+bar+'&lt;/span&gt;&lt;span class=&quot;fxpo2-st fxpo2-st-'+st+'&quot;&gt;'+LABEL[st]+'&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;'+
    '&lt;span class=&quot;fxpo2-when'+(n?' fxpo2-is-late':'')+'&quot;&gt;'+esc(whenTxt)+'&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;';}
- // groups in a fixed order; the list's own order (訂購日／出貨日 sort) is kept inside each group
  W.fxpoRenderList=function(list){
-  var g={late:[],pending:[],shipped:[],arrived:[],done:[]};list.forEach(function(d){g[late(d)?'late':stOf(d)].push(d);});
-  var out='';['late','pending','shipped','arrived','done'].forEach(function(k){var a=g[k];if(!a.length)return;
-   out+='&lt;div class=&quot;fxpo2-group'+(k==='late'?' fxpo2-group-late':'')+'&quot;&gt;'+LABEL[k]+' · '+a.length+'&lt;/div&gt;';
-   a.forEach(function(d,i){out+=row(d,a.length===1?'one':i===0?'first':i===a.length-1?'last':'mid');});});
-  return out;};
- W.fxPreorder2Test={late:late,when:when,title:title,picRef:picRef,stOf:stOf};
+  return list.map(function(d,i){return row(d,list.length===1?'one':i===0?'first':i===list.length-1?'last':'mid');}).join('');};
+ W.fxPreorder2Test={late:late,when:when,title:title,picRef:picRef,stOf:stOf,md:md};
  // the title and tabs, once
  var TABS=[['','全部'],['pending','等待中'],['shipped','已出貨'],['arrived','已到貨'],['done','已完成']];
  function setup(){var mc=D.getElementById('mainContent'),sel=D.getElementById('filterStatus');if(!mc||!sel||D.getElementById('fxpo2Head'))return;
@@ -11311,7 +11318,7 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
   mc.insertBefore(tabs,mc.firstChild);mc.insertBefore(head,tabs);}
  function counts(){var c={'':0,pending:0,shipped:0,arrived:0,done:0},all=0;var list=typeof data!=='undefined'&amp;&amp;Array.isArray(data)?data:[];
   list.forEach(function(d){var s=stOf(d);if(s==='done')c.done++;else{c['']++;c[s]++;}});return c;}
- function sync(){setup();var sel=D.getElementById('filterStatus'),tabs=D.getElementById('fxpo2Tabs');if(!sel||!tabs)return;var c=counts(),v=sel.value==='archived'?'done':sel.value;
+ function sync(){setup();try{hookOrderWhy();gmailPanel();}catch(e){}var sel=D.getElementById('filterStatus'),tabs=D.getElementById('fxpo2Tabs');if(!sel||!tabs)return;var c=counts(),v=sel.value==='archived'?'done':sel.value;
   [].forEach.call(tabs.children,function(b){var k=b.getAttribute('data-v'),on=k===v;b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false');b.querySelector('small').textContent=String(c[k]||0);});
   var n=D.querySelectorAll('#cards .fxpo2-cell').length,ct=D.getElementById('fxpo2Count');if(ct)ct.textContent=n?n+' 筆':'';
   [].forEach.call(D.querySelectorAll('#cards img.fxpo2-img[data-ref]:not([data-shown])'),function(img){var ref=img.getAttribute('data-ref');img.setAttribute('data-shown','1');
@@ -11319,10 +11326,44 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
    if(ref.indexOf('onedrive:')!==0){img.src=ref;return;}
    var fn=typeof W.resolveThumb==='function'?W.resolveThumb:undefined,cb=function(u){if(u&amp;&amp;img.getAttribute('data-ref')===ref)img.src=u;else img.removeAttribute('data-shown');};
    if(typeof W.poolResolve==='function')W.poolResolve(ref,cb,fn);else if(fn)fn(ref,cb);});}
+
+ // ── v2.3.129 (TP 「為什麼改訂購商品名稱之後存不了檔」 「感覺是安靜版關掉提醒了」): an order save that is refused left the
+ // edit page open with no word why, because since v2.3.97 such results show nothing. As for shows (v2.3.119), the reason
+ // now stays as one line above 儲存 until the next try, with the refusal code so it can be looked up.
+ var OWHY={STALE_HEAD:'資料在別處有更新，這次沒有儲存。請關閉後重新打開這筆再存一次。',LEGACY_FIELD_REVIEW:'這筆是從平台同步來的舊訂單，訂購商品、店家、日期、幣別和封面不能在這裡修改，這次沒有儲存。',
+  LEGACY_ITEMS_REVIEW:'這筆是從平台同步來的舊訂單，品項不能在這裡修改，這次沒有儲存。',SOURCE_LINKED_ORDER_REVIEW:'這筆和平台來源綁在一起，這次的修改不能儲存。',
+  ORDER_TOTAL_REVIEW:'這筆原本的合計金額和品項加總對不上，所以品項或折扣的修改沒有儲存。',ITEM_VALUE_OR_IMAGE_REVIEW:'有品項缺名稱、單價或數量（單價和數量要是整數），或商品圖格式不符，這次沒有儲存。',
+  ITEM_REORDER_REVIEW:'品項的順序不能調換，這次沒有儲存。',ITEM_INSERT_REVIEW:'新品項要加在最後面，這次沒有儲存。',ITEM_INDEX:'品項資料對不上，請關閉後重新打開這筆再存一次。',
+  REQUIRED_FIELDS:'訂購商品和訂購日期是必填，這次沒有儲存。',FORM_REQUIRED:'至少要有一個品項（最多 20 個），這次沒有儲存。',DISCOUNT_INVALID:'折扣要是 0 以上的整數，而且不能大於合計，這次沒有儲存。',
+  TOTAL_RANGE:'金額太大，這次沒有儲存。',PAYMENT_REQUIRED:'請選擇已付款或未付款，這次沒有儲存。',IMAGE_INVALID:'封面或顏色資料格式不符，這次沒有儲存。',
+  MANUAL_TARGET_NOT_APPROVED:'這筆訂單目前不能修改，這次沒有儲存。',TARGET_MISSING:'找不到這筆訂單，請關閉後重新整理頁面。',INVALID_FORM:'有欄位的內容不能儲存（例如含有 &lt; 或 &gt; 符號），這次沒有儲存。'};
+ function oLine(){var ov=D.getElementById('sheetOverlay'),btn=ov&amp;&amp;ov.querySelector('.btn-save');if(!btn)return null;var l=D.getElementById('fxpoSaveWhy');
+  if(!l){l=D.createElement('p');l.id='fxpoSaveWhy';l.className='fxpo2-save-why';l.setAttribute('role','status');l.hidden=true;btn.parentNode.insertBefore(l,btn);}return l;}
+ function oText(msg){msg=String(msg||'');if(/^沒有變更/.test(msg))return '沒有變更，這次沒有儲存。';if(/^資料在別處有更新/.test(msg))return OWHY.STALE_HEAD;
+  var m=/^未儲存：\s*([A-Z0-9_]+)\s*$/.exec(msg);if(m)return (OWHY[m[1]]||'這次沒有儲存。')+'（代碼 '+m[1]+'）';var m2=/^未儲存：(.+)$/.exec(msg);return m2?'這次沒有儲存：'+m2[1]:'';}
+ function oOpen(){var ov=D.getElementById('sheetOverlay');return !!ov&amp;&amp;ov.classList.contains('show');}
+ function oShow(t){var l=oLine();if(!l||!t)return;l.textContent=t;l.hidden=false;}
+ function oClear(){var l=D.getElementById('fxpoSaveWhy');if(l){l.hidden=true;l.textContent='';}}
+ var savedFor=0;
+ function hookOrderWhy(){
+  var nt=W.fxNote;if(typeof nt==='function'&amp;&amp;!nt._fxpo){var n2=function(t){if(savedFor&amp;&amp;Date.now()-savedFor&lt;120000){var x=oText(t);if(x){setTimeout(function(){if(oOpen())oShow(x);},0);}}return nt.apply(this,arguments);};n2._fxpo=true;W.fxNote=n2;}
+  var si=W.saveItem;if(typeof si==='function'&amp;&amp;!si._fxpo){var s2=function(){oClear();savedFor=Date.now();var r;try{r=si.apply(this,arguments);}catch(e){if(oOpen())oShow('這次沒有儲存（代碼 '+String(e&amp;&amp;e.message||'UNKNOWN').slice(0,40)+'）');throw e;}
+    Promise.resolve(r).then(null,function(e){setTimeout(function(){if(oOpen())oShow('這次沒有儲存（代碼 '+String(e&amp;&amp;e.message||'UNKNOWN').replace(/[^A-Z0-9_]/g,'').slice(0,40)+'）');},0);});return r;};s2._fxpo=true;W.saveItem=s2;}
+  var om=W.openModal;if(typeof om==='function'&amp;&amp;!om._fxpo){var o2=function(){oClear();savedFor=0;return om.apply(this,arguments);};o2._fxpo=true;W.openModal=o2;}}
+ W.fxPoWhyTest=Object.freeze({text:oText});
+ // ── v2.3.129 (TP 「如果已經不需要 可以幫我刪掉嗎」): the 「Gmail 同步來源」 panel at the bottom only lists what the Gmail relay
+ // read; orders are made from it automatically since v2.3.89. It now stays hidden unless one of its rows has something to
+ // do: a 「建立訂單」 button (an order that was not made by itself) or a reason it can't be made (to add it with ＋).
+ // The relay, the mails kept on OneDrive and the automatic orders are not touched.
+ function gmailPanel(){var p=D.getElementById('fx-gmail-panel');if(!p)return;var act=!!p.querySelector('.fx-srcnew-btn,.fx-srcnew-why');p.style.display=act?'':'none';
+  if(!p._fxpoObs&amp;&amp;typeof W.MutationObserver==='function'){p._fxpoObs=new W.MutationObserver(function(){var a=!!p.querySelector('.fx-srcnew-btn,.fx-srcnew-why');var v=a?'':'none';if(p.style.display!==v)p.style.display=v;});p._fxpoObs.observe(p,{childList:true,subtree:true});}}
+ W.fxPoGmailPanel=gmailPanel;
  var orig=W.render;
  if(typeof orig==='function'){W.render=function(){var r=orig.apply(this,arguments);try{sync();}catch(e){}return r;};}
  W.fxPreorder2Sync=sync;
  var css=[
+ '.fxpo2-save-why{margin:0 0 10px;padding:9px 12px;border-radius:10px;background:var(--fxpo-unpaid-bg,#F2E5E1);color:var(--fxpo-unpaid-ink,#98513F);font-size:13px;line-height:1.6}',
+ 'html body #mainContent.fxpo2{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 150px)!important}',
  '#mainContent.fxpo2 #stats{display:none!important}#mainContent.fxpo2 #filterStatus{display:none!important}',
  '#mainContent.fxpo2 .fxpo2-head{display:flex;align-items:flex-end;justify-content:space-between;padding:14px 20px 14px}',
  '.fxpo2-titles{display:flex;flex-direction:column;gap:2px}.fxpo2-kick{display:flex;align-items:center;gap:6px;font-size:10px;letter-spacing:.16em;color:var(--text2)}.fxpo2-kick svg{color:var(--accent)}',
@@ -11345,10 +11386,13 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
  '.fxpo2-sub{font-size:12px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fxpo2-unpaid{color:var(--danger,#B5533C)}',
  '.fxpo2-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:96px;margin-top:4px}.fxpo2-bar i{display:block;height:3px;border-radius:2px;background:var(--fxpo-track,#C8D0D9)}',
  '.fxpo2-pending i.on{background:var(--fxpo-pend-dot,#8E83B2)}.fxpo2-shipped i.on{background:var(--fxpo-ship-dot,#7298BD)}.fxpo2-arrived i.on{background:var(--fxpo-arr-dot,#62978F)}.fxpo2-done i.on{background:var(--fxpo-done-dot,#8B96A7)}.fxpo2-late i.on{background:var(--danger,#B5533C)}',
+ '.fxpo2-prog{display:flex;align-items:center;gap:8px;margin-top:4px}.fxpo2-prog .fxpo2-bar{margin-top:0}.fxpo2-st{font-size:11px;color:var(--text2)}',
+ '.fxpo2-st-pending{color:var(--fxpo-pend-ink,#716097)}.fxpo2-st-shipped{color:var(--fxpo-ship-ink,#456D98)}.fxpo2-st-arrived{color:var(--fxpo-arr-ink,#39776E)}.fxpo2-st-done{color:var(--fxpo-done-ink,#667387)}',
+ '.fxpo2-items,.fxpo2-note{color:var(--text3,var(--text2))}',
  '.fxpo2-when{flex:none;align-self:flex-start;margin-top:2px;font-size:12px;color:var(--text2);white-space:nowrap;font-variant-numeric:tabular-nums}.fxpo2-when.fxpo2-is-late{color:var(--danger,#B5533C);font-weight:600}'
  ].join('');
  function addCss(){if(D.getElementById('fxpo2-css'))return;var s=D.createElement('style');s.id='fxpo2-css';s.textContent=css;(D.head||D.documentElement).appendChild(s);}
- function init(){addCss();setup();sync();}
+ function init(){addCss();setup();sync();try{hookOrderWhy();}catch(e){}setTimeout(function(){try{hookOrderWhy();gmailPanel();}catch(e){}},0);}
  if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',init);else init();
 })();
 &lt;/script&gt;&lt;script&gt;// v2.3.125: the artist page's 回憶 as albums or a photo wall (TP 「想看M2、M3兩個版本上機的樣子」).
@@ -12356,7 +12400,7 @@ try{
 }
 window.fxPaper={read,open}
 })();
-&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.128&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
+&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.129&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
 &lt;/html&gt;"></iframe></template><script>const fxVariant="v2";// This parent persists only the isolated synthetic route, never tokens or business data.
 const fxKey='fanaxy.synthetic.ui.v2329.'+fxVariant;
 window.addEventListener('message',e=>{
@@ -18217,7 +18261,7 @@ window.FANAXY_RELEASE_CONFIG={
  google:{clientId:'572542517903-838346ubpiappoibgm0o5632mr74qplq.apps.googleusercontent.com',emailSha256:'52f55def066a34e70692fd1aff6db13f92a6ded949661c53602761290d716ccf',book:'1wg8vLcBEscfiEC6Cz7CElodBLsHEpFD78Cdzec0czC0',title:'Fanaxy｜受控資料移轉 v2.2.5 測試副本',archiveSheetId:1290947824}
 };
 
-</script><script>// Fanaxy v2.3.128 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
+</script><script>// Fanaxy v2.3.129 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
 // Microsoft: MSAL 4.x redirect login, token cache in localStorage, engine auth session
 // (approved account + drive only). Data: shared browser runtime (OneDrive version chain).
 // Google: optional click-to-connect, open-time source import (read-only, no Gmail scope).
@@ -18242,7 +18286,7 @@ const SCOPES=['https://graph.microsoft.com/User.Read','https://graph.microsoft.c
 const $=id=>document.getElementById(id);
 // v2.3.87: the version, from this file's first line, is shown at the top of the timing panel and (via the build) at
 // the bottom of the home page inside the UI frame.
-const FX_VERSION='v2.3.128';
+const FX_VERSION='v2.3.129';
 // ---- v2.3.77 (A) timing ----
 // ?timing=1 turns the panel on for this device, ?timing=0 off (kept in localStorage because the
 // Microsoft sign-in redirect drops the address query). Times are ms since the page started loading.
