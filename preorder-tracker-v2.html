@@ -11305,6 +11305,19 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
  }
  install();if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install);
 })();
+// v2.3.134 (TP 「1/15的字選不了顏色耶」): a 票根文字強調色 chosen by hand (自選) is used exactly as chosen, as the hint in the
+// edit form promises. Until now the ticket nudged it lighter or darker until it passed a contrast check, which on the new
+// mid-tone ticket colours (v2.3.133) turned most picks into plain white. 自動 colours keep the contrast check.
+(function(){
+ var W=window;
+ function hex(v){try{return typeof toHexColor==='function'?toHexColor(v).toLowerCase():String(v||'').toLowerCase();}catch(e){return '';}}
+ function manualSet(){var s={};try{(W.concertData||[]).forEach(function(c){if(c&amp;&amp;c.accentMode==='manual'&amp;&amp;c.accentColor)s[hex(c.accentColor)]=1;});}catch(e){}return s;}
+ function install(){
+  if(typeof W.thmFixAcc==='function'&amp;&amp;!W.thmFixAcc._fx134){var oF=W.thmFixAcc;var nF=function(h){if(h&amp;&amp;manualSet()[hex(h)])return h;return oF.apply(this,arguments);};nF._fx134=true;W.thmFixAcc=nF;}
+  if(typeof W.g9TitleColor==='function'&amp;&amp;!W.g9TitleColor._fx134){var oT=W.g9TitleColor;var nT=function(c){if(c&amp;&amp;c.accentMode==='manual'&amp;&amp;c.accentColor)return hex(c.accentColor);return oT.apply(this,arguments);};nT._fx134=true;W.g9TitleColor=nT;}
+ }
+ install();if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install);
+})();
 &lt;/script&gt;&lt;script&gt;// v2.3.128 (TP 「預購頁 請幫我用奶霜的版型套主題色」): the 預購 list in the 奶霜 layout (K1 on the design page) with the V2
 // light-blue theme colours (TP's 「奶霜＋藍星 option 3」), and the 星空 theme through the same colour variables.
 // - a title (✦ PREORDERS / 預購) and one line of tabs 全部／等待中／已出貨／已到貨／已完成 with counts, in place of the three
@@ -12662,7 +12675,7 @@ try{
 }
 window.fxPaper={read,open}
 })();
-&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.133&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
+&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.134&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
 &lt;/html&gt;"></iframe></template><script>const fxVariant="v2";// This parent persists only the isolated synthetic route, never tokens or business data.
 const fxKey='fanaxy.synthetic.ui.v2329.'+fxVariant;
 window.addEventListener('message',e=>{
@@ -18523,7 +18536,7 @@ window.FANAXY_RELEASE_CONFIG={
  google:{clientId:'572542517903-838346ubpiappoibgm0o5632mr74qplq.apps.googleusercontent.com',emailSha256:'52f55def066a34e70692fd1aff6db13f92a6ded949661c53602761290d716ccf',book:'1wg8vLcBEscfiEC6Cz7CElodBLsHEpFD78Cdzec0czC0',title:'Fanaxy｜受控資料移轉 v2.2.5 測試副本',archiveSheetId:1290947824}
 };
 
-</script><script>// Fanaxy v2.3.133 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
+</script><script>// Fanaxy v2.3.134 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
 // Microsoft: MSAL 4.x redirect login, token cache in localStorage, engine auth session
 // (approved account + drive only). Data: shared browser runtime (OneDrive version chain).
 // Google: optional click-to-connect, open-time source import (read-only, no Gmail scope).
@@ -18548,7 +18561,7 @@ const SCOPES=['https://graph.microsoft.com/User.Read','https://graph.microsoft.c
 const $=id=>document.getElementById(id);
 // v2.3.87: the version, from this file's first line, is shown at the top of the timing panel and (via the build) at
 // the bottom of the home page inside the UI frame.
-const FX_VERSION='v2.3.133';
+const FX_VERSION='v2.3.134';
 // ---- v2.3.77 (A) timing ----
 // ?timing=1 turns the panel on for this device, ?timing=0 off (kept in localStorage because the
 // Microsoft sign-in redirect drops the address query). Times are ms since the page started loading.
