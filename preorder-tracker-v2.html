@@ -10626,8 +10626,9 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
   group('即將到來','UPCOMING',up);
   // v2.3.125 (TP): 回憶 shows the photos of past shows as albums (one per show) or a photo wall (frame-album.js); the list of
   // past shows stays underneath so every show page can still be opened.
-  // v2.3.128: in 膠捲盒 every past show is already a can, so 過去場次 is hidden there (fxPastSync) and shown for 相本／照片牆.
-  if(typeof W.fxMemories==='function'){var mb=null;try{mb=W.fxMemories(inner,a,past);}catch(e){console.error(e);}group('過去場次','PAST SHOWS',past,'fxc-past');if(mb&amp;&amp;mb.fxPastSync)mb.fxPastSync();}else group('回憶','MEMORIES',past);
+  // v2.3.133 (TP 「回憶要有參加或線上應援的才放~」): 回憶 holds only shows marked 已參與 or 線上參與; the other past shows stay in
+  // 過去場次 underneath, so every show can still be opened from the artist page. Only what is shown changes, not the data.
+  if(typeof W.fxMemories==='function'){var seen=past.filter(seenOf),rest=past.filter(function(c){return !seenOf(c);});try{W.fxMemories(inner,a,seen);}catch(e){console.error(e);}group('過去場次','PAST SHOWS',rest,'fxc-past');}else group('回憶','MEMORIES',past);
  }
 
  // ── 5. 設定：外觀 淺色／星空／跟著手機 ───────────────────────────
@@ -11260,6 +11261,50 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
  }
  if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',boot);else boot();
 })();
+// v2.3.133 (TP 「1/15那場 想要彩度高的咖啡色當底色」「如果照選的顏色 還會有現在不規則星雲的效果嗎?」「一起做」): a show with its
+// own 檢視頁底色 now gets a ticket in exactly that colour. The irregular nebula stays: one lighter and one darker cloud of the
+// same colour, drawn the same way as before, then the grain and the stars. Shows without a chosen colour are drawn as before.
+(function(){
+ var W=window;
+ function cl(v){return Math.max(0,Math.min(1,v));}
+ function exactDraw(a,light,TW,TH,px0,pR,seed){
+  var m=a.exact,hv=thmHsl(m[0],m[1],m[2]),h=hv[0],s=hv[1],l=hv[2],grey=s&lt;.08;
+  var c0=m.slice(),c1=thmRgb(h,s,cl(l+(light?-.05:.07)));
+  var f=6,w=Math.max(8,Math.round(TW/f)),hh=Math.max(4,Math.round(TH/f)),sc=document.createElement('canvas');sc.width=w;sc.height=hh;var x=sc.getContext('2d');
+  var g=x.createLinearGradient(0,0,pR/f,0);g.addColorStop(0,thmCss(c0));g.addColorStop(.3,thmCss(c0));g.addColorStop(.65,thmCss(c0.map(function(v,i){return v+(c1[i]-v)*.45;})));g.addColorStop(1,thmCss(c1));x.fillStyle=g;x.fillRect(0,0,w,hh);
+  if(TW&gt;pR+1){var gt=x.createLinearGradient(pR/f,0,w,0),ce=c1.map(function(v,i){return v+(c0[i]-v)*.45;});gt.addColorStop(0,thmCss(c1));gt.addColorStop(1,thmCss(ce));x.fillStyle=gt;x.fillRect(pR/f,0,w-pR/f,hh);}
+  var sd=seed&gt;&gt;&gt;0;function rnd(){sd=(sd*1664525+1013904223)&gt;&gt;&gt;0;return sd/4294967296;}
+  if((typeof THM_MONO!=='function'||THM_MONO())&amp;&amp;!a.manAcc){
+   var cloud=function(cx,cy,sz,col,al,op){x.globalCompositeOperation=op;var ang=rnd()*6.283,n=7+Math.floor(rnd()*6);
+    for(var k=0;k&lt;n;k++){ang+=(rnd()-.5)*1.6;cx+=Math.cos(ang)*sz*.42;cy+=Math.sin(ang)*sz*.3;var rr=sz*(.6+rnd()*.7),sx2=.65+rnd()*1.1;
+     x.save();x.translate(cx,cy);x.rotate(rnd()*3.1416);x.scale(sx2,1/sx2);var rg=x.createRadialGradient(0,0,0,0,0,rr);rg.addColorStop(0,thmCss(col,al*.42));rg.addColorStop(.4,thmCss(col,al*.28));rg.addColorStop(.75,thmCss(col,al*.09));rg.addColorStop(1,thmCss(col,0));x.fillStyle=rg;x.fillRect(-rr,-rr,2*rr,2*rr);x.restore();}};
+   var top=rnd()&lt;.5,p1=[rnd()*.25,top?rnd()*.3:.7+rnd()*.3],p2=[.12+rnd()*.3,top?.65+rnd()*.35:rnd()*.35],r1=hh*(.75+rnd()*.3),r2=hh*(.7+rnd()*.3);
+   var lc=thmRgb(h,s,cl(l+(light?.09:.16))),dc=thmRgb(h,s,cl(l-(light?.12:.14)));
+   cloud(p1[0]*w,p1[1]*hh,r1,lc,light?.8:.75,'source-over');
+   cloud(p2[0]*w,p2[1]*hh,r2,dc,light?.6:.7,'source-over');x.globalCompositeOperation='source-over';
+  }else{
+   var bc=a.manAcc?thmRgb(a.bh,a.bs,light?.82:.4):thmRgb(h,s,cl(l+(light?.1:.16))),spots=[[.05,.1],[.08,.95],[.55,1],[.45,0]],sp=spots[Math.floor(rnd()*spots.length)],r=hh*(.9+rnd()*.4);
+   x.save();x.translate(sp[0]*w,sp[1]*hh);x.scale(1.6,1);var rg=x.createRadialGradient(0,0,0,0,0,r);rg.addColorStop(0,thmCss(bc,.45));rg.addColorStop(.5,thmCss(bc,.2));rg.addColorStop(1,thmCss(bc,0));x.fillStyle=rg;x.fillRect(-r,-r,2*r,2*r);x.restore();
+  }
+  var S=1.5,cv=document.createElement('canvas');cv.width=Math.round(TW*S);cv.height=Math.round(TH*S);var y=cv.getContext('2d');y.imageSmoothingEnabled=true;y.imageSmoothingQuality='high';y.drawImage(sc,0,0,cv.width,cv.height);
+  try{var id=y.getImageData(0,0,cv.width,cv.height),dd=id.data;for(var i=0;i&lt;dd.length;i+=4){var nz=(rnd()-.5)*5;dd[i]+=nz;dd[i+1]+=nz;dd[i+2]+=nz;}y.putImageData(id,0,0);}catch(e){}
+  var sc2=light?thmRgb(h,grey?0:Math.min(.6,Math.max(s,.3)),cl(l-.38)):thmRgb(h,grey?0:Math.min(s,.35),.92),ns=Math.round(TW*TH/(light?2000:1500));y.globalCompositeOperation=light?'source-over':'lighter';
+  for(var si=0;si&lt;ns;si++){var big=rnd()&lt;.12,tb=big&amp;&amp;TW-pR&gt;8&amp;&amp;rnd()&lt;.5,sx=(tb?pR+4+rnd()*Math.max(0,TW-pR-8):rnd()*pR)*S,sy=(big&amp;&amp;!tb?(rnd()&lt;.5?rnd()*.07:.94+rnd()*.06):rnd())*TH*S,sr=(big?.9+rnd()*.6:.3+rnd()*.55)*S,sa=(big?.85:.2+rnd()*.35)*(light?.55:1);
+   var sg=y.createRadialGradient(sx,sy,0,sx,sy,sr*2.2);sg.addColorStop(0,thmCss(sc2,sa));sg.addColorStop(.4,thmCss(sc2,sa*.5));sg.addColorStop(1,thmCss(sc2,0));y.fillStyle=sg;y.fillRect(sx-sr*2.2,sy-sr*2.2,sr*4.4,sr*4.4);
+   if(big){var L=(4+rnd()*4)*S;[[1,0],[0,1]].forEach(function(dv){var lg=y.createLinearGradient(sx-dv[0]*L,sy-dv[1]*L,sx+dv[0]*L,sy+dv[1]*L);lg.addColorStop(0,thmCss(sc2,0));lg.addColorStop(.5,thmCss(sc2,sa*.7));lg.addColorStop(1,thmCss(sc2,0));y.fillStyle=lg;if(dv[0])y.fillRect(sx-L,sy-.35*S,2*L,.7*S);else y.fillRect(sx-.35*S,sy-L,.7*S,2*L);});}}
+  y.globalCompositeOperation='source-over';
+  return {url:'url(&quot;'+cv.toDataURL('image/jpeg',.9)+'&quot;)',c0:c0,c1:c1,mid:c0.map(function(v,i){return v+(c1[i]-v)*.5;}),exact:true};
+ }
+ function install(){
+  if(typeof W.thmDraw!=='function'||typeof W.thmAnalyze!=='function'||W.thmDraw._fx133)return;
+  var oA=W.thmAnalyze,oD=W.thmDraw;
+  var nA=function(im,c){var a=oA.apply(this,arguments);try{if(a&amp;&amp;a.manual&amp;&amp;c&amp;&amp;typeof c.coverColor==='string'&amp;&amp;/^#[0-9a-f]{6}$/i.test(c.coverColor)){var m=n3EdgeHex(c.coverColor);if(m&amp;&amp;m.length&gt;=3)a.exact=[+m[0],+m[1],+m[2]];}}catch(e){}return a;};
+  var nD=function(a){if(!a||!a.manual||!a.exact)return oD.apply(this,arguments);return exactDraw.apply(this,arguments);};
+  nD._fx133=true;W.thmAnalyze=nA;W.thmDraw=nD;
+  W.fxTicketExactTest={draw:exactDraw};
+ }
+ install();if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install);
+})();
 &lt;/script&gt;&lt;script&gt;// v2.3.128 (TP 「預購頁 請幫我用奶霜的版型套主題色」): the 預購 list in the 奶霜 layout (K1 on the design page) with the V2
 // light-blue theme colours (TP's 「奶霜＋藍星 option 3」), and the 星空 theme through the same colour variables.
 // - a title (✦ PREORDERS / 預購) and one line of tabs 全部／等待中／已出貨／已到貨／已完成 with counts, in place of the three
@@ -11512,7 +11557,8 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
   var total=shows.reduce(function(n,c){return n+photosOf(c).length;},0);
   function count(v){var p=el('p','fxa-count',v==='film'?'':shows.length+' 場 · '+total+' 張');if(v==='film')p.style.display='none';return p;}
   function build(v){return v==='wall'?wall(shows):v==='book'?shelf(shows):canisters(past);}
-  function syncPast(){var p=inner.querySelector('.fxc-past');if(p)p.style.display=view==='film'?'none':'';}
+  // v2.3.133: 過去場次 now lists only the shows that are not in 回憶, so it is no longer hidden here.
+  function syncPast(){}
   var cnt=count(view),body=build(view);box.append(cnt,body);inner.appendChild(box);
   box.fxPastSync=syncPast;return box;
  };
@@ -12616,7 +12662,7 @@ try{
 }
 window.fxPaper={read,open}
 })();
-&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.132&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
+&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.133&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
 &lt;/html&gt;"></iframe></template><script>const fxVariant="v2";// This parent persists only the isolated synthetic route, never tokens or business data.
 const fxKey='fanaxy.synthetic.ui.v2329.'+fxVariant;
 window.addEventListener('message',e=>{
@@ -18477,7 +18523,7 @@ window.FANAXY_RELEASE_CONFIG={
  google:{clientId:'572542517903-838346ubpiappoibgm0o5632mr74qplq.apps.googleusercontent.com',emailSha256:'52f55def066a34e70692fd1aff6db13f92a6ded949661c53602761290d716ccf',book:'1wg8vLcBEscfiEC6Cz7CElodBLsHEpFD78Cdzec0czC0',title:'Fanaxy｜受控資料移轉 v2.2.5 測試副本',archiveSheetId:1290947824}
 };
 
-</script><script>// Fanaxy v2.3.132 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
+</script><script>// Fanaxy v2.3.133 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
 // Microsoft: MSAL 4.x redirect login, token cache in localStorage, engine auth session
 // (approved account + drive only). Data: shared browser runtime (OneDrive version chain).
 // Google: optional click-to-connect, open-time source import (read-only, no Gmail scope).
@@ -18502,7 +18548,7 @@ const SCOPES=['https://graph.microsoft.com/User.Read','https://graph.microsoft.c
 const $=id=>document.getElementById(id);
 // v2.3.87: the version, from this file's first line, is shown at the top of the timing panel and (via the build) at
 // the bottom of the home page inside the UI frame.
-const FX_VERSION='v2.3.132';
+const FX_VERSION='v2.3.133';
 // ---- v2.3.77 (A) timing ----
 // ?timing=1 turns the panel on for this device, ?timing=0 off (kept in localStorage because the
 // Microsoft sign-in redirect drops the address query). Times are ms since the page started loading.
