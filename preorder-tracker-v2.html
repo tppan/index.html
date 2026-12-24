@@ -10738,6 +10738,232 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
  // made once and kept: a swipe only moves the same elements and changes their transform. The full poster is loaded off
  // screen and swapped in when it is ready (the small one stays visible meanwhile), and the next card's poster is loaded
  // ahead of time. The same cache serves both home layouts.
+ // Sixteen text-free 4:5 covers. Render locally, never assign an image to concertData.
+var fxPosterArt=(function(){
+ // Use the persistent concert ID only. Edits, reordering and switching devices keep the same art.
+ function pick(id){
+  const key=String(id)
+  let hash=2166136261
+  for(let j=0;j&lt;key.length;j++)hash=Math.imul(hash^key.charCodeAt(j),16777619)
+  return (hash^(hash&gt;&gt;&gt;16))&amp;15
+ }
+ const TAU=Math.PI*2
+ function paint(cv,i){
+  const c=cv.getContext('2d')
+  c.scale(cv.width/800,cv.height/1000)
+  let seed=4908+(i===15?5:i)*317
+  const rnd=()=&gt;{seed=(Math.imul(seed,1664525)+1013904223)&gt;&gt;&gt;0;return seed/4294967296}
+  const fill=(color,x=0,y=0,w=800,h=1000)=&gt;{c.fillStyle=color;c.fillRect(x,y,w,h)}
+  const grad=(g,colors)=&gt;{colors.forEach((s,k)=&gt;Array.isArray(s)?g.addColorStop(s[0],s[1]):g.addColorStop(k/(colors.length-1),s));return g}
+  const lin=(colors,x=0,y=0,x2=0,y2=1000)=&gt;grad(c.createLinearGradient(x,y,x2,y2),colors)
+  const rad=(x,y,r,colors)=&gt;grad(c.createRadialGradient(x,y,0,x,y,r),colors)
+  const glow=(x,y,r,col)=&gt;fill(rad(x,y,r,[col,col.slice(0,7)+'00']),x-r,y-r,2*r,2*r)
+  const path=(x,y,r,h=r,a=0,s=0,e=TAU)=&gt;{c.beginPath();c.ellipse(x,y,r,h,a,s,e)}
+  const disk=(x,y,r,col)=&gt;{path(x,y,r);c.fillStyle=col;c.fill()}
+  const ring=(x,y,r,h,a,col,w=2,s=0,e=TAU)=&gt;{path(x,y,r,h,a,s,e);c.lineWidth=w;c.strokeStyle=col;c.stroke()}
+  const line=(x,y,a,b,col,w=1)=&gt;{c.beginPath();c.moveTo(x,y);c.lineTo(a,b);c.strokeStyle=col;c.lineWidth=w;c.stroke()}
+  function glint(x,y,r,col,rot=0){
+   c.save();c.translate(x,y);c.rotate(rot);c.fillStyle=col;c.beginPath();c.moveTo(0,-r)
+   for(let j=0;j&lt;4;j++){c.quadraticCurveTo(r*.065,-r*.065,r,0);c.rotate(Math.PI/2)}
+   c.fill();c.restore()
+  }
+  function stars(n,hi=1000){
+   for(let j=0;j&lt;n;j++){
+    const x=rnd()*800,y=rnd()*hi,r=.4+1.95*rnd()**3
+    c.globalAlpha=.24+rnd()*.65
+    if(j%32===0)glint(x,y,5+rnd()*8,'#fffcde');else disk(x,y,r,'#fff9ee')
+   }c.globalAlpha=1
+  }
+  function planet(x,y,r,cols){
+   glow(x,y,r*1.54,cols[1]+'8a')
+   disk(x,y,r,lin(cols,x-r*.52,y-r*.9,x+r*.42,y+r*.98))
+   ring(x,y,r-1,r-1,0,'#fff4cf47',2)
+  }
+  function saturn(x,y,r,a,cols,wide=2.25,fat=.64){
+   ring(x,y,r*wide,r*fat,a,'#fffbdb9a',3,Math.PI,TAU)
+   planet(x,y,r,cols)
+   ring(x,y,r*wide,r*fat,a,'#fff5d6c9',3,0,Math.PI)
+  }
+  function sea(h,tone){
+   fill(lin(tone,0,h,0,1000),0,h,800,1000-h)
+   for(let j=0;j&lt;1550;j++){
+    const y=h+rnd()*(1000-h),k=(y-h)/(1000-h),x=400+(rnd()+rnd()+rnd()-1.5)*(95+240*k)
+    c.globalAlpha=rnd()*.5*(1-k)**2
+    fill('#ffedcc',x,y,3+rnd()*45,1+rnd()*3)
+   }c.globalAlpha=1
+  }
+  if(i&lt;4){
+   if(i===0){
+    c.save();c.translate(392,1150);c.scale(.62,1)
+    fill(rad(0,0,1310,[[0,'#fff3ba'],[.08,'#ffe1af'],[.22,'#e89298'],[.38,'#8074c5'],[.62,'#30376f'],[.96,'#0c1736']]),-700,-1200,1400,1300);c.restore()
+   }
+   if(i===1){
+    fill(lin(['#46142b','#b43d28','#f2b172'],260,0,540,1000))
+    for(let r=31;r&lt;1500;r+=53)ring(726,708,r,r*.96,0,'#fff7c842',2.2)
+   }
+   if(i===2){
+    fill(lin(['#042446','#1e626e','#70948c'],90,990,710,10))
+    for(let x=-1300;x&lt;1050;x+=98)line(x,0,x+1200,1000,'#c6fbd92b',3.5)
+   }
+   if(i===3)fill(rad(320,800,950,[[0,'#df88a9'],[.4,'#743e7c'],[.84,'#211b40']]))
+   stars(129,930)
+   saturn(400,386,156,i===1?.558:-.436,i===2?['#f5fff7','#79c3c3','#193e75']:['#fffde8','#facba9','#db8999','#ba739a'])
+  }else if(i===4){
+   fill(lin(['#081d42','#335b9b','#98aeda','#fdcfa9'],0,0,0,586));stars(170,459)
+   glow(400,326,233,'#fff7d638')
+   c.save();c.translate(400,316);c.rotate(-.27);c.beginPath();c.arc(0,0,142,0,TAU);c.arc(59,-38,139,0,TAU);c.clip('evenodd');disk(0,0,142,'#fff4ce');c.restore()
+   glint(477,272,28,'#fff6cf');glint(534,213,10,'#fff6cf')
+   sea(557,['#6281ab','#13366a','#0b204b'])
+  }else if(i===5){
+   fill(lin(['#31284d','#6b5a95','#372f62','#201734']));glow(135,300,470,'#eea5ff87')
+   stars(145);const g=c.createConicGradient?c.createConicGradient(.3,400,365):c.createLinearGradient(200,140,570,600)
+   grad(g,['#8464c9','#f6c8ef','#c5d4fa','#61549e','#937db7','#f6e3ff','#949dfa','#8464c9'])
+   disk(400,365,234,g)
+   for(let r=70;r&lt;=233;r+=6)ring(400,365,r,r,0,'#2f174d9a',1.8)
+   disk(400,365,64,'#241b3f');disk(400,365,11,'#ffecd8')
+   ring(400,365,312,91,-.38,'#fff9edab',2);glint(674,231,31,'#fff')
+  }else if(i===6){
+   fill('#12100f');stars(285);glow(400,383,384,'#df84348c')
+   for(let k=0;k&lt;950;k++){let t=rnd()*TAU,r=189+rnd()**6*95;line(400+178*Math.cos(t),381+178*Math.sin(t),400+r*Math.cos(t),381+r*Math.sin(t),'#ffb76334',1.6)}
+   disk(400,381,188,'#f5bc64');disk(396,375,186,rad(440,380,217,['#100f0e','#110f0c','#402a18']))
+   glow(525,521,131,'#ffb239ce');glint(525,521,54,'#fff8d2',.35)
+  }else if(i===7){
+   fill(lin(['#a23849','#f58656','#fcc87f'],0,0,0,535));glow(400,462,387,'#ffe57787')
+   disk(400,399,191,lin(['#fffadb','#ffdba0'],0,211,0,543))
+   for(let j=0;j&lt;9;j++)fill('#ef865a',0,432+j*15,800,1+j*.95)
+   sea(536,['#dc6350','#b4354a','#54213d'])
+  }else if(i===8){
+   fill(lin(['#c0c9f1','#f4dfec','#fee6d1','#aecdd7'],0,0,760,1000))
+   for(const [x,y,r] of [[390,367,176],[580,191,49],[166,457,58],[628,490,21]]){
+    disk(x,y,r,rad(x-r*.35,y-r*.45,r*1.53,['#fffbf6','#f3bfce','#bbb2de','#90bcd5','#fff4dd']))
+    glow(x-r*.32,y-r*.52,r*.46,'#ffffffef');ring(x,y,r,r,0,'#ffffffaa',2)
+   }
+   ring(390,367,340,84,-.35,'#ffffffef',3);glint(122,425,26,'#ffffff');glint(566,440,39,'#fff')
+
+  }else if(i===9){
+   fill(lin(['#042527','#085854','#013235','#001d25']));stars(265)
+   for(let n=0;n&lt;10;n++)ring(400,383,275+n*10,95+n*8,-.56,'#a5e4b841',1.7)
+   planet(307,414,142,['#e5f5cc','#46b199','#004a49','#072e3a']);planet(538,280,85,['#ffe6a6','#f8c56d','#bd7449'])
+   ring(400,383,332,136,-.56,'#ffedbbcf',2,0,Math.PI);glint(654,314,22,'#fff1c5')
+
+  }else if(i===10){
+   fill(lin(['#0c1565','#254ac2','#2c4dd2','#101651']));stars(255)
+   for(let k=-3;k&lt;=3;k++){
+    const x=400+k*122,y=334+k*k*10,r=63-6*Math.abs(k)
+    disk(x,y,r,'#162677');c.save();path(x,y,r);c.clip();disk(x+k*r*.53,y,r,'#f7f2d8');c.restore()
+   }
+   ring(400,340,560,180,0,'#dce4ff96',1.7);glint(400,521,21,'#fff5d8')
+  }else if(i===11){
+   fill(rad(400,407,640,['#ffb752','#e62a29','#900e2d','#2c0a27']))
+   for(let j=0;j&lt;490;j++){const a=rnd()*TAU,r=82+rnd()**3*355;line(400,395,400+Math.cos(a)*r,395+Math.sin(a)*r,'#ffdc9642',1+rnd()*2.6)}
+   glow(400,395,140,'#ffecaccd');glint(400,395,235,'#ffefbc',.31);glint(400,395,109,'#fffce3',1.095)
+   ring(400,395,315,90,.31,'#ffedd799',2)
+  }else if(i===12){
+   fill(lin(['#7365ba','#df93c3','#ffced4','#f79496']));stars(134,510)
+   disk(403,392,175,lin(['#fffcde','#ffd2ba'],0,213,0,510));glow(401,385,270,'#ffdebc4a')
+   for(let layer=0;layer&lt;5;layer++){
+    for(let j=0;j&lt;70;j++){
+     let x=rnd()*1000-100,y=420+layer*89+94*Math.sin(x*.005+layer*.8)+rnd()*55,r=50+rnd()*77
+     disk(x,y,r,lin(['#fff0e3aa','#ec9cc697','#bf7bb720'],0,y-r,0,y+r))
+    }
+   }
+   fill(lin(['#ffcccc00','#ffced796'],0,585,0,920),0,585,800,415)
+  }else if(i===13){
+   fill(lin(['#061937','#163967','#4b9ba1','#111a42']))
+   for(let x=0;x&lt;800;x+=2){
+    const h=322+100*Math.sin(x/175)+42*Math.sin(x/66)
+    fill(lin(['#78ffe500','#92ffde50','#9affdd94','#83fece00'],0,h-210-rnd()*154,0,h+74),x,0,2,640)
+   }
+   stars(230,526)
+   for(let j=0;j&lt;3;j++){
+    c.beginPath();c.moveTo(0,1000)
+    for(let x=0;x&lt;=820;x+=10)c.lineTo(x,515+j*87+52*Math.sin(x/88+j*2)+31*Math.sin(x/35+j)+rnd()*17)
+    c.lineTo(820,1000);c.fillStyle=['#29426a','#162f50','#081934'][j];c.fill()
+   }
+  }else if(i===14){
+   fill(lin(['#160e3e','#533677','#281257','#100e29']));stars(170)
+   for(let k=0;k&lt;55;k++){
+    const z=k/54
+    ring(398,380,55+z*z*360,32+z*z*100,-.9+z*1.45,lin(['#a58cff','#f39cdc','#ffce8e','#ba85ed'],120,260,700,510),2.2)
+   }
+   disk(398,380,33,'#fff4d1');glow(398,380,94,'#fffbcaaa')
+  }else{
+   // Galaxy spiral, the sixth alternative to the original chart.
+   const randn=()=&gt;Math.sqrt(-2*Math.log(1-rnd()))*Math.cos(TAU*rnd())
+   function jewel(x,y,r){
+    glow(x,y,r*2.6,'#95bcff42')
+    glow(x,y,r*.96,'#c0e9ffa8')
+    glint(x,y,r*.54,'#f8ffffbf',Math.PI/4)
+    glint(x,y,r,'#ffffff')
+    disk(x,y,r*.135,'#ffffff')
+   }
+   function thread(pts,w=2.4,color='#d3eaffba'){
+    for(let j=1;j&lt;pts.length;j++)line(pts[j-1][0],pts[j-1][1],pts[j][0],pts[j][1],color,w)
+    for(const [x,y,r] of pts)if(r)jewel(x,y,r)
+   }
+   function dust(x,y,scale=1){
+    let a=rnd()
+    disk(x,y,(.52+1.42*a*a)*scale,a&gt;.91?'#ffffffcd':a&gt;.5?'#cfdeff72':'#cbdcfe50')
+   }
+   fill(rad(390,442,690,['#304770','#192949','#060e20']))
+   fill(rad(400,490,600,['#54628e','#191b3e','#060b19']))
+   stars(490)
+   c.save();c.translate(400,490);c.rotate(-.7);c.scale(1,.59)
+   c.globalCompositeOperation='screen'
+   for(let k=0;k&lt;330;k++){
+    const r=28+rnd()*460,t=.011*r+(k%2)*Math.PI+randn()*.2
+    glow(Math.cos(t)*r,Math.sin(t)*r,22+85*rnd(),k%4?'#779eff12':'#ddbeff26')
+   }
+   for(let k=0;k&lt;16900;k++){
+    const r=12+rnd()**1.27*484,t=.011*r+(k%2)*Math.PI+randn()*.17
+    dust(Math.cos(t)*r+randn()*16,Math.sin(t)*r+randn()*19,.45+rnd()*.96)
+   }
+   glow(0,0,177,'#cad7ffc5');glow(0,0,63,'#fff6e0ff');c.restore()
+   thread([[122,658,25],[245,610,16],[302,464,24],[400,490,52],[519,406,19],[516,271,26],[638,184,16]],2.2)
+   jewel(622,758,23);jewel(169,224,14)
+  }
+  const pix=c.getImageData(0,0,cv.width,cv.height)
+  for(let n=0;n&lt;pix.data.length;n+=4){
+   const d=(rnd()-.5)*(i&lt;4?6:i===15?10:14)
+   pix.data[n]+=d;pix.data[n+1]+=d;pix.data[n+2]+=d
+  }
+  c.putImageData(pix,0,0)
+ }
+
+ // Only the front D1 card and the two small rows are visible. Keep the canvas pool
+ // bounded even after cycling through hundreds of records. Equal designs can occur
+ // simultaneously in both small rows, so the two rows need separate canvases.
+ const big=[],small=[]
+ function show(entry,id,tiny){
+  if(entry.ref)return
+  const poster=entry.img.parentNode, slots=tiny?small:big, index=pick(id)
+  let cv=poster.querySelector('canvas.fxv-art')
+  if(cv&amp;&amp;cv.dataset.design===String(index)){
+   const at=slots.indexOf(cv)
+   if(at&gt;=0){slots.splice(at,1);slots.push(cv)}
+   return
+  }
+  try{
+   if(slots.length&gt;=(tiny?6:3)){
+    const old=slots.shift()
+    old.remove()
+    old.width=old.height=0
+   }
+   cv=document.createElement('canvas')
+   cv.width=tiny?160:800
+   cv.height=tiny?200:1000
+   cv.className='fxv-art'
+   cv.setAttribute('aria-hidden','true')
+   cv.dataset.design=String(index)
+   cv.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:block'
+   paint(cv,index)
+   poster.insertBefore(cv,entry.img)
+   slots.push(cv)
+  }catch(_){ /* The original star field remains if canvas is unavailable. */ }
+ }
+ return {show:show}
+})()
+
  var cardCache={},miniCache={},singleCache={};
  function posterEntry(cache,c,cls,full){
   var key=String(c.id),ref=typeof c.cover==='string'?c.cover:'',ent=cache[key];
@@ -10813,6 +11039,7 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
    b.className='fxv-card fxv-card-'+pos;b.setAttribute('data-pos',String(pos));
    var d=ymd(c.date);b.setAttribute('aria-label',(c.artist||c.name||'演出')+'，'+countdown(d)+(pos?'，移到最前面':''));
    b.onclick=function(){var p=+b.getAttribute('data-pos')||0;if(p===0)openRecord('concert',c.id);else{stackIdx=(stackIdx+p)%up.length;draw();}};
+   if(pos===0&amp;&amp;!ent.ref&amp;&amp;typeof fxPosterArt!=='undefined')fxPosterArt.show(ent,c.id,false);
    if(pos&lt;2)upgradePoster(ent);
    return b;
   }
@@ -10872,6 +11099,7 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
    else{info.classList.remove('fxv-tint','fxv-tint-light');info.style.removeProperty('--fxv-tk');}
    var mw=[];
    order.slice(1,3).forEach(function(s,ix){var sd=ymd(s.date),ent=posterEntry(miniCache,s,'fxv-mini',false),m=ent.b;
+    if(!ent.ref&amp;&amp;typeof fxPosterArt!=='undefined')fxPosterArt.show(ent,s.id,true);
     // v2.3.121 (TP 「下面想要資訊完整一點」): each of the next two shows gets its own full-width row with the date and
     // weekday, the countdown, the artist and show name, the venue and the ticket status.
     var tx=m.querySelector('.fxv-mini-text')||m.appendChild(el('span','fxv-mini-text')),st2=s.name&amp;&amp;s.name!==s.artist?s.name:'';
@@ -12811,7 +13039,7 @@ try{
 }
 window.fxPaper={read,open}
 })();
-&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.135&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
+&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.136&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
 &lt;/html&gt;"></iframe></template><script>const fxVariant="v2";// This parent persists only the isolated synthetic route, never tokens or business data.
 const fxKey='fanaxy.synthetic.ui.v2329.'+fxVariant;
 window.addEventListener('message',e=>{
@@ -18672,7 +18900,7 @@ window.FANAXY_RELEASE_CONFIG={
  google:{clientId:'572542517903-838346ubpiappoibgm0o5632mr74qplq.apps.googleusercontent.com',emailSha256:'52f55def066a34e70692fd1aff6db13f92a6ded949661c53602761290d716ccf',book:'1wg8vLcBEscfiEC6Cz7CElodBLsHEpFD78Cdzec0czC0',title:'Fanaxy｜受控資料移轉 v2.2.5 測試副本',archiveSheetId:1290947824}
 };
 
-</script><script>// Fanaxy v2.3.135 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
+</script><script>// Fanaxy v2.3.136 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
 // Microsoft: MSAL 4.x redirect login, token cache in localStorage, engine auth session
 // (approved account + drive only). Data: shared browser runtime (OneDrive version chain).
 // Google: optional click-to-connect, open-time source import (read-only, no Gmail scope).
@@ -18697,7 +18925,7 @@ const SCOPES=['https://graph.microsoft.com/User.Read','https://graph.microsoft.c
 const $=id=>document.getElementById(id);
 // v2.3.87: the version, from this file's first line, is shown at the top of the timing panel and (via the build) at
 // the bottom of the home page inside the UI frame.
-const FX_VERSION='v2.3.135';
+const FX_VERSION='v2.3.136';
 // ---- v2.3.77 (A) timing ----
 // ?timing=1 turns the panel on for this device, ?timing=0 off (kept in localStorage because the
 // Microsoft sign-in redirect drops the address query). Times are ms since the page started loading.
