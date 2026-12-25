@@ -10388,6 +10388,128 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
  }
  wrapSave();setTimeout(wrapSave,0);
 })();
+&lt;/script&gt;&lt;script&gt;// v2.3.140 (TP 2026-12-25 「首頁的回顧可以幫我做一個符合現在UI的設計嗎~~」, 「AB想要上線看時機效果」): the home 年度回顧 entry
+// in the current look instead of the old blue-to-pink card with a white pill. Two designs, both live so TP can compare them
+// with real data: 'sky' A 星空卡 (night sky, glowing year, three numbers and this year's posters) and 'posters' B 海報拼貼
+// (this year's posters filling the card). A small A／B switch in the card's corner picks one; the choice is kept on this
+// device (fx_recap_style, kept by the outer page, not shared and not in the V2 records). Once TP picks, the other design and
+// the switch go. The heading (✦ YEAR IN REVIEW + 年度回顧) is inside the card, as in the unified home layout.
+// Tapping the card opens the full 年度回顧 as before (openRecap). Only reads data.
+(function(){
+ var W=window,D=document,RECAP_STYLE='sky',KEY='fx_recap_style';
+ var SPARK='M12 1C12.6 8 16 11.4 23 12C16 12.6 12.6 16 12 23C11.4 16 8 12.6 1 12C8 11.4 11.4 8 12 1Z';
+ function star(n){return '&lt;svg class=&quot;fxc-spark&quot; width=&quot;'+n+'&quot; height=&quot;'+n+'&quot; viewBox=&quot;0 0 24 24&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;'+SPARK+'&quot; fill=&quot;currentColor&quot;/&gt;&lt;/svg&gt;';}
+ function pstore(k,v){if(typeof W.fxStore==='function')return W.fxStore(k,v);try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){}return null;}
+ function style(){var v=W.__fxRecapVariant||pstore(KEY);return v==='posters'||v==='sky'?v:RECAP_STYLE;}
+ function poster(img,c){var ref=typeof c.cover==='string'?c.cover:'';if(!ref)return false;
+  if(ref.indexOf('onedrive:')!==0){img.src=ref;return true;}
+  if(typeof W.poolResolve==='function'){W.poolResolve(ref,function(u){if(u)img.src=u;},typeof W.resolveThumb==='function'?W.resolveThumb:undefined);return true;}return false;}
+ function stats(r){return [['現場',r.shows.length,'場'],['線上',r.online.length,'場'],['城市',Object.keys(r.cities).length,'個']];}
+ // each poster is looked up once and its image kept, so a redraw of the home page looks nothing up again
+ var imgs={};
+ function strip(list,cls,max){var box=D.createElement('div');box.className=cls;list.slice(0,max).forEach(function(c){var k=String(c.id)+'|'+(c.cover||''),i=imgs[k];if(!i){i=D.createElement('img');i.alt='';i.decoding='async';if(poster(i,c))imgs[k]=i;else i=null;}if(i)box.appendChild(i);else{var s=D.createElement('span');s.className='fxr-ph';s.style.background=c.autoColor||c.coverColor||'var(--accent)';box.appendChild(s);}});return box;}
+ function head(v){return '&lt;div class=&quot;fxr-head&quot;&gt;&lt;div&gt;&lt;span class=&quot;fxc-kick&quot;&gt;'+star(8)+'&lt;span&gt;YEAR IN REVIEW&lt;/span&gt;&lt;/span&gt;&lt;h2&gt;年度回顧&lt;/h2&gt;&lt;/div&gt;'+
+  '&lt;div class=&quot;fxr-ab&quot; role=&quot;group&quot; aria-label=&quot;切換回顧樣式&quot;&gt;&lt;button type=&quot;button&quot; data-v=&quot;sky&quot; aria-pressed=&quot;'+(v==='sky')+'&quot;&gt;A&lt;/button&gt;&lt;button type=&quot;button&quot; data-v=&quot;posters&quot; aria-pressed=&quot;'+(v==='posters')+'&quot;&gt;B&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;';}
+ function sky(r,y){
+  var card=D.createElement('div');card.className='fxr-card fxr-sky';
+  card.innerHTML=head('sky')+'&lt;div class=&quot;fxr-sky-top&quot;&gt;&lt;div&gt;&lt;div class=&quot;fxr-y&quot;&gt;'+y+'&lt;/div&gt;&lt;div class=&quot;fxr-t&quot;&gt;這一年的星星&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;fxr-go&quot;&gt;看完整回顧 ›&lt;/div&gt;&lt;/div&gt;'+
+   '&lt;div class=&quot;fxr-nums&quot;&gt;'+stats(r).map(function(s){return '&lt;div&gt;&lt;b&gt;'+s[1]+'&lt;/b&gt;&lt;small&gt;'+s[2]+'&lt;/small&gt;&lt;span&gt;'+s[0]+'&lt;/span&gt;&lt;/div&gt;';}).join('')+'&lt;/div&gt;';
+  var p=r.participated.slice().reverse();if(p.length)card.appendChild(strip(p,'fxr-strip',6));
+  return card;}
+ function posters(r,y){
+  var card=D.createElement('div');card.className='fxr-card fxr-wall';var p=r.participated.slice().reverse();
+  var g=strip(p.length?p:[{}],'fxr-grid',6);g.setAttribute('data-n',String(Math.min(6,g.children.length)));card.appendChild(g);
+  var tk=(p[0]&amp;&amp;(p[0].coverColor||p[0].autoColor))||'';if(/^#[0-9a-f]{6}$/i.test(tk))card.style.setProperty('--fxr-tk',tk);
+  var hd=D.createElement('div');hd.className='fxr-wall-head';hd.innerHTML=head('posters');card.appendChild(hd);
+  var o=D.createElement('div');o.className='fxr-wall-text';
+  o.innerHTML='&lt;div class=&quot;fxr-y&quot;&gt;'+y+'&lt;/div&gt;&lt;div class=&quot;fxr-line&quot;&gt;'+stats(r).filter(function(s){return s[1];}).map(function(s){return s[0]+' &lt;b&gt;'+s[1]+'&lt;/b&gt; '+s[2];}).join('&lt;i&gt;·&lt;/i&gt;')+'&lt;/div&gt;&lt;div class=&quot;fxr-go&quot;&gt;看完整回顧 ›&lt;/div&gt;';
+  card.appendChild(o);return card;}
+ var STYLES={sky:sky,posters:posters};
+ function css(){if(D.getElementById('fxr-style'))return;var s=D.createElement('style');s.id='fxr-style';s.textContent=[
+  '#homeRecap .fxr-wrap{margin:0 0 6px}',
+  '.fxr-card{position:relative;overflow:hidden;border-radius:18px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s}.fxr-card:active{transform:scale(.985)}',
+  '.fxr-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}.fxr-head h2{margin:2px 0 0;font-size:19px;font-weight:600;letter-spacing:.02em;color:inherit}',
+  '.fxr-head .fxc-kick{color:rgba(255,255,255,.72)}',
+  '.fxr-ab{display:flex;flex:none;padding:2px;border-radius:9px;background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}',
+  '.fxr-ab button{border:0;background:none;color:rgba(255,255,255,.72);font:inherit;font-size:11px;font-weight:700;min-width:28px;min-height:26px;padding:0 8px;border-radius:7px;cursor:pointer}',
+  '.fxr-ab button[aria-pressed=true]{background:rgba(255,255,255,.9);color:#141a33}',
+  '.fxr-y{font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:40px;line-height:1;letter-spacing:.01em;font-variant-numeric:tabular-nums}',
+  '.fxr-go{font-size:12px;font-weight:600;letter-spacing:.04em;white-space:nowrap}',
+  // A 星空卡
+  '.fxr-sky{padding:14px 16px 16px;color:#fff;background:radial-gradient(130% 90% at 88% -10%,#4a63a8 0,#24305e 42%,#121a3a 78%,#0c1230 100%);box-shadow:0 18px 34px -18px rgba(12,18,48,.75)}',
+  '.fxr-sky::before{content:&quot;&quot;;position:absolute;inset:0;pointer-events:none;opacity:.9;background-image:radial-gradient(1.2px 1.2px at 12% 22%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 34% 12%,#fff 50%,transparent 51%),radial-gradient(1.4px 1.4px at 62% 30%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 80% 62%,#fff 50%,transparent 51%),radial-gradient(1.2px 1.2px at 46% 70%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 90% 18%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 22% 82%,#fff 50%,transparent 51%),radial-gradient(1.3px 1.3px at 70% 88%,#fff 50%,transparent 51%)}',
+  '.fxr-sky::after{content:&quot;&quot;;position:absolute;width:180px;height:180px;right:-50px;top:-70px;border-radius:50%;background:radial-gradient(circle,rgba(160,190,255,.35),transparent 70%);pointer-events:none}',
+  '.fxr-sky&gt;*{position:relative;z-index:1}.fxr-sky-top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}',
+  '.fxr-sky .fxr-y{text-shadow:0 0 18px rgba(170,200,255,.55)}.fxr-sky .fxr-t{margin-top:6px;font-size:13px;color:rgba(255,255,255,.78);letter-spacing:.06em}.fxr-sky .fxr-go{color:rgba(255,255,255,.85)}',
+  '.fxr-sky .fxr-nums{display:flex;margin:16px 0 0;padding:12px 0 0;border-top:1px solid rgba(255,255,255,.14)}.fxr-sky .fxr-nums&gt;div{flex:1;display:grid;grid-template-columns:auto 1fr;column-gap:3px;align-items:baseline}',
+  '.fxr-sky .fxr-nums b{font-family:Arial,Helvetica,sans-serif;font-size:24px;font-weight:700;text-shadow:0 0 12px rgba(170,200,255,.45)}.fxr-sky .fxr-nums small{font-size:11px;color:rgba(255,255,255,.7)}.fxr-sky .fxr-nums span{grid-column:1/-1;font-size:11px;letter-spacing:.12em;color:rgba(255,255,255,.62);margin-top:2px}',
+  '.fxr-strip{display:flex;margin-top:14px;padding-left:2px}.fxr-strip&gt;*{flex:none;width:40px;height:50px;object-fit:cover;border-radius:6px;margin-left:-8px;box-shadow:0 6px 14px rgba(0,0,0,.45),0 0 0 1.5px rgba(255,255,255,.22)}.fxr-strip&gt;*:first-child{margin-left:0}.fxr-strip .fxr-ph{display:block}',
+  // B 海報拼貼
+  '.fxr-wall{height:212px;color:#fff;background:#141a33;box-shadow:0 18px 34px -18px color-mix(in srgb,var(--fxr-tk,#24305e) 80%,#000)}',
+  '.fxr-grid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr}.fxr-grid[data-n=&quot;1&quot;]{grid-template-columns:1fr}.fxr-grid[data-n=&quot;2&quot;]{grid-template-columns:1fr 1fr}.fxr-grid[data-n=&quot;4&quot;]{grid-template-columns:1fr 1fr}',
+  '.fxr-grid&gt;*{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(1.05)}',
+  '.fxr-wall::after{content:&quot;&quot;;position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,12,28,.55) 0,rgba(10,12,28,.12) 30%,rgba(10,12,28,.35) 55%,color-mix(in srgb,var(--fxr-tk,#121a3a) 35%,rgba(8,10,24,.92)) 100%)}',
+  '.fxr-wall-head{position:absolute;left:16px;right:16px;top:14px;z-index:1}.fxr-wall-head .fxr-head{margin:0}.fxr-wall-head h2{text-shadow:0 1px 10px rgba(0,0,0,.45)}',
+  '.fxr-wall-text{position:absolute;left:16px;right:16px;bottom:14px;z-index:1;display:grid;grid-template-columns:1fr auto;align-items:end;column-gap:12px}',
+  '.fxr-wall .fxr-y{grid-column:1;text-shadow:0 2px 18px rgba(0,0,0,.45)}.fxr-wall .fxr-line{grid-column:1;margin-top:6px;font-size:12.5px;color:rgba(255,255,255,.86)}.fxr-wall .fxr-line b{font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#fff}.fxr-wall .fxr-line i{font-style:normal;margin:0 7px;opacity:.6}',
+  '.fxr-wall .fxr-go{grid-column:2;grid-row:1/3;align-self:end;color:rgba(255,255,255,.9)}'
+ ].join('');D.head.appendChild(s);}
+ W.fxRecapRender=function(){
+  var el=D.getElementById('homeRecap');if(!el)return;
+  var m=new Date().getMonth();if(m!==11&amp;&amp;m!==0){el.innerHTML='';return;}
+  if(typeof W.rcDefaultYear!=='function'||typeof W.rcCollect!=='function')return;
+  var y=W.rcDefaultYear(),r;try{r=W.rcCollect(y);}catch(e){return;}
+  if(!r.shows.length&amp;&amp;!r.orders.length&amp;&amp;!r.online.length){el.innerHTML='';return;}
+  css();var v=style(),make=STYLES[v]||sky;
+  var wrap=D.createElement('section');wrap.className='fxr-wrap fxr-'+v+'-wrap';
+  var card=make(r,y);card.setAttribute('role','button');card.setAttribute('tabindex','0');card.setAttribute('aria-label',y+' 年度回顧');
+  card.onclick=function(e){var b=e&amp;&amp;e.target&amp;&amp;e.target.closest&amp;&amp;e.target.closest('.fxr-ab button');
+   if(b){e.stopPropagation();var nv=b.getAttribute('data-v');if(nv!==style()){pstore(KEY,nv);W.fxRecapRender();}return;}
+   if(e&amp;&amp;e.target&amp;&amp;e.target.closest&amp;&amp;e.target.closest('.fxr-ab'))return;
+   if(typeof W.openRecap==='function')W.openRecap(y);};
+  card.onkeydown=function(e){if(e.target===card&amp;&amp;(e.key==='Enter'||e.key===' ')){e.preventDefault();if(typeof W.openRecap==='function')W.openRecap(y);}};
+  wrap.appendChild(card);el.innerHTML='';el.appendChild(wrap);
+ };
+ W.renderHomeRecap=W.fxRecapRender;
+ // the choice kept by the outer page arrives after the first draw
+ W.addEventListener('message',function(e){var m=e.data;if(e.source!==W.parent||!m||m.type!=='FX_PREFS'||!m.prefs||!Object.prototype.hasOwnProperty.call(m.prefs,KEY))return;setTimeout(function(){try{W.fxRecapRender();}catch(x){}},0);});
+})();
+&lt;/script&gt;&lt;script&gt;// v2.3.140 (TP 2026-12-25 「有的區塊是卡片 有的左右填滿 有點混亂 可以幫我統一版型嗎」, then 「想要統一版型 但文字可以塞進框框裡嗎
+// 不要留在區塊外」): one layout for every home block. Before: 即將到來 and 年度回顧 were cards with their heading outside,
+// while 本月花費 and 要處理的 were coloured bands across the full screen width. Now every block is one card inside the page
+// margins, with its heading (✦ small English line + title) inside the card, the same corners, shadow, inner padding and
+// the same space between blocks. In 即將到來 the poster runs edge to edge under the heading and the next two shows are rows
+// of the same card. Only changes how the home page is drawn. HOME_LAYOUT 'unified' ships; window.__fxLayout overrides it
+// in previews ('current' = as before).
+(function(){
+ var W=window,D=document,HOME_LAYOUT='unified';
+ function mode(){return W.__fxLayout||HOME_LAYOUT;}
+ function css(){if(D.getElementById('fxu-style'))return;var s=D.createElement('style');s.id='fxu-style';var P='html.fxu #homePage ';s.textContent=[
+  P+'.fxv-home{--fxu-gap:22px;--fxu-r:18px;--fxu-pad:16px;--fxu-shadow:0 10px 26px -14px rgba(30,45,75,.30),0 1px 2px rgba(30,45,75,.05)}',
+  P+'.fxv-home&gt;#homeAsk:empty,'+P+'.fxv-home&gt;#homeRecap:empty{display:none}',
+  P+'.fxc-home&gt;#homeRecap&gt;*,'+P+'.fxc-home&gt;#homeAsk&gt;*{margin-bottom:0!important}',
+  P+'.fxv-home&gt;*+*{margin-top:var(--fxu-gap)!important}',
+  // headings: one size, inside the card
+  P+'.fxv-head{margin:0 0 10px}'+P+'.fxv-head h2,'+P+'.fxv-head-sm h2{font-size:19px;font-weight:600}',
+  // 即將到來: the section is the card; heading on top, poster edge to edge, then the details and the next two shows as rows
+  P+'#fxvTop{padding:0!important;border-radius:var(--fxu-r);background:var(--surface,#FBFCFC);box-shadow:var(--fxu-shadow);overflow:hidden;isolation:isolate}',
+  P+'#fxvTop&gt;.fxv-head{padding:14px var(--fxu-pad) 0;margin-bottom:10px}',
+  P+'#fxvTop .fxv-stack{margin:0!important;border-radius:0!important}'+P+'#fxvTop .fxv-stack-info{border-radius:0!important;box-shadow:none!important}',
+  P+'#fxvTop .fxv-stack-mini{margin:0!important;padding:0 var(--fxu-pad) 4px;gap:0!important}',
+  P+'#fxvTop .fxv-stack-mini .fxv-mini{background:none!important;box-shadow:none!important;border-radius:0!important;padding:10px 0!important;border-top:1px solid var(--border,#E2E6EC)}'+P+'#fxvTop .fxv-stack-mini .fxv-mini:first-child{border-top:0}',
+  P+'#fxvTop .fxv-none{padding:0 var(--fxu-pad) var(--fxu-pad)}',
+  // 本月花費, 要處理的: from full-width bands to cards with the heading inside
+  P+'.fxv-bands{margin:var(--fxu-gap) 0 0!important}'+P+'.fxv-lead{margin-top:var(--fxu-gap)!important}',
+  P+'.fxv-band{background:var(--surface,#FBFCFC)!important;border:0!important;border-radius:var(--fxu-r);box-shadow:var(--fxu-shadow);padding:14px var(--fxu-pad)!important}',
+  P+'.fxv-band+.fxv-band{margin-top:var(--fxu-gap)}'+P+'.fxv-band&gt;*{max-width:none!important}',
+  P+'.fxv-band-todo{padding-bottom:4px!important}',
+  // 年度回顧 card: heading inside (frame-recap.js draws it there)
+  P+'#homeRecap .fxr-wrap{margin:0}'+P+'#homeRecap .fxr-card{border-radius:var(--fxu-r)}'
+ ].join('');D.head.appendChild(s);}
+ W.fxLayoutMode=mode;
+ W.fxLayoutApply=function(){css();D.documentElement.classList.toggle('fxu',mode()==='unified');};
+ W.fxLayoutApply();
+})();
 &lt;/script&gt;&lt;script&gt;// v2.3.109: 加入行事曆. TP (Chrome, v2.3.108): the calendar button did nothing. The page builds an .ics file and
 // downloads it, but the V2 screen runs in a sandboxed frame that may not download files (and its alerts are not
 // shown), so Chrome dropped it silently. Now the frame only builds the file text and hands it to the outer page
@@ -10527,7 +10649,7 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
  // artist photo and the 星圖／清單 choice were lost on every reload (TP 「藝人圖片好像沒辦法裁切」). These keys are now
  // also handed to the outer page, which keeps them on this device and gives them back when the page opens.
  // v2.3.125: the 回憶 相本／照片牆 choice, each album's layout and its chosen cover go the same way (album_cover is also shared between devices).
- var PREF_RE=/^fx_(galaxy_view|album_view|album_layout|album_cover|memory_view|album_crop|order_name|lottery|artist_crop|artist_photo:[^\u0000]{1,80})$/;
+ var PREF_RE=/^fx_(galaxy_view|album_view|album_layout|album_cover|memory_view|album_crop|order_name|lottery|recap_style|artist_crop|artist_photo:[^\u0000]{1,80})$/;
  function store(k,v){var r=null;try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){}
   if(v!==undefined&amp;&amp;PREF_RE.test(k)){try{W.parent.postMessage({type:'FX_PREF_SET',key:k,value:v===null?null:String(v)},'*');}catch(e){}}
   return r;}
@@ -13241,7 +13363,7 @@ try{
 }
 window.fxPaper={read,open}
 })();
-&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.139&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
+&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.140&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
 &lt;/html&gt;"></iframe></template><script>const fxVariant="v2";// This parent persists only the isolated synthetic route, never tokens or business data.
 const fxKey='fanaxy.synthetic.ui.v2329.'+fxVariant;
 window.addEventListener('message',e=>{
@@ -19102,7 +19224,7 @@ window.FANAXY_RELEASE_CONFIG={
  google:{clientId:'572542517903-838346ubpiappoibgm0o5632mr74qplq.apps.googleusercontent.com',emailSha256:'52f55def066a34e70692fd1aff6db13f92a6ded949661c53602761290d716ccf',book:'1wg8vLcBEscfiEC6Cz7CElodBLsHEpFD78Cdzec0czC0',title:'Fanaxy｜受控資料移轉 v2.2.5 測試副本',archiveSheetId:1290947824}
 };
 
-</script><script>// Fanaxy v2.3.139 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
+</script><script>// Fanaxy v2.3.140 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
 // Microsoft: MSAL 4.x redirect login, token cache in localStorage, engine auth session
 // (approved account + drive only). Data: shared browser runtime (OneDrive version chain).
 // Google: optional click-to-connect, open-time source import (read-only, no Gmail scope).
@@ -19127,7 +19249,7 @@ const SCOPES=['https://graph.microsoft.com/User.Read','https://graph.microsoft.c
 const $=id=>document.getElementById(id);
 // v2.3.87: the version, from this file's first line, is shown at the top of the timing panel and (via the build) at
 // the bottom of the home page inside the UI frame.
-const FX_VERSION='v2.3.139';
+const FX_VERSION='v2.3.140';
 // ---- v2.3.77 (A) timing ----
 // ?timing=1 turns the panel on for this device, ?timing=0 off (kept in localStorage because the
 // Microsoft sign-in redirect drops the address query). Times are ms since the page started loading.
@@ -19365,9 +19487,9 @@ addEventListener('message',e=>{const f=document.querySelector('iframe'),m=e.data
 // pile up. Before reading or writing, the account, drive and media folder are checked as the photo service does.
 // v2.3.125: the 回憶 view (相本／照片牆) and each album's layout stay on this device; the cover chosen for an album (fx_album_cover,
 // show id → one of that show's photo references) is shared through the same file, newer side wins per show.
-const PREF_PREFIX='fanaxy_v2_pref:',PREF_AT='fanaxy_v2_pref_at',PREF_KEY_RE=/^fx_(galaxy_view|album_view|album_layout|album_cover|memory_view|album_crop|order_name|lottery|artist_crop|artist_photo:[^\u0000]{1,80})$/;
+const PREF_PREFIX='fanaxy_v2_pref:',PREF_AT='fanaxy_v2_pref_at',PREF_KEY_RE=/^fx_(galaxy_view|album_view|album_layout|album_cover|memory_view|album_crop|order_name|lottery|recap_style|artist_crop|artist_photo:[^\u0000]{1,80})$/;
 const ART_FILE='fanaxy-artist-photos.json',ART_MAX=3.5*1024*1024,PHOTO_RE=/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
-function prefOk(k,v){if(k==='fx_galaxy_view')return v==='list'||v==='map';if(k==='fx_album_view')return v==='book'||v==='wall';if(k==='fx_memory_view')return v==='film'||v==='book'||v==='wall';if(k==='fx_album_crop')return v.length<=300000&&/^\{/.test(v);if(k==='fx_order_name')return v.length<=200000&&/^\{/.test(v);if(k==='fx_lottery')return v.length<=300000&&/^\{/.test(v);if(k==='fx_album_layout')return v.length<=20000&&/^\{/.test(v);if(k==='fx_album_cover')return v.length<=60000&&/^\{/.test(v);if(k==='fx_artist_crop')return v.length<=20000&&/^\{/.test(v);return v.length<=600000&&PHOTO_RE.test(v);}
+function prefOk(k,v){if(k==='fx_galaxy_view')return v==='list'||v==='map';if(k==='fx_album_view')return v==='book'||v==='wall';if(k==='fx_memory_view')return v==='film'||v==='book'||v==='wall';if(k==='fx_album_crop')return v.length<=300000&&/^\{/.test(v);if(k==='fx_order_name')return v.length<=200000&&/^\{/.test(v);if(k==='fx_lottery')return v.length<=300000&&/^\{/.test(v);if(k==='fx_recap_style')return v==='sky'||v==='posters';if(k==='fx_album_layout')return v.length<=20000&&/^\{/.test(v);if(k==='fx_album_cover')return v.length<=60000&&/^\{/.test(v);if(k==='fx_artist_crop')return v.length<=20000&&/^\{/.test(v);return v.length<=600000&&PHOTO_RE.test(v);}
 function prefGet(k){try{return localStorage.getItem(PREF_PREFIX+k);}catch{return null;}}
 function prefPut(k,v){try{if(v===null)localStorage.removeItem(PREF_PREFIX+k);else localStorage.setItem(PREF_PREFIX+k,v);return true;}catch{return false;}}
 function prefAll(){const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(PREF_PREFIX)){const kk=k.slice(PREF_PREFIX.length),v=localStorage.getItem(k);if(PREF_KEY_RE.test(kk)&&typeof v==='string'&&prefOk(kk,v))o[kk]=v;}}}catch{}return o;}
