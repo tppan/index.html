@@ -9999,6 +9999,8 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
    if(mStart||c.memberEnd||mUrl||c.presaleCode)ph.push({k:'member',lab:'會員優先購',start:mStart,end:c.memberEnd,txt:rng(mStart,c.memberEnd),u:mUrl,code:c.presaleCode});
    // v2.3.123: each sponsor gets its own row, named when it has a name (贊助商優先購 · 國泰世華)
    (typeof fxSponsors==='function'?fxSponsors(c):(c.sponsorStart||c.sponsorEnd||c.sponsorUrl||c.sponsorElig||c.sponsorCode?[{key:'sponsor',name:'',start:c.sponsorStart,end:c.sponsorEnd,url:c.sponsorUrl,elig:c.sponsorElig,code:c.sponsorCode}]:[])).forEach(function(sp){ph.push({k:sp.key,lab:'贊助商優先購'+(sp.name?' · '+sp.name:''),start:sp.start,end:sp.end,txt:rng(sp.start,sp.end),u:sp.url,code:sp.code,elig:sp.elig});});
+   // v2.3.139 (TP 「購票想加抽選制」): each lottery round is its own row, between the presales and the general sale
+   if(typeof window.fxLotteries==='function')window.fxLotteries(c).forEach(function(r){ph.push({k:r.key,lot:r,lab:window.fxLotteryLabel(r),start:r.start||r.end,end:window.fxLotteryUntil(r),u:r.url});});
   }
   var stm=String(c.saleTime||'').match(/(\d{1,2}):(\d\d)/);
   if(c.saleTime||c.saleDate||c.ticketUrl)ph.push({k:'sale',lab:'一般售票',start:c.saleDate||'',txt:c.saleDate?md(c.saleDate)+(stm?' '+(stm[1].length&lt;2?'0':'')+stm[1]+':'+stm[2]:''):(c.saleTime||''),u:c.ticketUrl});
@@ -10010,6 +10012,7 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
   // Which sale you bought in is not recorded, so no sale date is marked as bought. The ticket shows on the show card.
   ph.forEach(function(p){
    var t=stamp(p.start),isNext=p===next;
+   if(p.lot){var cl=[];if(isNext)cl.push('next');else if(over(p))cl.push('past');rows.push({t:t||0,html:srow(day(p.start,'—'),'',window.fxLotteryRowInner(c,p.lot,{e:e,ev:ev,act:act,acts:acts,link:link,ICON:ICON}),cl.join(' '),'sale-lottery')});return;}
    var cs=[];if(p.code)cs.push('預購碼 &lt;span class=&quot;fxl-mono&quot;&gt;'+e(p.code)+'&lt;/span&gt;');if(p.elig)cs.push('資格 '+e(p.elig));
    var s=[];if(p.txt)s.push(e(p.txt));else if(!p.start)s.push('時間未填');if(cs.length)s.push(cs.join(' · '));if(isNext&amp;&amp;c.ticketSite)s.push(e(c.ticketSite));
    var inner=ev(p.k==='sale'?'IGNITION':'LAUNCH WINDOW',e(p.lab),s.join('&lt;br&gt;'));
@@ -10227,6 +10230,164 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
   try{Object.keys(open0).forEach(function(k){W.openConcertModal[k]=open0[k];});}catch(e){}
  }
 })();
+&lt;/script&gt;&lt;script&gt;// v2.3.139 (TP 2026-12-25 「購票想加抽選制~~」): a show can have lottery rounds (抽選), up to 4, beside 會員優先購,
+// 贊助商優先購 and 一般售票. Each round: name, 報名開始, 報名截止, 結果公布, 付款期限, 售票連結, 資格／備註 and your own
+// state: '' 還沒報名, applied 已報名, won 中選, lost 落選. The ticket status itself (還沒買票／待取票／已取票) is unchanged:
+// after paying for a won round you set 待取票 as before.
+// TP 「抽選另存小檔」: the rounds are kept outside the V2 records, as show id → rounds (fx_lottery), which the outer page
+// keeps on this device and shares between devices through its own small file (fanaxy-lottery.json), newer side wins per
+// show, like the order 顯示名稱. Nothing goes into the V2 records.
+(function(){
+ var W=window,D=document,MAX=4,KEYS=['name','start','end','result','pay','url','elig','state'],STATE_OK=['','applied','won','lost'];
+ var STATE_TEXT={'':'還沒報名',applied:'已報名，等結果',won:'中選，待付款',lost:'落選'};
+ var LIM={name:60,start:16,end:16,result:16,pay:16,url:600,elig:120,state:8},TIME=/^\d{4}-\d\d-\d\dT\d\d:\d\d$/;
+ function str(v,k){v=typeof v==='string'?v.replace(/[&lt;&gt;\u0000-\u001f]/g,'').trim().slice(0,LIM[k]):'';if(/^(start|end|result|pay)$/.test(k)){v=v.slice(0,16);if(v&amp;&amp;!TIME.test(v))v='';}if(k==='url'&amp;&amp;v&amp;&amp;!/^https?:\/\//i.test(v))v='';return v;}
+ function clean(list){
+  if(!Array.isArray(list))return [];
+  return list.filter(function(r){return r&amp;&amp;typeof r==='object';}).slice(0,MAX).map(function(r){var o={};KEYS.forEach(function(k){o[k]=str(r[k],k);});if(STATE_OK.indexOf(o.state)&lt;0)o.state='';return o;})
+   .filter(function(o){return KEYS.some(function(k){return k!=='state'&amp;&amp;o[k];});});
+ }
+ function pstore(k,v){if(typeof W.fxStore==='function')return W.fxStore(k,v);try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){}return null;}
+ function all(){try{var o=JSON.parse(pstore('fx_lottery')||'{}');return o&amp;&amp;typeof o==='object'&amp;&amp;!Array.isArray(o)?o:{};}catch(e){return {};}}
+ if(!W.fxLotteryStore)W.fxLotteryStore={kind:'file',
+  get:function(id){var l=all()[String(id)];return Array.isArray(l)?l:[];},
+  set:function(id,list){id=String(id);if(!/^[1-9]\d{0,8}$/.test(id))return;var a=all(),c=clean(list);if(JSON.stringify(a[id]||[])===JSON.stringify(c))return;if(c.length)a[id]=c;else delete a[id];pstore('fx_lottery',Object.keys(a).length?JSON.stringify(a):null);}};
+ // rounds that came in from the other device: draw the home page and an open show page again
+ W.addEventListener('message',function(e){var m=e.data;if(e.source!==W.parent||!m||m.type!=='FX_PREFS'||!m.prefs||!Object.prototype.hasOwnProperty.call(m.prefs,'fx_lottery'))return;
+  setTimeout(function(){try{if(W.currentTab==='home'&amp;&amp;typeof W.renderHome==='function')W.renderHome();}catch(x){}
+   try{var cv=D.getElementById('concertView'),id=typeof viewConcertId!=='undefined'?viewConcertId:null,c=id&amp;&amp;(W.concertData||[]).find(function(x){return x.id===id;});if(cv&amp;&amp;c&amp;&amp;cv.classList.contains('show')&amp;&amp;typeof W.fxFlightLog==='function')W.fxFlightLog(c);}catch(x){}},0);});
+ function ts(s){if(!s)return 0;var t=Date.parse(String(s).length&lt;=10?s+'T23:59':s);return isFinite(t)?t:0;}
+ function pad(n){return (n&lt;10?'0':'')+n;}
+ function md(s){var m=String(s||'').match(/^(\d{4})-(\d\d)-(\d\d)(?:T(\d\d:\d\d))?/);return m?(+m[2])+'/'+(+m[3])+(m[4]?' '+m[4]:''):'';}
+ W.fxLotteries=function(c){if(!c)return [];var l=[];try{l=W.fxLotteryStore.get(c.id)||[];}catch(e){}return clean(l).map(function(r,i){r.key='lottery:'+i;r.i=i;return r;});};
+ W.fxLotteryLabel=function(r){return '抽選'+(r&amp;&amp;r.name?' · '+r.name:'');};
+ W.fxLotteryStateText=function(r){return STATE_TEXT[r&amp;&amp;r.state||'']||'';};
+ // The date that matters next for a round, by your state. null when nothing more is coming.
+ W.fxLotteryNext=function(r,now){
+  now=now||Date.now();if(!r)return null;
+  if(r.state==='lost')return null;
+  if(r.state==='won')return r.pay&amp;&amp;ts(r.pay)&gt;now?{k:'pay',at:r.pay,lab:'付款期限'}:null;
+  if(r.state==='applied')return r.result?{k:'result',at:r.result,lab:'結果公布'}:null;
+  if(r.start&amp;&amp;ts(r.start)&gt;now)return {k:'open',at:r.start,lab:'報名開始'};
+  return r.end&amp;&amp;ts(r.end)&gt;now?{k:'apply',at:r.end,lab:'報名截止'}:null;
+ };
+ // Until when the round still needs you (the star route greys it out after this).
+ W.fxLotteryUntil=function(r){if(!r)return '';if(r.state==='won')return r.pay||r.result||r.end;if(r.state==='applied')return r.result||r.end;return r.end;};
+ // Home card mark while the ticket is not bought: 中選待付款 before 抽選中.
+ W.fxLotteryMark=function(c){
+  if(!c||(c.status||'unpurchased')!=='unpurchased')return null;var l=W.fxLotteries(c),now=Date.now();
+  if(l.some(function(r){return r.state==='won'&amp;&amp;(!r.pay||ts(r.pay)&gt;now);}))return {k:'won',t:'中選待付款'};
+  if(l.some(function(r){return r.state==='applied';}))return {k:'lottery',t:'抽選中'};
+  return null;
+ };
+ // 要處理的 rows for a show whose ticket is not bought.
+ W.fxLotteryTodo=function(c,now){
+  now=now||Date.now();var out=[];if(!c||(c.status||'unpurchased')!=='unpurchased')return out;
+  W.fxLotteries(c).forEach(function(r){var who=r.name?' · '+r.name:'';
+   if(r.state==='won'){var p=ts(r.pay);if(p&amp;&amp;p&gt;now)out.push({tag:'中選待付款',alert:true,sub:'付款期限 '+md(r.pay)+who,w:-6e8+(p-now)/1e3});return;}
+   if(r.state==='applied'){var q=ts(r.result);if(q&amp;&amp;q-now&lt;3*864e5)out.push({tag:q&lt;=now?'抽選結果已公布':md(r.result).split(' ')[0]+' 抽選公布',sub:'公布 '+md(r.result)+who,w:q-now});return;}
+   if(r.state)return;
+   var s=ts(r.start),e=ts(r.end);if(!e||e&lt;=now)return;
+   if(s&amp;&amp;s&gt;now){if(s-now&lt;14*864e5)out.push({tag:md(r.start).split(' ')[0]+' 抽選報名',sub:'報名 '+md(r.start)+(r.end?' – '+md(r.end):'')+who,w:s-now});return;}
+   out.push({tag:md(r.end).split(' ')[0]+' 抽選截止',alert:e-now&lt;2*864e5,sub:'報名截止 '+md(r.end)+who,w:e-now});
+  });
+  return out;
+ };
+ // Your state, changed from the show page. Writes through fxLotteryStore only.
+ W.fxLotterySetState=function(id,i,state){
+  id=Number(id);if(STATE_OK.indexOf(state)&lt;0)return;var l;try{l=clean(W.fxLotteryStore.get(id));}catch(e){return;}if(!l[i])return;
+  l[i].state=state;try{W.fxLotteryStore.set(id,l);}catch(e){return;}
+  try{var cv=D.getElementById('concertView'),c=(W.concertData||[]).find(function(x){return x.id===id;});if(cv&amp;&amp;c&amp;&amp;cv.classList.contains('show')&amp;&amp;typeof W.fxFlightLog==='function')W.fxFlightLog(c);}catch(e){}
+  try{if(typeof W.renderHome==='function')W.renderHome();}catch(e){}
+ };
+ // One star route row. h = the helpers of the show page (escape, act, link, icons).
+ W.fxLotteryRowInner=function(c,r,h){
+  var e=h.e,lines=[];
+  if(r.start||r.end)lines.push('報名 '+e(r.start&amp;&amp;r.end?md(r.start)+' – '+md(r.end):md(r.start||r.end)));
+  if(r.result)lines.push('公布 '+e(md(r.result)));
+  if(r.pay)lines.push('付款 '+e(md(r.pay))+' 前');
+  if(r.elig)lines.push('資格 '+e(r.elig));
+  if(!lines.length)lines.push('時間未填');
+  var st='&lt;span class=&quot;fxlt-st fxlt-st-'+(r.state||'none')+'&quot;&gt;'+STATE_TEXT[r.state||'']+'&lt;/span&gt;';
+  var inner=h.ev('LOTTERY',e(W.fxLotteryLabel(r)),lines.join('&lt;br&gt;')+'&lt;br&gt;'+st);
+  var nx=W.fxLotteryNext(r),list=[];
+  if(r.state!=='lost'&amp;&amp;r.state!=='won')list.push(h.link(r.url,'開售票頁'));
+  if(nx)list.push(h.act('addToCalendar('+c.id+&quot;,'lottery:&quot;+r.i+&quot;:&quot;+nx.k+&quot;')&quot;,'加入行事曆 · '+nx.lab,h.ICON.cal));
+  var set=function(s,label){return h.act('fxLotterySetState('+c.id+','+r.i+&quot;,'&quot;+s+&quot;')&quot;,label,'');};
+  if(!r.state)list.push(set('applied','我已報名'));
+  else if(r.state==='applied'){list.push(set('won','中選'));list.push(set('lost','落選'));}
+  else if(r.state==='won')list.push(h.act('editFromView()','付款後改成待取票',h.ICON.edit));
+  return inner+h.acts(list);
+ };
+ // Calendar: kind is lottery:&lt;round&gt;:&lt;open|apply|result|pay&gt;.
+ W.fxLotteryCalendar=function(c,kind){
+  var m=/^lottery:(\d+):(open|apply|result|pay)$/.exec(String(kind||''));if(!m)return null;
+  var r=W.fxLotteries(c)[+m[1]];if(!r)return {err:'這場沒有這個抽選'};
+  var map={open:['start','抽選報名開始'],apply:['end','抽選報名截止'],result:['result','抽選結果公布'],pay:['pay','抽選付款期限']},f=map[m[2]],at=r[f[0]];
+  if(!at)return {err:'這個抽選沒有'+f[1].replace('抽選','')+'時間'};
+  var lines=[];if(r.elig)lines.push('資格：'+r.elig);if(r.url)lines.push('售票連結：'+r.url);
+  return {at:at,summary:'【'+f[1]+(r.name?'・'+r.name:'')+'】',lines:lines};
+ };
+
+ // ── edit page: a 抽選 section before 一般售票 ──
+ function el(t,cls,txt){var x=D.createElement(t);if(cls)x.className=cls;if(txt!=null)x.textContent=txt;return x;}
+ function group(label,input){var g=el('div','form-group');g.appendChild(el('label','form-label',label));g.appendChild(input);return g;}
+ function input(cls,type,ph){var i=el('input','form-input '+cls);i.type=type||'text';if(ph)i.placeholder=ph;return i;}
+ var list=null,addB=null;
+ function rows(){if(!list)return [];return clean([].map.call(list.querySelectorAll('.fx-lt-block'),function(b){var o={};KEYS.forEach(function(k){var f=b.querySelector('.fx-lt-'+k);o[k]=f?String(f.value||''):'';});return o;}));}
+ function relabel(){if(!list)return;[].forEach.call(list.querySelectorAll('.fx-lt-block'),function(b,i){var t=b.querySelector('.fx-lt-title');if(t)t.textContent='抽選 '+(i+1);});if(addB)addB.hidden=list.querySelectorAll('.fx-lt-block').length&gt;=MAX;}
+ function block(r){
+  r=r||{};var b=el('div','fx-lt-block'),head=el('div','fx-lt-head'),t=el('span','fx-lt-title'),rm=el('button','fx-lt-remove','移除');rm.type='button';
+  rm.onclick=function(){b.remove();relabel();};head.append(t,rm);b.appendChild(head);
+  var nm=input('fx-lt-name','text','例：會員抽選、一抽'),st=input('fx-lt-start','datetime-local'),en=input('fx-lt-end','datetime-local'),rs=input('fx-lt-result','datetime-local'),py=input('fx-lt-pay','datetime-local'),u=input('fx-lt-url','url','https://'),eg=input('fx-lt-elig','text','選填，例：官方 FC 會員');
+  var sel=el('select','form-input fx-lt-state');[['','還沒報名'],['applied','已報名'],['won','中選'],['lost','落選']].forEach(function(o){var op=el('option','',o[1]);op.value=o[0];sel.appendChild(op);});
+  nm.value=r.name||'';st.value=r.start||'';en.value=r.end||'';rs.value=r.result||'';py.value=r.pay||'';u.value=r.url||'';eg.value=r.elig||'';sel.value=r.state||'';
+  var row1=el('div','form-row');row1.append(group('報名開始',st),group('報名截止',en));
+  var row2=el('div','form-row');row2.append(group('結果公布',rs),group('付款期限',py));
+  b.append(group('名稱',nm),row1,row2,group('售票連結',u),group('資格／備註',eg),group('我的狀態',sel));
+  return b;
+ }
+ function install(){
+  if(D.getElementById('c-lottery-list'))return true;
+  var subs=[].slice.call(D.querySelectorAll('.form-subhead')),sale=subs.filter(function(s){return /^一般售票/.test(s.textContent.trim());})[0];if(!sale)return false;
+  var anchor=D.getElementById('c-sponsor-more')||null,wrap=el('div','fx-lt-wrap');
+  var sh=el('div','form-subhead','抽選');sh.appendChild(el('span','sub-note','報名後等結果，可加多輪'));
+  list=el('div','fx-lt-list');list.id='c-lottery-list';
+  addB=el('button','fx-lt-add','＋ 新增抽選');addB.type='button';addB.onclick=function(){if(list.querySelectorAll('.fx-lt-block').length&gt;=MAX)return;var b=block();list.appendChild(b);relabel();var f=b.querySelector('.fx-lt-name');if(f)try{f.focus();}catch(e){}};
+  wrap.append(sh,list,addB);
+  if(anchor&amp;&amp;anchor.parentNode)anchor.after(wrap);else sale.parentNode.insertBefore(wrap,sale);
+  if(!D.getElementById('fx-lt-style')){var s=el('style');s.id='fx-lt-style';s.textContent=[
+   '.fx-lt-wrap{margin:6px 0 4px}.fx-lt-list{display:flex;flex-direction:column;gap:12px;margin-top:4px}',
+   '.fx-lt-block{padding:14px 14px 4px;border-radius:14px;background:var(--surface2,#F3F6FA);box-shadow:inset 0 0 0 1px var(--border,#CCD3DA)}',
+   '.fx-lt-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.fx-lt-title{font-size:12px;font-weight:800;color:var(--text)}',
+   '.fx-lt-remove{border:0;background:none;color:var(--text2);font-size:12px;padding:4px 2px}',
+   '.fx-lt-add{display:block;width:100%;margin:10px 0 6px;padding:11px;border-radius:12px;border:1px dashed var(--border,#CCD3DA);background:none;color:var(--accent);font-size:13px;font-weight:700}',
+   '.fxlt-st{display:inline-flex;align-items:center;gap:5px;margin-top:3px;font-weight:700}',
+   '.fxlt-st::before{content:&quot;&quot;;width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}',
+   '.fxlt-st-none{color:var(--text2)}.fxlt-st-applied{color:#B88A2E}.fxlt-st-won{color:#3F8F7A}.fxlt-st-lost{color:var(--text2);opacity:.75}',
+   '.fxlt-st-none::before,.fxlt-st-lost::before{box-shadow:none;opacity:.6}'].join('');D.head.appendChild(s);}
+  return true;
+ }
+ function fill(c){if(!install())return;list.innerHTML='';W.fxLotteries(c).forEach(function(r){list.appendChild(block(r));});relabel();}
+ W.fxLotteryFill=fill;
+ W.fxLotteryFormRows=rows;
+ install();
+ var open0=W.openConcertModal;
+ if(typeof open0==='function'){
+  W.openConcertModal=function(id){var r=open0.apply(this,arguments);try{wrapSave();}catch(e){}try{var c=id&amp;&amp;typeof concertData!=='undefined'?concertData.find(function(x){return x.id===id;}):null;fill(c||null);}catch(e){}return r;};
+  try{Object.keys(open0).forEach(function(k){W.openConcertModal[k]=open0[k];});}catch(e){}
+ }
+ // Saving the show also keeps its rounds. A new show gets its id only after V2 saves it, so its rounds wait for it.
+ function wrapSave(){
+  var sc=W.saveConcert;if(typeof sc!=='function'||sc._fxLottery)return;
+  var w=function(){var id=typeof editConcertId!=='undefined'?editConcertId:null,l=rows(),before=(W.concertData||[]).map(function(c){return c.id;});
+   var r=sc.apply(this,arguments);
+   try{if(id)W.fxLotteryStore.set(id,l);else if(l.length){var n=0,t=setInterval(function(){var nw=(W.concertData||[]).filter(function(c){return before.indexOf(c.id)&lt;0;});if(nw.length===1){clearInterval(t);W.fxLotteryStore.set(nw[0].id,l);}else if(++n&gt;40)clearInterval(t);},250);}}catch(e){}
+   return r;};
+  Object.keys(sc).forEach(function(k){w[k]=sc[k];});w._fxLottery=true;W.saveConcert=w;
+ }
+ wrapSave();setTimeout(wrapSave,0);
+})();
 &lt;/script&gt;&lt;script&gt;// v2.3.109: 加入行事曆. TP (Chrome, v2.3.108): the calendar button did nothing. The page builds an .ics file and
 // downloads it, but the V2 screen runs in a sandboxed frame that may not download files (and its alerts are not
 // shown), so Chrome dropped it silently. Now the frame only builds the file text and hands it to the outer page
@@ -10268,6 +10429,11 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
    if(!sp||!sp.start){note('這場沒有這個贊助商優先購的時間');return;}
    s=icsStamp(sp.start);e=sp.end?icsStamp(sp.end):addHour(s,1);summary='【贊助商優先購'+(sp.name?'・'+sp.name:'')+'】'+name;
    if(sp.elig)lines.push('優先購資格：'+sp.elig);if(sp.code)lines.push('預購碼：'+sp.code);if(sp.url)lines.push('售票連結：'+sp.url);
+  }else if(/^lottery:/.test(String(kind))){
+   // v2.3.139: a lottery round's 報名開始／報名截止／結果公布／付款期限 as a short event at that time
+   var lt=typeof fxLotteryCalendar==='function'?fxLotteryCalendar(c,kind):null;
+   if(!lt||lt.err){note(lt&amp;&amp;lt.err||'這場沒有這個抽選');return;}
+   s=icsStamp(lt.at);e=addHour(s,1);summary=lt.summary+name;lines=lines.concat(lt.lines);
   }else if(kind==='sale'){
    if(!c.saleDate){note('這場沒有一般售票時間');return;}
    s=icsStampDC(c.saleDate,c.saleClock);e=s;summary='【售票】'+name;
@@ -10361,7 +10527,7 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
  // artist photo and the 星圖／清單 choice were lost on every reload (TP 「藝人圖片好像沒辦法裁切」). These keys are now
  // also handed to the outer page, which keeps them on this device and gives them back when the page opens.
  // v2.3.125: the 回憶 相本／照片牆 choice, each album's layout and its chosen cover go the same way (album_cover is also shared between devices).
- var PREF_RE=/^fx_(galaxy_view|album_view|album_layout|album_cover|memory_view|album_crop|order_name|artist_crop|artist_photo:[^\u0000]{1,80})$/;
+ var PREF_RE=/^fx_(galaxy_view|album_view|album_layout|album_cover|memory_view|album_crop|order_name|lottery|artist_crop|artist_photo:[^\u0000]{1,80})$/;
  function store(k,v){var r=null;try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){}
   if(v!==undefined&amp;&amp;PREF_RE.test(k)){try{W.parent.postMessage({type:'FX_PREF_SET',key:k,value:v===null?null:String(v)},'*');}catch(e){}}
   return r;}
@@ -10687,6 +10853,8 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
      var hm=/T\d{2}:\d{2}/.test(String(o[0]))?' '+pad(s.getHours())+':'+pad(s.getMinutes()):'';
      rows.push({kind:'concert',id:c.id,tag:md(s)+' '+o[1],name:title+(o[2]?' · '+o[2]:''),sub:(c.ticketSite?c.ticketSite+' · ':'')+md(s)+hm,w:s-now});});
    }
+   // v2.3.139: lottery rounds (報名、截止、公布、中選待付款)
+   if(typeof W.fxLotteryTodo==='function')try{W.fxLotteryTodo(c,now.getTime()).forEach(function(o){rows.push({kind:'concert',id:c.id,tag:o.tag,alert:!!o.alert,name:title,sub:o.sub,w:o.w});});}catch(e){}
    if(STACK_ONLY_SEATED&amp;&amp;(c.status||'unpurchased')==='unpurchased'&amp;&amp;!hasSeat(c)){var du=ymd(c.date);if(du&amp;&amp;du&gt;=t&amp;&amp;!rows.some(function(r){return r.kind==='concert'&amp;&amp;r.id===c.id;}))rows.push({kind:'concert',id:c.id,tag:'還沒買票',name:title,sub:'演出 '+md(du),w:9e11+(du-t)});}
    if(c.status==='pickup'){var d0=ymd(c.date);if(d0&amp;&amp;days(d0,t)&gt;=0&amp;&amp;days(d0,t)&lt;=14)rows.push({kind:'concert',id:c.id,tag:'待取票',name:title,sub:'演出 '+md(d0)+(c.pickup?' · '+c.pickup:''),w:(d0-t)+1});}
   });
@@ -10991,13 +11159,16 @@ var fxPosterArt=(function(){
   poolResolve(ent.ref,function(u){if(!u){ent.up=false;return;}if(!ent.img.getAttribute('src')){ent.img.src=u;ent.lvl=2;ent.up=false;return;}var pre=new Image();pre.onload=function(){ent.img.src=u;ent.img.hidden=false;ent.lvl=2;ent.up=false;};pre.onerror=function(){ent.up=false;};pre.src=u;},typeof resolveUrl==='function'?resolveUrl:undefined);
  }
  W.fxPosterCacheTest={cards:function(){return cardCache;},singles:function(){return singleCache;},minis:function(){return miniCache;}};
- function statusText(c){return c.status==='picked'?'已取票':c.status==='pickup'?'待取票':(hasSeat(c)?'線上直播':'還沒買票');}
+ function lotMark(c){try{return !hasSeat(c)&amp;&amp;typeof W.fxLotteryMark==='function'?W.fxLotteryMark(c):null;}catch(e){return null;}}
+ function statusText(c){var lm=lotMark(c);if(lm)return lm.t;return c.status==='picked'?'已取票':c.status==='pickup'?'待取票':(hasSeat(c)?'線上直播':'還沒買票');}
  // v2.3.136 (TP 「票券狀態想另外表現」): the ticket status is its own mark (a small ticket or play icon and the word in its
  // own colour) instead of the end of the venue line. 已取票 = solid ticket, 待取票 = outlined ticket, 線上直播 = play icon,
  // 還沒買票 = dashed ticket in the warning colour.
- function ticketMark(c){var k=c.status==='picked'?'picked':c.status==='pickup'?'pickup':(hasSeat(c)?'online':'none'),m=el('span','fxv-tk fxv-tk-'+k);
+ // v2.3.139 (TP 「購票想加抽選制」): a show you entered a lottery for shows 抽選中 (ticket with a small star), and 中選待付款
+ // once you won it and have not paid yet; after paying you set 待取票 as before.
+ function ticketMark(c){var lm=lotMark(c),k=lm?lm.k:c.status==='picked'?'picked':c.status==='pickup'?'pickup':(hasSeat(c)?'online':'none'),m=el('span','fxv-tk fxv-tk-'+k);
   var tk='&lt;path d=&quot;M2 4.5h12v2.2a1.6 1.6 0 0 0 0 3.1v2.2H2V9.8a1.6 1.6 0 0 0 0-3.1z&quot;/&gt;';
-  m.innerHTML='&lt;svg viewBox=&quot;0 0 16 16&quot; width=&quot;13&quot; height=&quot;13&quot; aria-hidden=&quot;true&quot;&gt;'+(k==='online'?'&lt;circle cx=&quot;8&quot; cy=&quot;8&quot; r=&quot;6.2&quot;/&gt;&lt;path d=&quot;M6.6 5.6l4 2.4-4 2.4z&quot; class=&quot;fxv-tk-fill&quot;/&gt;':tk)+'&lt;/svg&gt;&lt;span&gt;'+statusText(c)+'&lt;/span&gt;';return m;}
+  m.innerHTML='&lt;svg viewBox=&quot;0 0 16 16&quot; width=&quot;13&quot; height=&quot;13&quot; aria-hidden=&quot;true&quot;&gt;'+(k==='online'?'&lt;circle cx=&quot;8&quot; cy=&quot;8&quot; r=&quot;6.2&quot;/&gt;&lt;path d=&quot;M6.6 5.6l4 2.4-4 2.4z&quot; class=&quot;fxv-tk-fill&quot;/&gt;':k==='lottery'||k==='won'?tk+'&lt;path d=&quot;M8 6l.7 1.4 1.5.2-1.1 1 .3 1.5L8 9.4l-1.4.7.3-1.5-1.1-1 1.5-.2z&quot; class=&quot;fxv-tk-fill&quot;/&gt;':tk)+'&lt;/svg&gt;&lt;span&gt;'+statusText(c)+'&lt;/span&gt;';return m;}
  function emptyUp(box){var e=el('div','fxv-none');e.append(el('p','fxv-none-t',STACK_ONLY_SEATED?'還沒有已買票或可看直播的演出':'沒有即將到來的演唱會'));if(STACK_ONLY_SEATED&amp;&amp;upcoming().length)e.append(el('p','fxv-none-s','還沒買票的場次列在下方「要處理的」。'));var q=el('button','fxc-btn primary','新增演唱會');q.type='button';q.onclick=function(){W.fxQuickConcert();};e.appendChild(q);box.appendChild(e);return box;}
  // v2.3.120 (TP): two home layouts to choose from. 'stack' = 卡片堆疊 (cards behind spread to the right edge, the info
  // follows the front card); 'single' = 單卡滑動 (one poster at a time with no text on it, the nearest two shows listed
@@ -11558,7 +11729,7 @@ var fxPosterArt=(function(){
  '.fxv-stack-mini .fxv-mini-name{font-size:14px;line-height:1.3}.fxv-mini-title{font-size:12px;line-height:1.35;color:var(--text);min-height:1.35em}.fxv-stack-mini .fxv-mini-sub{font-size:11.5px;line-height:1.35;min-height:1.35em}',
  '.fxv-tk{display:inline-flex;align-items:center;gap:4px;flex:none;margin-left:auto;font-size:11px;font-weight:600;letter-spacing:.04em;line-height:1;white-space:nowrap}.fxv-hero-row .fxv-tk{margin-left:0;font-size:12px}',
  '.fxv-tk svg{flex:none;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linejoin:round}.fxv-tk .fxv-tk-fill{fill:currentColor;stroke:none}',
- '.fxv-tk-picked{color:var(--accent)}.fxv-tk-picked svg{fill:currentColor}.fxv-tk-pickup{color:var(--fxpo-ship-ink,#456D98)}.fxv-tk-online{color:var(--text2)}.fxv-tk-none{color:var(--danger,#B5533C)}.fxv-tk-none svg{stroke-dasharray:2 1.6}'
+ '.fxv-tk-picked{color:var(--accent)}.fxv-tk-picked svg{fill:currentColor}.fxv-tk-pickup{color:var(--fxpo-ship-ink,#456D98)}.fxv-tk-online{color:var(--text2)}.fxv-tk-none{color:var(--danger,#B5533C)}.fxv-tk-none svg{stroke-dasharray:2 1.6}.fxv-tk-lottery{color:#B88A2E}.fxv-tk-won{color:#3F8F7A}.fxv-tk-won svg{fill:color-mix(in srgb,currentColor 18%,transparent)}'
  ].join('\n');
  // ── 12. 設定頁新樣式（v2.3.118，TP「換新樣式」）：淺藍／白色整條底色帶，功能不變 ──────────
  // Only restyles and reorders V2's own #configOverlay blocks; every button keeps its own onclick.
@@ -13070,7 +13241,7 @@ try{
 }
 window.fxPaper={read,open}
 })();
-&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.138&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
+&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.139&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
 &lt;/html&gt;"></iframe></template><script>const fxVariant="v2";// This parent persists only the isolated synthetic route, never tokens or business data.
 const fxKey='fanaxy.synthetic.ui.v2329.'+fxVariant;
 window.addEventListener('message',e=>{
@@ -18931,7 +19102,7 @@ window.FANAXY_RELEASE_CONFIG={
  google:{clientId:'572542517903-838346ubpiappoibgm0o5632mr74qplq.apps.googleusercontent.com',emailSha256:'52f55def066a34e70692fd1aff6db13f92a6ded949661c53602761290d716ccf',book:'1wg8vLcBEscfiEC6Cz7CElodBLsHEpFD78Cdzec0czC0',title:'Fanaxy｜受控資料移轉 v2.2.5 測試副本',archiveSheetId:1290947824}
 };
 
-</script><script>// Fanaxy v2.3.138 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
+</script><script>// Fanaxy v2.3.139 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
 // Microsoft: MSAL 4.x redirect login, token cache in localStorage, engine auth session
 // (approved account + drive only). Data: shared browser runtime (OneDrive version chain).
 // Google: optional click-to-connect, open-time source import (read-only, no Gmail scope).
@@ -18956,7 +19127,7 @@ const SCOPES=['https://graph.microsoft.com/User.Read','https://graph.microsoft.c
 const $=id=>document.getElementById(id);
 // v2.3.87: the version, from this file's first line, is shown at the top of the timing panel and (via the build) at
 // the bottom of the home page inside the UI frame.
-const FX_VERSION='v2.3.138';
+const FX_VERSION='v2.3.139';
 // ---- v2.3.77 (A) timing ----
 // ?timing=1 turns the panel on for this device, ?timing=0 off (kept in localStorage because the
 // Microsoft sign-in redirect drops the address query). Times are ms since the page started loading.
@@ -19194,9 +19365,9 @@ addEventListener('message',e=>{const f=document.querySelector('iframe'),m=e.data
 // pile up. Before reading or writing, the account, drive and media folder are checked as the photo service does.
 // v2.3.125: the 回憶 view (相本／照片牆) and each album's layout stay on this device; the cover chosen for an album (fx_album_cover,
 // show id → one of that show's photo references) is shared through the same file, newer side wins per show.
-const PREF_PREFIX='fanaxy_v2_pref:',PREF_AT='fanaxy_v2_pref_at',PREF_KEY_RE=/^fx_(galaxy_view|album_view|album_layout|album_cover|memory_view|album_crop|order_name|artist_crop|artist_photo:[^\u0000]{1,80})$/;
+const PREF_PREFIX='fanaxy_v2_pref:',PREF_AT='fanaxy_v2_pref_at',PREF_KEY_RE=/^fx_(galaxy_view|album_view|album_layout|album_cover|memory_view|album_crop|order_name|lottery|artist_crop|artist_photo:[^\u0000]{1,80})$/;
 const ART_FILE='fanaxy-artist-photos.json',ART_MAX=3.5*1024*1024,PHOTO_RE=/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
-function prefOk(k,v){if(k==='fx_galaxy_view')return v==='list'||v==='map';if(k==='fx_album_view')return v==='book'||v==='wall';if(k==='fx_memory_view')return v==='film'||v==='book'||v==='wall';if(k==='fx_album_crop')return v.length<=300000&&/^\{/.test(v);if(k==='fx_order_name')return v.length<=200000&&/^\{/.test(v);if(k==='fx_album_layout')return v.length<=20000&&/^\{/.test(v);if(k==='fx_album_cover')return v.length<=60000&&/^\{/.test(v);if(k==='fx_artist_crop')return v.length<=20000&&/^\{/.test(v);return v.length<=600000&&PHOTO_RE.test(v);}
+function prefOk(k,v){if(k==='fx_galaxy_view')return v==='list'||v==='map';if(k==='fx_album_view')return v==='book'||v==='wall';if(k==='fx_memory_view')return v==='film'||v==='book'||v==='wall';if(k==='fx_album_crop')return v.length<=300000&&/^\{/.test(v);if(k==='fx_order_name')return v.length<=200000&&/^\{/.test(v);if(k==='fx_lottery')return v.length<=300000&&/^\{/.test(v);if(k==='fx_album_layout')return v.length<=20000&&/^\{/.test(v);if(k==='fx_album_cover')return v.length<=60000&&/^\{/.test(v);if(k==='fx_artist_crop')return v.length<=20000&&/^\{/.test(v);return v.length<=600000&&PHOTO_RE.test(v);}
 function prefGet(k){try{return localStorage.getItem(PREF_PREFIX+k);}catch{return null;}}
 function prefPut(k,v){try{if(v===null)localStorage.removeItem(PREF_PREFIX+k);else localStorage.setItem(PREF_PREFIX+k,v);return true;}catch{return false;}}
 function prefAll(){const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(PREF_PREFIX)){const kk=k.slice(PREF_PREFIX.length),v=localStorage.getItem(k);if(PREF_KEY_RE.test(kk)&&typeof v==='string'&&prefOk(kk,v))o[kk]=v;}}}catch{}return o;}
@@ -19236,6 +19407,26 @@ function nameMerge(remote,local){const R=nameDoc(remote),A={...local.at},names={
   else if(lat>rat){out.names[i]=names[i]?{name:names[i],at:lat}:{del:true,at:lat};toRemote=true;}
   else if(e)out.names[i]=e;}
  return {doc:out,local:{names,at:A},toLocal,toRemote};}
+// v2.3.139 (TP 「購票想加抽選制」「抽選另存小檔」): a show's lottery rounds (抽選) are kept outside the V2 records, as show id →
+// rounds (fx_lottery), shared through their own small file next to the others (fanaxy-lottery.json), newer side wins per show.
+const LOT_FILE='fanaxy-lottery.json',LOT_TIME=/^\d{4}-\d\d-\d\dT\d\d:\d\d$/,LOT_LIM={name:60,elig:120,url:600};
+function lotRounds(l){if(!Array.isArray(l)||l.length<1||l.length>4)return null;const out=[];
+ for(const r of l){if(!r||typeof r!=='object')return null;const o={};
+  for(const k of ['name','elig','url']){const v=r[k]??'';if(typeof v!=='string'||v.length>LOT_LIM[k]||/[<>\u0000-\u001f]/.test(v))return null;o[k]=v;}
+  if(o.url&&!/^https?:\/\//i.test(o.url))return null;
+  for(const k of ['start','end','result','pay']){const v=r[k]??'';if(typeof v!=='string'||(v&&!LOT_TIME.test(v)))return null;o[k]=v;}
+  const st=r.state??'';if(!['','applied','won','lost'].includes(st))return null;o.state=st;out.push(o);}
+ return out;}
+function lotsLocal(){try{const o=JSON.parse(prefGet('fx_lottery')||'{}');if(!o||typeof o!=='object'||Array.isArray(o))return {};const out={};for(const [i,l] of Object.entries(o)){const v=lotRounds(l);if(nameId(i)&&v)out[i]=v;}return out;}catch{return {};}}
+function lotDoc(j){const out={v:1,shows:{}};if(!j||typeof j!=='object')return out;
+ for(const [i,e] of Object.entries(j.shows||{})){if(!nameId(i)||!e||!Number.isSafeInteger(e.at)||e.at<=0)continue;if(e.del===true)out.shows[i]={del:true,at:e.at};else{const r=lotRounds(e.rounds);if(r)out.shows[i]={rounds:r,at:e.at};}}
+ return out;}
+function lotMerge(remote,local){const R=lotDoc(remote),A={...local.at},lots={...local.lots},out={v:1,shows:{}};let toLocal=false,toRemote=false;
+ for(const i of new Set([...Object.keys(R.shows),...Object.keys(lots),...Object.keys(A).filter(x=>x.startsWith('lot:')).map(x=>x.slice(4))])){if(!nameId(i))continue;const e=R.shows[i],lat=A['lot:'+i]||(lots[i]?1:0),rat=e?e.at:0;
+  if(rat>lat){if(e.del){if(lots[i]){delete lots[i];toLocal=true;}}else if(JSON.stringify(lots[i])!==JSON.stringify(e.rounds)){lots[i]=e.rounds;toLocal=true;}A['lot:'+i]=rat;out.shows[i]=e;}
+  else if(lat>rat){out.shows[i]=lots[i]?{rounds:lots[i],at:lat}:{del:true,at:lat};toRemote=true;}
+  else if(e)out.shows[i]=e;}
+ return {doc:out,local:{lots,at:A},toLocal,toRemote};}
 function photosLocal(){const o={};for(const [k,v] of Object.entries(prefAll()))if(k.startsWith('fx_artist_photo:'))o[k.slice(16)]=v;return o;}
 // the clean shape of the shared file; anything else in it is dropped
 function artDoc(j){const out={v:1,crops:{},photos:{},covers:{}};if(!j||typeof j!=='object')return out;
@@ -19291,8 +19482,11 @@ async function artSyncOnce(){await artCheck();let wrote=false;
   if(!m.toRemote)break;if(await artWrite(m.doc,etag,ALB_FILE)){wrote=true;break;}if(i===2)throw Error('ART_CLASH');}
  for(let i=0;i<3;i++){const {etag,doc}=await artRead(NAME_FILE);const m=nameMerge(doc,{names:namesLocal(),at:atAll()});
   if(m.toLocal){const old=prefGet('fx_order_name');prefPut('fx_order_name',Object.keys(m.local.names).length?JSON.stringify(m.local.names):null);atKeep(m.local.at);if(old!==null&&prefGet('fx_order_name')===null)artGone.push('fx_order_name');sendPrefs();}else atKeep(m.local.at);
-  if(!m.toRemote)return wrote?'written':'same';if(await artWrite(m.doc,etag,NAME_FILE))return 'written';}
- throw Error('ART_CLASH');}
+  if(!m.toRemote)break;if(await artWrite(m.doc,etag,NAME_FILE)){wrote=true;break;}if(i===2)throw Error('ART_CLASH');}
+ for(let i=0;i<3;i++){const {etag,doc}=await artRead(LOT_FILE);const m=lotMerge(doc,{lots:lotsLocal(),at:atAll()});
+  if(m.toLocal){const old=prefGet('fx_lottery');prefPut('fx_lottery',Object.keys(m.local.lots).length?JSON.stringify(m.local.lots):null);atKeep(m.local.at);if(old!==null&&prefGet('fx_lottery')===null)artGone.push('fx_lottery');sendPrefs();}else atKeep(m.local.at);
+  if(!m.toRemote)break;if(await artWrite(m.doc,etag,LOT_FILE)){wrote=true;break;}if(i===2)throw Error('ART_CLASH');}
+ return wrote?'written':'same';}
 function artistSync(){if(artBusy){artAgain=true;return artBusy;}
  artBusy=artSyncOnce().catch(e=>{mark('藝人照片同步',code(e));}).finally(()=>{artBusy=null;if(artAgain){artAgain=false;artLater(500);}});return artBusy;}
 function artLater(ms=1500){clearTimeout(artTimer);artTimer=setTimeout(artistSync,ms);}
@@ -19305,11 +19499,13 @@ addEventListener('message',e=>{const f=document.querySelector('iframe'),m=e.data
   else if(m.key.startsWith('fx_artist_photo:')){const n=m.key.slice(16);if(prefGet(m.key)!==m.value)A['photo:'+n]=now;}
   else if(m.key==='fx_order_name'){const old=namesLocal();let nw={};try{nw=m.value?JSON.parse(m.value):{};}catch{return;}if(!nw||typeof nw!=='object'||Array.isArray(nw))return;
    for(const i of new Set([...Object.keys(old),...Object.keys(nw)]))if(nameId(i)&&(old[i]??null)!==(nameVal(nw[i])?nw[i]:null))A['oname:'+i]=now;}
+  else if(m.key==='fx_lottery'){const old=lotsLocal();let nw={};try{nw=m.value?JSON.parse(m.value):{};}catch{return;}if(!nw||typeof nw!=='object'||Array.isArray(nw))return;
+   for(const i of new Set([...Object.keys(old),...Object.keys(nw)]))if(nameId(i)&&JSON.stringify(old[i]??null)!==JSON.stringify(lotRounds(nw[i])??null))A['lot:'+i]=now;}
   else if(m.key==='fx_album_crop'){const old=acropsLocal();let nw={};try{nw=m.value?JSON.parse(m.value):{};}catch{return;}if(!nw||typeof nw!=='object'||Array.isArray(nw))return;
    for(const r of new Set([...Object.keys(old),...Object.keys(nw)]))if(coverRef(r)&&JSON.stringify(old[r]??null)!==JSON.stringify(artCrop(nw[r])??null))A['acrop:'+r]=now;}
   else if(m.key==='fx_album_cover'){const old=coversLocal();let nw={};try{nw=m.value?JSON.parse(m.value):{};}catch{return;}if(!nw||typeof nw!=='object'||Array.isArray(nw))return;
    for(const i of new Set([...Object.keys(old),...Object.keys(nw)]))if(coverId(i)&&(old[i]??null)!==(coverRef(nw[i])?nw[i]:null))A['cover:'+i]=now;}
-  if(prefPut(m.key,m.value)){atKeep(A);if(m.key==='fx_artist_crop'||m.key==='fx_album_cover'||m.key==='fx_album_crop'||m.key==='fx_order_name'||m.key.startsWith('fx_artist_photo:'))artLater();}}
+  if(prefPut(m.key,m.value)){atKeep(A);if(m.key==='fx_artist_crop'||m.key==='fx_album_cover'||m.key==='fx_album_crop'||m.key==='fx_order_name'||m.key==='fx_lottery'||m.key.startsWith('fx_artist_photo:'))artLater();}}
  else if(m.type==='FX_PREF_GET'){sendPrefs();artLater(300);}});
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&document.querySelector('iframe'))artLater(800);});
 addEventListener('message',e=>{const f=document.querySelector('iframe'),m=e.data;if(!f||e.source!==f.contentWindow||!m||m.type!=='FX_CALENDAR')return;
