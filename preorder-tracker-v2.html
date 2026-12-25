@@ -11121,14 +11121,42 @@ var fxPosterArt=(function(){
   // v2.3.119 (TP): a sideways swipe sometimes dragged the whole page. The direction is decided after the first ~8px:
   // sideways → the page is held still (touchmove preventDefault, needs a non-passive listener on iPhone) and the front
   // card follows the finger; up/down → the page scrolls as usual and the swipe is ignored.
-  var sx=null,sy=null,dir='',front=null;
-  stack.addEventListener('touchstart',function(e){var t=e.touches&amp;&amp;e.touches[0];if(!t||e.touches.length&gt;1){sx=null;return;}sx=t.clientX;sy=t.clientY;dir='';front=stack.querySelector('.fxv-card-0');},{passive:true});
+  // v2.3.138 (TP 「滑動不想看到後面的背景～」): the swipe is a carousel. While the poster follows the finger, the next show's
+  // poster (dragging left) or the previous one's (dragging right) comes in right beside it, so the frame is never empty.
+  // On release both slide the rest of the way (or back), and the stack clips them inside its rounded frame.
+  var sx=null,sy=null,dir='',front=null,peek=null,peekSide=0,peekAdded=false,settle=null;
+  function neighbour(side){return up[(stackIdx+(side&lt;0?1:up.length-1))%up.length];}
+  function clearPeek(){if(!peek)return;peek.classList.remove('fxv-peek');peek.style.transition='';peek.style.transform='';if(peekAdded&amp;&amp;peek.parentNode===stack&amp;&amp;!/fxv-card-\d/.test(peek.className))peek.remove();peek=null;peekSide=0;peekAdded=false;}
+  function setPeek(side){if(peek&amp;&amp;peekSide===side)return;clearPeek();var s=neighbour(side);if(!s)return;var ent=posterEntry(cardCache,s,'fxv-card',true),b=ent.b;if(b===front)return;
+   if(!ent.ref&amp;&amp;typeof fxPosterArt!=='undefined')fxPosterArt.show(ent,s.id,false);upgradePoster(ent);
+   if(b.parentNode!==stack){b.className='fxv-card';peekAdded=true;stack.insertBefore(b,cnt.parentNode===stack?cnt:null);}
+   b.classList.add('fxv-peek');b.style.transition='none';peek=b;peekSide=side;}
+  function finishSettle(){if(settle){var f=settle;settle=null;f();}}
+  stack.addEventListener('touchstart',function(e){finishSettle();var t=e.touches&amp;&amp;e.touches[0];if(!t||e.touches.length&gt;1){sx=null;return;}sx=t.clientX;sy=t.clientY;dir='';front=stack.querySelector('.fxv-card-0');},{passive:true});
   stack.addEventListener('touchmove',function(e){if(sx===null||up.length&lt;2)return;var t=e.touches&amp;&amp;e.touches[0];if(!t)return;var dx=t.clientX-sx,dy=t.clientY-sy;
    if(!dir){if(Math.abs(dx)&lt;8&amp;&amp;Math.abs(dy)&lt;8)return;dir=Math.abs(dx)&gt;Math.abs(dy)?'x':'y';}
-   if(dir==='x'){if(e.cancelable)e.preventDefault();if(front){front.style.transition='none';front.style.transform='translateX('+((+front.getAttribute('data-bx')||0)+dx).toFixed(1)+'px)';}}},{passive:false});
-  function endSwipe(e){if(sx===null)return;var t=e.changedTouches&amp;&amp;e.changedTouches[0],dx=t?t.clientX-sx:0,dy=t?t.clientY-sy:0,d=dir||(Math.abs(dx)&gt;Math.abs(dy)?'x':'y');sx=null;dir='';if(front){front.style.transition='';}front=null;layoutStack();
-   if(d!=='x'||up.length&lt;2||Math.abs(dx)&lt;40)return;stackIdx=(stackIdx+(dx&lt;0?1:up.length-1))%up.length;draw();}
-  stack.addEventListener('touchend',endSwipe,{passive:true});stack.addEventListener('touchcancel',function(){sx=null;dir='';if(front){front.style.transition='';}front=null;layoutStack();},{passive:true});
+   if(dir==='x'){if(e.cancelable)e.preventDefault();if(front){var w=stack.clientWidth||front.offsetWidth||0,side=dx&lt;0?-1:1;setPeek(side);
+    front.style.transition='none';front.style.transform='translateX('+((+front.getAttribute('data-bx')||0)+dx).toFixed(1)+'px)';
+    if(peek)peek.style.transform='translateX('+(dx-side*w).toFixed(1)+'px)';}}},{passive:false});
+  function slide(els,done){els.forEach(function(x){x[0].style.transition='transform .24s cubic-bezier(.2,.8,.2,1)';x[0].style.transform='translateX('+x[1].toFixed(1)+'px)';});
+   settle=done;setTimeout(function(){if(settle===done)finishSettle();},260);}
+  function endSwipe(e){if(sx===null)return;var t=e.changedTouches&amp;&amp;e.changedTouches[0],dx=t?t.clientX-sx:0,dy=t?t.clientY-sy:0,d=dir||(Math.abs(dx)&gt;Math.abs(dy)?'x':'y');sx=null;dir='';
+   var f=front,p=peek,side=peekSide,w=stack.clientWidth||(f?f.offsetWidth:0)||0;front=null;
+   if(d!=='x'||up.length&lt;2||Math.abs(dx)&lt;40||!f){
+    if(f&amp;&amp;p&amp;&amp;w){slide([[f,0],[p,-side*w]],function(){f.style.transition='';clearPeek();layoutStack();});}
+    else{if(f)f.style.transition='';clearPeek();layoutStack();}return;}
+   stackIdx=(stackIdx+(dx&lt;0?1:up.length-1))%up.length;
+   // the poster that came in becomes the front card; the old front is kept on screen until it has slid out
+   var added=peekAdded;peek=null;peekSide=0;peekAdded=false;draw();
+   var nf=stack.querySelector('.fxv-card-0'),leaveAdded=false;
+   if(p&amp;&amp;(p!==nf||!w)){p.classList.remove('fxv-peek');p.style.transition='';p.style.transform='';if(added&amp;&amp;p.parentNode===stack&amp;&amp;!/fxv-card-\d/.test(p.className))p.remove();}
+   if(!w||!nf){f.style.transition='';return;}
+   if(f.parentNode!==stack){f.className='fxv-card';leaveAdded=true;stack.insertBefore(f,cnt.parentNode===stack?cnt:null);}
+   f.classList.add('fxv-peek');f.style.transition='none';f.style.transform='translateX('+dx.toFixed(1)+'px)';
+   nf.style.transition='none';nf.style.transform='translateX('+(p===nf?dx-side*w:(dx&lt;0?w:-w)+dx).toFixed(1)+'px)';
+   void nf.offsetWidth;
+   slide([[f,dx&lt;0?-w:w],[nf,0]],function(){f.classList.remove('fxv-peek');f.style.transition='';f.style.transform='';if(leaveAdded&amp;&amp;f.parentNode===stack&amp;&amp;!/fxv-card-\d/.test(f.className))f.remove();nf.style.transition='';layoutStack();});}
+  stack.addEventListener('touchend',endSwipe,{passive:true});stack.addEventListener('touchcancel',function(){sx=null;dir='';if(front){front.style.transition='';}front=null;clearPeek();layoutStack();},{passive:true});
   draw();box.append(stack,info,mini);
   if(W.requestAnimationFrame)W.requestAnimationFrame(layoutStack);
   return box;
@@ -11509,7 +11537,7 @@ var fxPosterArt=(function(){
  // v2.3.136: 即將到來 on top, the next two rows at one fixed height, the ticket status as its own mark.
  // v2.3.136: 即將到來 as one ticket card (D1 text: date, weekday and time on the left, the rest on the right).
  '#fxvTop .fxv-card:not(.fxv-card-0){display:none}#fxvTop .fxv-stack{height:auto;margin:4px 0 0;border-radius:18px 18px 0 0}#fxvTop .fxv-card-0{position:relative;display:block;width:100%}',
- '#fxvTop .fxv-card .fxv-poster{width:100%;border-radius:18px 18px 0 0}#fxvTop .fxv-card-0 .fxv-poster{box-shadow:none}#fxvTop .fxv-stack{overflow:hidden}#fxvTop .fxv-stack-count{left:auto;right:10px;top:auto;bottom:10px;padding:3px 8px;border-radius:10px;background:rgba(10,14,28,.32);color:rgba(255,255,255,.82);font-size:10px;letter-spacing:.04em;box-shadow:none;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}',
+ '#fxvTop .fxv-card .fxv-poster{width:100%;border-radius:18px 18px 0 0}#fxvTop .fxv-card-0 .fxv-poster{box-shadow:none}#fxvTop .fxv-stack{overflow:hidden;isolation:isolate;-webkit-mask-image:-webkit-radial-gradient(white,black);transform:translateZ(0)}#fxvTop .fxv-stack .fxv-poster{border-radius:0}#fxvTop .fxv-card.fxv-peek{display:block!important;position:absolute;left:0;top:0;width:100%;z-index:1}#fxvTop .fxv-stack-count{left:auto;right:10px;top:auto;bottom:10px;padding:3px 8px;border-radius:10px;background:rgba(10,14,28,.32);color:rgba(255,255,255,.82);font-size:10px;letter-spacing:.04em;box-shadow:none;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}',
  '#fxvTop .fxv-stack-info{box-sizing:border-box;width:100%;margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:16px;row-gap:2px;align-items:center;text-align:left;padding:16px 18px 18px;border-radius:0 0 18px 18px;background:var(--surface,#FBFCFC);box-shadow:0 22px 34px -18px rgba(30,45,75,.32)}',
  '#fxvTop .fxv-hero-row{grid-column:1;grid-row:1/span 4;flex-direction:column;align-items:center;justify-content:center;gap:8px;align-self:stretch;padding-right:16px;border-right:1px solid var(--border,#E3E7EC)}',
  '#fxvTop .fxv-hero-date{flex-direction:column;align-items:center;gap:3px}#fxvTop .fxv-hero-date strong{font-size:32px}#fxvTop .fxv-hero-wt{display:flex;align-items:baseline;gap:5px;white-space:nowrap}#fxvTop .fxv-hero-wt i{font-style:normal;color:var(--text2)}#fxvTop .fxv-hero-time{font-family:Arial,Helvetica,sans-serif;font-size:13px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}#fxvTop .fxv-tint .fxv-hero-wt i{color:var(--fxv-ink2)}',
@@ -13042,7 +13070,7 @@ try{
 }
 window.fxPaper={read,open}
 })();
-&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.137&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
+&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.138&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
 &lt;/html&gt;"></iframe></template><script>const fxVariant="v2";// This parent persists only the isolated synthetic route, never tokens or business data.
 const fxKey='fanaxy.synthetic.ui.v2329.'+fxVariant;
 window.addEventListener('message',e=>{
@@ -18903,7 +18931,7 @@ window.FANAXY_RELEASE_CONFIG={
  google:{clientId:'572542517903-838346ubpiappoibgm0o5632mr74qplq.apps.googleusercontent.com',emailSha256:'52f55def066a34e70692fd1aff6db13f92a6ded949661c53602761290d716ccf',book:'1wg8vLcBEscfiEC6Cz7CElodBLsHEpFD78Cdzec0czC0',title:'Fanaxy｜受控資料移轉 v2.2.5 測試副本',archiveSheetId:1290947824}
 };
 
-</script><script>// Fanaxy v2.3.137 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
+</script><script>// Fanaxy v2.3.138 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
 // Microsoft: MSAL 4.x redirect login, token cache in localStorage, engine auth session
 // (approved account + drive only). Data: shared browser runtime (OneDrive version chain).
 // Google: optional click-to-connect, open-time source import (read-only, no Gmail scope).
@@ -18928,7 +18956,7 @@ const SCOPES=['https://graph.microsoft.com/User.Read','https://graph.microsoft.c
 const $=id=>document.getElementById(id);
 // v2.3.87: the version, from this file's first line, is shown at the top of the timing panel and (via the build) at
 // the bottom of the home page inside the UI frame.
-const FX_VERSION='v2.3.137';
+const FX_VERSION='v2.3.138';
 // ---- v2.3.77 (A) timing ----
 // ?timing=1 turns the panel on for this device, ?timing=0 off (kept in localStorage because the
 // Microsoft sign-in redirect drops the address query). Times are ms since the page started loading.
