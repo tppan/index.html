@@ -10510,7 +10510,7 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
  W.fxLayoutApply=function(){css();D.documentElement.classList.toggle('fxu',mode()==='unified');};
  W.fxLayoutApply();
 })();
-&lt;/script&gt;&lt;script&gt;// v2.3.142 (TP 12/25 「藝人頁的照片 好像沒有同步移過來」, 12/27 「還是沒有」): artist photos and crops chosen in one copy of the app
+&lt;/script&gt;&lt;script&gt;// v2.3.142–v2.3.143 (TP 12/25 「藝人頁的照片 好像沒有同步移過來」, 12/27 「還是沒有」): artist photos and crops chosen in one copy of the app
 // (TP's earlier V2 home-screen icon) never reached the shared OneDrive file, so the original-version icon, which now opens
 // V2 with its own storage, shows only the one photo that did. The sync runs by itself but its result was only visible in the
 // timing panel, which a home-screen app cannot turn on. This adds one line and one button to 設定 → 帳號與同步:
@@ -10521,7 +10521,7 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
  var W=window,D=document,last=null,busy=false;
  var WHY={APPROVED_ACCOUNT_UNAVAILABLE:'這台的 Microsoft 登入找不到或不只一個，請到上方重新登入',ACCOUNT_MISMATCH:'登入的帳號和 Fanaxy 的帳號不同',
   ART_DRIVE:'OneDrive 帳號或資料夾核對不符',ART_SIZE:'照片加起來太大，超過同步檔上限',ART_CLASH:'另一台裝置同時在寫，請再按一次',
-  ART_META:'OneDrive 上的同步檔資訊不對',ART_URL:'OneDrive 給的下載位址不對',ART_JSON:'OneDrive 上的同步檔讀不懂',
+  ART_META:'OneDrive 上的同步檔資訊不對',ART_NO_LINK:'OneDrive 沒有給下載位址',ART_URL:'OneDrive 給的下載位址不對',ART_JSON:'OneDrive 上的同步檔讀不懂',
   ART_HTTP_401:'登入已過期，請重新開啟 Fanaxy',ART_HTTP_403:'OneDrive 拒絕存取',ART_HTTP_404:'找不到 OneDrive 資料夾',ART_HTTP_429:'OneDrive 暫時忙碌，稍後再按一次',
   NO_LOGIN:'還沒登入 Microsoft',UNKNOWN:'連線中斷或 OneDrive 沒有回應'};
  function pad(n){return (n&lt;10?'0':'')+n;}
@@ -10532,7 +10532,7 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
   var have='這台有 '+(s.photos|0)+' 張自選藝人照片、'+(s.crops|0)+' 個裁切位置。';
   if(busy)return have+'正在上傳…';
   if(!s.at)return have+'還沒有同步紀錄';
-  return have+'上次同步 '+when(s.at)+(s.ok?' 成功，OneDrive 上有 '+(s.remotePhotos|0)+' 張照片、'+(s.remoteCrops|0)+' 個裁切位置。':' 沒有成功：'+why(s.code)+(s.code?'（'+s.code+'）':'')+'。');}
+  return have+'上次同步 '+when(s.at)+(s.ok?' 成功，OneDrive 上有 '+(s.remotePhotos|0)+' 張照片、'+(s.remoteCrops|0)+' 個裁切位置。':' 沒有成功：'+why(s.code)+(s.code?'（'+s.code+(s.host?'，'+s.host:'')+'）':'')+'。');}
  function css(){if(D.getElementById('fxas-style'))return;var st=D.createElement('style');st.id='fxas-style';st.textContent=
   '.fxas{margin-top:14px;padding-top:12px;border-top:1px solid var(--border,#E2E6EC)}.fxas-t{font-size:13px;font-weight:600;color:var(--text)}'+
   '.fxas-s{margin:4px 0 10px;font-size:12.5px;line-height:1.55;color:var(--text2)}.fxas-b{font:inherit;font-size:13px;font-weight:600;min-height:40px;padding:0 16px;border-radius:10px;border:0;cursor:pointer;color:#fff;background:var(--accent,#384E78)}'+
@@ -10545,7 +10545,7 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
   box.innerHTML='&lt;div class=&quot;fxas-t&quot;&gt;藝人照片同步&lt;/div&gt;&lt;div class=&quot;fxas-s&quot; id=&quot;fxasStatus&quot; aria-live=&quot;polite&quot;&gt;&lt;/div&gt;&lt;button type=&quot;button&quot; class=&quot;fxas-b&quot; id=&quot;fxasBtn&quot;&gt;&lt;/button&gt;';
   b.appendChild(box);D.getElementById('fxasBtn').onclick=function(){if(busy)return;busy=true;draw();try{W.parent.postMessage({type:'FX_ART_SYNC_NOW'},'*');}catch(e){busy=false;}draw();};draw();}
  W.addEventListener('message',function(e){var m=e.data;if(e.source!==W.parent||!m||m.type!=='FX_ART_SYNC_STATUS')return;
-  var s=m.status;if(s&amp;&amp;typeof s==='object')last={at:+s.at||0,ok:s.ok===true,code:typeof s.code==='string'?s.code.slice(0,40):'',photos:+s.photos||0,crops:+s.crops||0,remotePhotos:+s.remotePhotos||0,remoteCrops:+s.remoteCrops||0};
+  var s=m.status;if(s&amp;&amp;typeof s==='object')last={at:+s.at||0,ok:s.ok===true,code:typeof s.code==='string'?s.code.slice(0,40):'',host:typeof s.host==='string'&amp;&amp;/^[a-z0-9.-]{1,120}$/i.test(s.host)?s.host:'',photos:+s.photos||0,crops:+s.crops||0,remotePhotos:+s.remotePhotos||0,remoteCrops:+s.remoteCrops||0};
   if(m.done)busy=false;draw();});
  function ask(){try{W.parent.postMessage({type:'FX_ART_SYNC_GET'},'*');}catch(e){}}
  if(typeof W.openConfig==='function'&amp;&amp;!W.openConfig._fxas){var o=W.openConfig;W.openConfig=function(){var r=o.apply(this,arguments);mount();ask();return r;};W.openConfig._fxas=true;}
@@ -13405,7 +13405,7 @@ try{
 }
 window.fxPaper={read,open}
 })();
-&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.142&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
+&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.143&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
 &lt;/html&gt;"></iframe></template><script>const fxVariant="v2";// This parent persists only the isolated synthetic route, never tokens or business data.
 const fxKey='fanaxy.synthetic.ui.v2329.'+fxVariant;
 window.addEventListener('message',e=>{
@@ -19266,7 +19266,7 @@ window.FANAXY_RELEASE_CONFIG={
  google:{clientId:'572542517903-838346ubpiappoibgm0o5632mr74qplq.apps.googleusercontent.com',emailSha256:'52f55def066a34e70692fd1aff6db13f92a6ded949661c53602761290d716ccf',book:'1wg8vLcBEscfiEC6Cz7CElodBLsHEpFD78Cdzec0czC0',title:'Fanaxy｜受控資料移轉 v2.2.5 測試副本',archiveSheetId:1290947824}
 };
 
-</script><script>// Fanaxy v2.3.142 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
+</script><script>// Fanaxy v2.3.143 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
 // Microsoft: MSAL 4.x redirect login, token cache in localStorage, engine auth session
 // (approved account + drive only). Data: shared browser runtime (OneDrive version chain).
 // Google: optional click-to-connect, open-time source import (read-only, no Gmail scope).
@@ -19291,7 +19291,7 @@ const SCOPES=['https://graph.microsoft.com/User.Read','https://graph.microsoft.c
 const $=id=>document.getElementById(id);
 // v2.3.87: the version, from this file's first line, is shown at the top of the timing panel and (via the build) at
 // the bottom of the home page inside the UI frame.
-const FX_VERSION='v2.3.142';
+const FX_VERSION='v2.3.143';
 // ---- v2.3.77 (A) timing ----
 // ?timing=1 turns the panel on for this device, ?timing=0 off (kept in localStorage because the
 // Microsoft sign-in redirect drops the address query). Times are ms since the page started loading.
@@ -19620,10 +19620,14 @@ async function artCheck(){const j=async p=>{const r=await artGraph(p);if(!r.ok)t
  const [a,d,m]=await Promise.all([j('/me?$select=id'),j('/me/drive?$select=id,driveType'),j('/me/drive/items/'+encodeURIComponent(C.identity.mediaFolderId)+'?$select=id,name,folder,parentReference')]);
  if(a.id!==C.approvedDrive.accountId||d.id!==C.approvedDrive.driveId||d.driveType!=='personal'||m.id!==C.identity.mediaFolderId||m.name!==C.identity.mediaFolderName||!m.folder||m.parentReference?.driveId!==C.approvedDrive.driveId||m.parentReference?.id!==C.approvedDrive.rootId)throw Error('ART_DRIVE');}
 const ART_ITEM=(f=ART_FILE)=>'/me/drive/items/'+encodeURIComponent(C.identity.mediaFolderId)+':/'+f;
-async function artRead(f=ART_FILE){const r=await artGraph(ART_ITEM(f)+'?$select=id,eTag,size,file,parentReference,@microsoft.graph.downloadUrl');
+// v2.3.143 (TP 12/28: still ART_URL after v2.3.142): personal OneDrive leaves @microsoft.graph.downloadUrl out when $select is
+// used, so the link was missing and every read failed. The item is now read whole, as the poster reader does; the host is kept
+// (host name only) so 設定 can show it if OneDrive ever hands out another one.
+let artHost='';
+async function artRead(f=ART_FILE){const r=await artGraph(ART_ITEM(f));
  if(r.status===404)return {etag:null,doc:{v:1,crops:{},photos:{}}};if(!r.ok)throw Error('ART_HTTP_'+r.status);const m=await r.json(),u=m['@microsoft.graph.downloadUrl'];
  if(m.parentReference?.id!==C.identity.mediaFolderId||m.parentReference?.driveId!==C.approvedDrive.driveId||!m.file||!(m.size>0&&m.size<=4*1024*1024)||typeof m.eTag!=='string')throw Error('ART_META');
- let h;try{h=new URL(u);}catch{throw Error('ART_URL');}
+ if(typeof u!=='string'||!u){artHost='';throw Error('ART_NO_LINK');}let h;try{h=new URL(u);}catch{artHost='';throw Error('ART_URL');}artHost=/^[a-z0-9.-]{1,120}$/i.test(h.hostname)?h.hostname:'';
 // v2.3.142: personal OneDrive now hands out downloads from my.microsoftpersonalcontent.com (the poster reader already allowed it).
 // This check refused it, so once fanaxy-artist-photos.json existed (12/22) every read failed with ART_URL and the whole sync stopped:
 // artist photos and crops, album crops, order names and 抽選 never reached OneDrive from any device. Same hosts as the engine now.
@@ -19659,8 +19663,8 @@ async function artSyncOnce(){await artCheck();let wrote=false;const errs=[];
  return wrote?'written':'same';}
 // v2.3.142: the last result is kept on this device and shown in 設定 → 帳號與同步 (only counts, a time and a code).
 const ART_STAT='fanaxy_v2_art_sync';let artRemote={photos:0,crops:0};
-function artStatus(){let s={};try{s=JSON.parse(localStorage.getItem(ART_STAT)||'{}')||{};}catch{}return {at:+s.at||0,ok:s.ok===true,code:typeof s.code==='string'?s.code:'',photos:Object.keys(photosLocal()).length,crops:Object.keys(cropsLocal()).length,remotePhotos:+s.remotePhotos||0,remoteCrops:+s.remoteCrops||0};}
-function artStatusSave(ok,c){try{localStorage.setItem(ART_STAT,JSON.stringify({at:Date.now(),ok,code:ok?'':c,remotePhotos:artRemote.photos,remoteCrops:artRemote.crops}));}catch{}}
+function artStatus(){let s={};try{s=JSON.parse(localStorage.getItem(ART_STAT)||'{}')||{};}catch{}return {at:+s.at||0,ok:s.ok===true,code:typeof s.code==='string'?s.code:'',host:typeof s.host==='string'?s.host:'',photos:Object.keys(photosLocal()).length,crops:Object.keys(cropsLocal()).length,remotePhotos:+s.remotePhotos||0,remoteCrops:+s.remoteCrops||0};}
+function artStatusSave(ok,c){try{localStorage.setItem(ART_STAT,JSON.stringify({at:Date.now(),ok,code:ok?'':c,host:!ok&&c==='ART_URL'?artHost:'',remotePhotos:artRemote.photos,remoteCrops:artRemote.crops}));}catch{}}
 function artStatusSend(done){document.querySelector('iframe')?.contentWindow?.postMessage({type:'FX_ART_SYNC_STATUS',status:artStatus(),done:!!done},'*');}
 function artistSync(){if(artBusy){artAgain=true;return artBusy;}
  artBusy=artSyncOnce().then(()=>artStatusSave(true,''),e=>{mark('藝人照片同步',code(e));artStatusSave(false,code(e));}).finally(()=>{artBusy=null;artStatusSend(!artAgain);if(artAgain){artAgain=false;artLater(500);}});return artBusy;}
