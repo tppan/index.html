@@ -9853,6 +9853,7 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
   +'.fxs-kvs{margin-top:12px}'
   +'.fxs-kv{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 0;border-top:1px solid rgba(242,245,247,.1);font-size:13px;color:#A9B6C4}'
   +'.fxs-kv&gt;span{flex:none}'
+  +'.fxs-kv b small.fxs-twd{display:block;font-size:11.5px;font-weight:600;color:#A9B6C4;margin-top:2px}'
   +'.fxs-kv b{font-size:15px;color:#F2F5F7;text-align:right;min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}'
   +'.fxs-kv.off b{font-weight:400;color:#A9B6C4}'
   +'.fxs-kv.tk b{color:#E3C27A}'
@@ -10065,7 +10066,8 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
   if(!isLive&amp;&amp;c.pickupSeq)d+=kv('取票序號','&lt;span class=&quot;fxl-mono&quot;&gt;'+e(c.pickupSeq)+'&lt;/span&gt;');
   var price=num(c.price),ship=num(c.shipFee);
   // Spending: only the ticket price; a delivery fee shows only for online live shows.
-  d+=price?kv('票價',e(money(price,c.currency))):kv('票價','還沒填',true);
+  // v2.3.146: a foreign-currency ticket with a rate shows its 台幣, the original amount small under it
+  var twdl=price&amp;&amp;window.fxFx?window.fxFx.showLine(c):'';d+=price?kv('票價',twdl?e(twdl)+'&lt;small class=&quot;fxs-twd&quot;&gt;'+e(money(price,c.currency))+'&lt;/small&gt;':e(money(price,c.currency))):kv('票價','還沒填',true);
   if(isLive&amp;&amp;ship)d+=kv('寄送費',e(money(ship,c.currency)));
   d+='&lt;/div&gt;';
   var a=[c.date?act('addToCalendar('+id+&quot;,'show')&quot;,'加入行事曆',ICON.cal).replace('class=&quot;fxl-act&quot;','class=&quot;fxl-act gold&quot;'):''];
@@ -10776,7 +10778,7 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
  // artist photo and the 星圖／清單 choice were lost on every reload (TP 「藝人圖片好像沒辦法裁切」). These keys are now
  // also handed to the outer page, which keeps them on this device and gives them back when the page opens.
  // v2.3.125: the 回憶 相本／照片牆 choice, each album's layout and its chosen cover go the same way (album_cover is also shared between devices).
- var PREF_RE=/^fx_(galaxy_view|album_view|album_layout|album_cover|memory_view|album_crop|order_name|lottery|recap_style|artist_crop|artist_photo:[^\u0000]{1,80})$/;
+ var PREF_RE=/^fx_(galaxy_view|album_view|album_layout|album_cover|memory_view|album_crop|order_name|lottery|fx|recap_style|artist_crop|artist_photo:[^\u0000]{1,80})$/;
  function store(k,v){var r=null;try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){}
   if(v!==undefined&amp;&amp;PREF_RE.test(k)){try{W.parent.postMessage({type:'FX_PREF_SET',key:k,value:v===null?null:String(v)},'*');}catch(e){}}
   return r;}
@@ -11118,12 +11120,15 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
  // and the personal parts of classified orders (not 演唱會／待分類) by order date. Shipping moved from a ticket to merch is
  // not shifted here, so these can differ slightly from the totals. Currencies are never converted.
  var CATN=['周邊／專輯','演唱會','會員會籍','其他'];
+ // v2.3.146 (TP 「先來把換匯做起來」): an item in 日圓／韓圜／美金 that has a rate (or a 實付台幣) counts in 台幣; its own
+ // currency and amount stay in orig. One without stays in its own currency.
+ function fx(it,key,total){if(it.cur==='TWD'||!W.fxFx)return it;var f=W.fxFx.factor(key,it.cur,total);if(f==null)return it;it.orig={cur:it.cur,amount:it.amount};it.cur='TWD';it.amount=Math.round(it.amount*f);return it;}
  function spendItems(){
   var out=[];
   (W.concertData||[]).forEach(function(c){if(!c||(c.status!=='picked'&amp;&amp;c.status!=='pickup'))return;var d=ymd(c.date);if(!d||!Number.isSafeInteger(c.price)||c.price&lt;=0||!c.currency)return;
-   out.push({kind:'ticket',d:d,cur:c.currency,cat:'演唱會',amount:c.price,artists:splitArtists(c.artist),show:c});});
+   out.push(fx({kind:'ticket',d:d,cur:c.currency,cat:'演唱會',amount:c.price,artists:splitArtists(c.artist),show:c},'c'+c.id,c.price));});
   (W.data||[]).forEach(function(o){var a=o&amp;&amp;o.allocation;if(!a||!o.currency||o.cancelled)return;var d=ymd(o.date);if(!d)return;
-   function add(cat,n){if(!Number.isSafeInteger(n)||n&lt;=0||cat==='演唱會'||cat==='待分類')return;out.push({kind:'order',d:d,cur:o.currency,cat:CATN.indexOf(cat)&lt;0?'其他':cat,amount:n,store:String(o.shop||'').trim()||'未填店家'});}
+   function add(cat,n){if(!Number.isSafeInteger(n)||n&lt;=0||cat==='演唱會'||cat==='待分類')return;out.push(fx({kind:'order',d:d,cur:o.currency,cat:CATN.indexOf(cat)&lt;0?'其他':cat,amount:n,store:String(o.shop||'').trim()||'未填店家'},'o'+o.id,o.amount));}
    if(a.mode==='whole'){if(a.owner==='personal')add(a.category,o.amount);}
    else if(Array.isArray(a.parts))a.parts.forEach(function(p){if(p&amp;&amp;p.owner==='personal')add(p.category,p.amount);});});
   return out;
@@ -11607,7 +11612,7 @@ var fxPosterArt=(function(){
   if(tot&gt;0){var bar=el('div','fxv-split');[[merch,'m'],[show,'s'],[other,'o']].forEach(function(p){if(p[0]&gt;0){var i=el('span','fxv-split-'+p[1]);i.style.flex=String(p[0]);bar.appendChild(i);}});sec.appendChild(bar);
    var lg=el('div','fxv-legend');[['周邊',merch,'m'],['演唱會',show,'s'],['其他',other,'o']].forEach(function(p){if(p[1]&gt;0){var s=el('span');s.innerHTML='&lt;i class=&quot;fxv-split-'+p[2]+'&quot;&gt;&lt;/i&gt;'+p[0]+' '+esc(money(p[1],cur));lg.appendChild(s);}});sec.appendChild(lg);}
   var others={};items.forEach(function(i){if(i.cur!==cur&amp;&amp;i.d.getFullYear()*12+i.d.getMonth()===ym)others[i.cur]=(others[i.cur]||0)+i.amount;});
-  var ok=Object.keys(others);if(ok.length)sec.appendChild(el('div','fxv-spend-other','另有 '+ok.map(function(c){return money(others[c],c);}).join('、')+'（不換匯）'));
+  var ok=Object.keys(others);if(ok.length)sec.appendChild(el('div','fxv-spend-other','另有 '+ok.map(function(c){return money(others[c],c);}).join('、')));
   return sec;
  }
  var home0=W.renderHome;
@@ -11714,17 +11719,28 @@ var fxPosterArt=(function(){
   return s+'&lt;/svg&gt;';
  }
  function statsSection(en,zh,right,body){var s=el('section','fxv-ss'),h=el('div','fxv-head');h.innerHTML='&lt;div&gt;&lt;span class=&quot;fxc-kick&quot;&gt;'+starSvg(8)+'&lt;span&gt;'+en+'&lt;/span&gt;&lt;/span&gt;&lt;h2&gt;'+zh+'&lt;/h2&gt;&lt;/div&gt;'+(right?'&lt;span class=&quot;fxv-more&quot;&gt;'+esc(right)+'&lt;/span&gt;':'');s.appendChild(h);if(typeof body==='string'){var w=el('div');w.innerHTML=body;s.appendChild(w);}else s.appendChild(body);return s;}
+ // v2.3.146: the verified yearly totals are per currency. A foreign currency whose items that year all have a rate is
+ // folded into 台幣 with the rate its items give (their 台幣 sum ÷ their own sum, per category where there are items);
+ // a currency with any item still without a rate stays apart, as before.
+ var fxNote='';
+ function foldFx(yv,items,y){yv=JSON.parse(JSON.stringify(yv||{}));var its=items.filter(function(i){return i.d.getFullYear()===y;});var cs={};its.forEach(function(i){var c=i.orig?i.orig.cur:i.cur;if(c!=='TWD')cs[c]=1;});
+  function ratio(c,cat){var a=0,b=0;its.forEach(function(i){if(i.orig&amp;&amp;i.orig.cur===c&amp;&amp;(!cat||i.cat===cat)){a+=i.amount;b+=i.orig.amount;}});return b&gt;0?a/b:null;}
+  Object.keys(cs).forEach(function(c){if(its.some(function(i){return i.cur===c;}))return;var all=ratio(c);if(all==null)return;
+   function mv(o,cat){if(!o||!o[c])return;var r=ratio(c,cat);o.TWD=(o.TWD||0)+Math.round(o[c]*(r==null?all:r));delete o[c];}
+   mv(yv.tickets,'演唱會');Object.keys(yv.categories||{}).forEach(function(k){mv(yv.categories[k],k);});});
+  return yv;}
  function renderStats(){
+  fxNote=spendItems().some(function(i){return i.orig;})?'外幣用每筆紀錄當天的匯率（或實付台幣）換成台幣；還沒有匯率的另外列出。':'';
   if(!statsPage)return;
   var x=snap(),items=spendItems(),ys={},now=new Date();
   Object.keys((x&amp;&amp;x.years)||{}).forEach(function(y){if(/^\d{4}$/.test(y))ys[y]=1;});items.forEach(function(i){ys[i.d.getFullYear()]=1;});
   var years=Object.keys(ys).map(Number).sort();if(!years.length)years=[now.getFullYear()];
   if(!statsYear||years.indexOf(statsYear)&lt;0)statsYear=years.indexOf(now.getFullYear())&gt;=0?now.getFullYear():years[years.length-1];
   var y=statsYear,cur=mainCur(items.filter(function(i){return i.d.getFullYear()===y;}).length?items.filter(function(i){return i.d.getFullYear()===y;}):items);
-  var yv=(x&amp;&amp;x.years&amp;&amp;x.years[String(y)])||{},tot={},cats={};
+  var yv=foldFx((x&amp;&amp;x.years&amp;&amp;x.years[String(y)])||{},items,y),tot={},cats={};
   Object.keys(yv.tickets||{}).forEach(function(c){tot[c]=(tot[c]||0)+(yv.tickets[c]||0);if(c===cur)cats['演唱會']=(cats['演唱會']||0)+yv.tickets[c];});
   Object.keys(yv.categories||{}).forEach(function(k){var m=yv.categories[k]||{};Object.keys(m).forEach(function(c){tot[c]=(tot[c]||0)+(m[c]||0);if(c===cur){var kk=CATN.indexOf(k)&lt;0&amp;&amp;k!=='待分類'?'其他':k;cats[kk]=(cats[kk]||0)+m[c];}});});
-  var prevV=(x&amp;&amp;x.years&amp;&amp;x.years[String(y-1)])||{},prevTot=0;Object.keys(prevV.tickets||{}).forEach(function(c){if(c===cur)prevTot+=prevV.tickets[c]||0;});Object.keys(prevV.categories||{}).forEach(function(k){prevTot+=((prevV.categories[k]||{})[cur])||0;});
+  var prevV=foldFx((x&amp;&amp;x.years&amp;&amp;x.years[String(y-1)])||{},items,y-1),prevTot=0;Object.keys(prevV.tickets||{}).forEach(function(c){if(c===cur)prevTot+=prevV.tickets[c]||0;});Object.keys(prevV.categories||{}).forEach(function(k){prevTot+=((prevV.categories[k]||{})[cur])||0;});
   var inner=statsPage.querySelector('.fxv-stats-inner');inner.innerHTML='';
   var top=el('div','fxv-stats-top'),back=el('button','fxc-backlink');back.type='button';back.setAttribute('aria-label','返回首頁');back.innerHTML='&lt;svg width=&quot;22&quot; height=&quot;22&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.7&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;m14 6-6 6 6 6&quot;/&gt;&lt;/svg&gt;&lt;span&gt;首頁&lt;/span&gt;';back.onclick=function(){W.fxCloseStats();};
   var tr=el('div','fxv-stats-title');tr.appendChild(el('h1','fxc-page-title','花費統計'));
@@ -11733,7 +11749,7 @@ var fxPosterArt=(function(){
   var hero=el('section','fxv-ss fxv-total'),k=el('span','fxc-kick');k.innerHTML=starSvg(8)+'&lt;span&gt;'+y+' TOTAL&lt;/span&gt;';
   var main=el('div','fxv-spend-total');main.innerHTML='&lt;small&gt;'+esc(SYM[cur]||cur)+'&lt;/small&gt;&lt;strong&gt;'+Math.round(tot[cur]||0).toLocaleString('en-US')+'&lt;/strong&gt;';
   var notes=[];if(prevTot&amp;&amp;tot[cur]){var pc=Math.round(((tot[cur]-prevTot)/prevTot)*100);notes.push('比 '+(y-1)+(pc&gt;=0?' 多 ':' 少 ')+Math.abs(pc)+'%');}
-  Object.keys(tot).filter(function(c){return c!==cur&amp;&amp;tot[c]&gt;0;}).forEach(function(c){notes.push('另有 '+money(tot[c],c)+' 未換算');});
+  Object.keys(tot).filter(function(c){return c!==cur&amp;&amp;tot[c]&gt;0;}).forEach(function(c){notes.push('另有 '+money(tot[c],c));});
   hero.append(k,main);if(notes.length)hero.appendChild(el('div','fxv-spend-diff',notes.join('  ·  ')));inner.appendChild(hero);
   inner.appendChild(statsSection('MONTHLY','每月花費','',monthBars(items,cur,y)));
   inner.appendChild(statsSection('BY CATEGORY','分類比例','',donut(cats,cur)));
@@ -11742,7 +11758,7 @@ var fxPosterArt=(function(){
   inner.appendChild(statsSection('TOP SHOWS','票價最高的場次','',topShows(y)));
   inner.appendChild(statsSection('BY STORE','購買平台','星球越大花越多',storeBubbles(items,cur,y)));
   var pend=[];if(yv.pendingOrders)pend.push(yv.pendingOrders+' 筆訂單還沒分類');if(yv.missingFees)pend.push(yv.missingFees+' 場演唱會沒填寄送費');
-  inner.appendChild(el('p','fxv-note',(pend.length?'還沒算進去：'+pend.join('、')+'。':'')+'總額和分類是個人花費（已取票／待取票場次的票價＋已分類的個人訂單，不含代買）。每月、排行和平台依每筆紀錄計算，沒有計入改算周邊的運費，可能和總額有些微差異。各幣別分開計算，不換匯。'));
+  inner.appendChild(el('p','fxv-note',(pend.length?'還沒算進去：'+pend.join('、')+'。':'')+'總額和分類是個人花費（已取票／待取票場次的票價＋已分類的個人訂單，不含代買）。每月、排行和平台依每筆紀錄計算，沒有計入改算周邊的運費，可能和總額有些微差異。'+(fxNote||'各幣別分開計算，不換匯。')));
  }
  W.fxOpenStats=function(){
   if(!statsPage){statsPage=el('div','fxv-stats');statsPage.id='fxvStats';statsPage.setAttribute('role','dialog');statsPage.setAttribute('aria-label','花費統計');statsPage.appendChild(el('div','fxv-stats-inner'));D.body.appendChild(statsPage);
@@ -12171,7 +12187,7 @@ var fxPosterArt=(function(){
    /* v2.3.135 (TP 「圓圈圈想要放在下面 只有目前狀態有顯示文字」): the circles at the bottom, only the current one named */
    '&lt;span class=&quot;fxpo2-prog fxpo2-'+st+(n?' fxpo2-late':'')+'&quot; style=&quot;--fxpo2-fill:'+((STEP[st]-1)*36)+'px&quot;&gt;&lt;span class=&quot;fxpo2-st fxpo2-st-'+st+'&quot; hidden&gt;'+LABEL[st]+'&lt;/span&gt;'+bar+'&lt;/span&gt;'+
    '&lt;/span&gt;'+
-   '&lt;span class=&quot;fxpo2-side&quot;&gt;&lt;span class=&quot;fxpo2-when'+(n?' fxpo2-is-late':'')+'&quot;&gt;'+esc(whenTxt)+'&lt;/span&gt;'+'&lt;span class=&quot;fxpo2-money&quot;&gt;'+pay+(m?'&lt;span class=&quot;fxpo2-amt&quot;&gt;'+esc(m)+'&lt;/span&gt;':'')+'&lt;/span&gt;&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;';}
+   '&lt;span class=&quot;fxpo2-side&quot;&gt;&lt;span class=&quot;fxpo2-when'+(n?' fxpo2-is-late':'')+'&quot;&gt;'+esc(whenTxt)+'&lt;/span&gt;'+'&lt;span class=&quot;fxpo2-money&quot;&gt;'+pay+(function(){var t=W.fxFx&amp;&amp;m?W.fxFx.orderLine(d):'';return m?(t?'&lt;span class=&quot;fxpo2-amt&quot;&gt;'+esc(t)+'&lt;/span&gt;&lt;span class=&quot;fxpo2-twd&quot;&gt;'+esc(m)+'&lt;/span&gt;':'&lt;span class=&quot;fxpo2-amt&quot;&gt;'+esc(m)+'&lt;/span&gt;'):'';})()+'&lt;/span&gt;&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;';}
  W.fxpoRenderList=function(list){
   return list.map(function(d,i){return row(d,list.length===1?'one':i===0?'first':i===list.length-1?'last':'mid');}).join('');};
  W.fxPreorder2Test={late:late,when:when,title:title,picRef:picRef,stOf:stOf,md:md,nameOf:nameOf,setName:setName};
@@ -13490,7 +13506,203 @@ try{
 }
 window.fxPaper={read,open}
 })();
-&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.145&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
+&lt;/script&gt;&lt;script&gt;// v2.3.146 (TP 12/28 「好呀~ 先來把換匯做起來 再來修細節」): orders and tickets paid in 日圓／韓圜／美金 are also counted in 台幣.
+// Plan agreed earlier: each record keeps the rate of its own day (fetched by itself, editable) and can have a 實付台幣 that
+// overrides the rate (for the exact card amount); older records get their rate only
+// when 設定 → 換匯 「補上舊紀錄的匯率」 is pressed.
+// Nothing goes into the V2 records: each record's rate is kept as record key → entry (fx_fx; o12 = order 12, c5 = show 5),
+// shared between devices through a small file by the outer page (fanaxy-fx.json), newer side wins per record. The outer
+// page also fetches the rates (mid-market daily rates; this page itself may not go online).
+(function(){
+ 'use strict';
+ var W=window,D=document;
+ var CURS=['JPY','KRW','USD'],NAME={JPY:'日圓',KRW:'韓圜',USD:'美金'};
+ // records dated from this day get their rate by themselves; older ones wait for 設定's button (TP confirms first)
+ function autoFrom(){return typeof W.__fxAutoFrom==='string'?W.__fxAutoFrom:'2026-12-29';}
+ function pstore(k,v){if(typeof W.fxStore==='function')return W.fxStore(k,v);try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){}return null;}
+ function okKey(k){return typeof k==='string'&amp;&amp;/^[oc][1-9]\d{0,8}$/.test(k);}
+ function ymd(s){var m=/^(\d{4})-(\d\d)-(\d\d)/.exec(String(s||''));return m?m[1]+'-'+m[2]+'-'+m[3]:'';}
+ // the same clean shape as the outer page keeps (same key order, so the two compare equal)
+ function clean(e){if(!e||typeof e!=='object'||CURS.indexOf(e.cur)&lt;0)return null;var o={cur:e.cur},r=Number(e.rate);
+  if(isFinite(r)&amp;&amp;r&gt;0&amp;&amp;r&lt;1000)o.rate=Math.round(r*1e6)/1e6;var d=ymd(e.d);if(d&amp;&amp;d===String(e.d))o.d=d;o.src=e.src==='manual'?'manual':'auto';
+  var t=Number(e.twd);if(Number.isSafeInteger(t)&amp;&amp;t&gt;0&amp;&amp;t&lt;1e10)o.twd=t;return o.rate||o.twd?o:null;}
+ function all(){try{var o=JSON.parse(pstore('fx_fx')||'{}');return o&amp;&amp;typeof o==='object'&amp;&amp;!Array.isArray(o)?o:{};}catch(e){return {};}}
+ // like the lottery (v2.3.144): until the outer page has sent the saved settings (or 8 seconds have passed), changes wait,
+ // so an early write can never wipe the rates kept on this device
+ var loaded=W.parent===W,queue=[];
+ function ready(){if(loaded)return;loaded=true;queue.splice(0).forEach(function(x){try{put(x[0],x[1]);}catch(e){}});setTimeout(auto,300);}
+ W.addEventListener('message',function(e){var m=e.data;if(e.source===W.parent&amp;&amp;m&amp;&amp;m.type==='FX_PREFS'){setTimeout(ready,0);
+  if(m.prefs&amp;&amp;Object.prototype.hasOwnProperty.call(m.prefs,'fx_fx'))setTimeout(redraw,0);}});
+ setTimeout(ready,8000);
+ function get(k){return okKey(k)?clean(all()[k]):null;}
+ function put(k,e){if(!okKey(k))return false;if(!loaded){queue.push([k,e]);return true;}var a=all(),c=e?clean(e):null;
+  if(JSON.stringify(a[k]?clean(a[k]):null)===JSON.stringify(c))return false;if(c)a[k]=c;else delete a[k];
+  pstore('fx_fx',Object.keys(a).length?JSON.stringify(a):null);return true;}
+
+ // ── rates, asked of the outer page ──
+ var asks={},seq=0;
+ W.addEventListener('message',function(e){var m=e.data;if(e.source!==W.parent||!m||m.type!=='FX_RATE'||!asks[m.id])return;var f=asks[m.id];delete asks[m.id];
+  var r=Number(m.rate);f(m.ok&amp;&amp;isFinite(r)&amp;&amp;r&gt;0&amp;&amp;r&lt;1000?{rate:r,d:ymd(m.d)||''}:{code:typeof m.code==='string'?m.code.replace(/[^A-Z0-9_]/g,'').slice(0,30):'UNKNOWN'});});
+ function rate(cur,day){return new Promise(function(res){if(CURS.indexOf(cur)&lt;0||!ymd(day)){res({code:'BAD'});return;}var id=++seq;asks[id]=res;
+  try{W.parent.postMessage({type:'FX_RATE_GET',id:id,cur:cur,date:ymd(day)},'*');}catch(e){delete asks[id];res({code:'NO_HOST'});return;}
+  setTimeout(function(){if(asks[id]){delete asks[id];res({code:'TIMEOUT'});}},40000);});}
+ var WHY={OLD:'2024 年 3 月以前沒有匯率資料，請自己填匯率或實付台幣',NONE:'找不到那幾天的匯率',NET:'連不上匯率資料',TIMEOUT:'匯率資料沒有回應',NO_HOST:'這個頁面不能抓匯率',BAD:'日期或幣別不對'};
+ function why(c){return WHY[c]||WHY.NET;}
+
+ // ── records ──
+ function orders(){return Array.isArray(W.data)?W.data:(typeof data!=='undefined'&amp;&amp;Array.isArray(data)?data:[]);}
+ function shows(){return Array.isArray(W.concertData)?W.concertData:(typeof concertData!=='undefined'&amp;&amp;Array.isArray(concertData)?concertData:[]);}
+ // the day a ticket's rate is taken from: the general sale, else the member presale, else the show itself
+ function showDay(c){return ymd(c.saleDate)||ymd(c.memberStart)||ymd(c.presaleDate)||ymd(c.date);}
+ function recs(){var out=[];
+  orders().forEach(function(o){if(!o||o.cancelled||CURS.indexOf(o.currency)&lt;0)return;var a=Number(o.amount);if(!isFinite(a)||a&lt;=0)return;out.push({k:'o'+o.id,cur:o.currency,total:a,day:ymd(o.date),name:o.store||o.items||'訂單'});});
+  shows().forEach(function(c){if(!c||CURS.indexOf(c.currency)&lt;0)return;var a=Number(c.price);if(!isFinite(a)||a&lt;=0)return;out.push({k:'c'+c.id,cur:c.currency,total:a,day:showDay(c),name:c.name||'演出'});});
+  return out.filter(function(r){return okKey(r.k);});}
+ // how many 台幣 one unit of the record's amount is: 實付台幣 ÷ amount when given, else the rate. null = 未換匯.
+ function factor(k,cur,total){if(cur==='TWD')return 1;var e=get(k);if(!e||e.cur!==cur)return null;if(e.twd&amp;&amp;Number(total)&gt;0)return e.twd/Number(total);return e.rate||null;}
+ function twd(k,cur,amount,total){var f=factor(k,cur,total==null?amount:total);return f==null?null:Math.round(Number(amount)*f);}
+ function nt(n){return 'NT$ '+Math.round(n).toLocaleString('en-US');}
+ function short(d){var m=/^\d{4}-(\d\d)-(\d\d)$/.exec(d||'');return m?(+m[1])+'/'+(+m[2]):'';}
+ // TP 12/29 「感覺不需要未換匯這個狀態 有換匯金額就顯示台幣 尚未換匯就顯示原始貨幣金額就好」: the record's 台幣 amount
+ // (「NT$ 3,120」), or '' when it has none yet, so the original amount shows as before
+ function line(k,cur,total){if(cur==='TWD'||CURS.indexOf(cur)&lt;0)return '';var e=get(k);if(!e||e.cur!==cur)return '';
+  if(e.twd)return nt(e.twd);return nt(Number(total)*e.rate);}
+ function detail(k,cur,total){var e=get(k);if(!e||e.cur!==cur)return '';if(e.twd)return '實刷金額'+(e.rate?' · 匯率 '+e.rate+(e.d?'（'+short(e.d)+'）':''):'');return '匯率 '+e.rate+(e.d?'（'+short(e.d)+(e.src==='manual'?'，自己填':'')+'）':'');}
+ W.fxFx=Object.freeze({get:get,set:put,factor:factor,twd:twd,line:line,detail:detail,rate:rate,recs:recs,
+  orderLine:function(o){return o?line('o'+o.id,o.currency,o.amount):'';},
+  showLine:function(c){return c?line('c'+c.id,c.currency,c.price):'';}});
+
+ // ── by themselves: records from autoFrom() on ──
+ var autoBusy=false,tried={};
+ function auto(){if(!loaded||autoBusy)return;var list=recs().filter(function(r){return r.day&amp;&amp;r.day&gt;=autoFrom()&amp;&amp;!get(r.k)&amp;&amp;!tried[r.k+r.day+r.cur];});if(!list.length)return;
+  autoBusy=true;(function next(){var r=list.shift();if(!r){autoBusy=false;redraw();return;}tried[r.k+r.day+r.cur]=1;
+   rate(r.cur,r.day).then(function(x){if(x.rate&amp;&amp;!get(r.k))put(r.k,{cur:r.cur,rate:x.rate,d:x.d||r.day,src:'auto'});next();});})();}
+ // ── 設定 → 換匯: older records, only when asked ──
+ var fill={busy:false,done:0,left:0,fail:0,code:''};
+ function missing(){return recs().filter(function(r){return r.day&amp;&amp;!get(r.k);});}
+ function backfill(){if(fill.busy||!loaded)return;var list=missing();fill={busy:true,done:0,left:list.length,fail:0,code:''};drawCfg();
+  (function next(){var r=list.shift();if(!r){fill.busy=false;drawCfg();redraw();return;}
+   rate(r.cur,r.day).then(function(x){fill.left--;if(x.rate){if(!get(r.k))put(r.k,{cur:r.cur,rate:x.rate,d:x.d||r.day,src:'auto'});fill.done++;}else{fill.fail++;fill.code=fill.code||x.code;}drawCfg();next();});})();}
+ W.fxFxBackfill=backfill;
+ function cfgText(){var all0=recs(),miss=missing(),noday=all0.filter(function(r){return !r.day&amp;&amp;!get(r.k);}).length;
+  if(!all0.length)return '目前沒有外幣的訂單或票券。';
+  if(fill.busy)return '正在補匯率…還有 '+fill.left+' 筆。';
+  var s='外幣紀錄 '+all0.length+' 筆，'+(miss.length+noday?'還有 '+(miss.length+noday)+' 筆還沒有匯率。':'都已換算成台幣。');
+  if(fill.done||fill.fail)s+=' 剛剛補上 '+fill.done+' 筆'+(fill.fail?'，'+fill.fail+' 筆沒補上（'+why(fill.code)+'）':'')+'。';
+  if(noday)s+=' 其中 '+noday+' 筆沒有日期，要自己填匯率。';
+  return s;}
+ function drawCfg(){var t=D.getElementById('fxfxCfgText'),b=D.getElementById('fxfxCfgBtn');if(t)t.textContent=cfgText();if(b){var n=missing().length;b.disabled=fill.busy||!n;b.textContent=fill.busy?'補匯率中…':'補上舊紀錄的匯率'+(n?'（'+n+' 筆）':'');}}
+ function cfgMount(){var ov=D.getElementById('configOverlay');if(!ov||D.getElementById('fxfxCfg'))return drawCfg();var blocks=ov.querySelectorAll('.config-block'),at=null;
+  for(var i=0;i&lt;blocks.length;i++){var h=blocks[i].querySelector('h3');if(h&amp;&amp;/帳號與同步|OneDrive/.test(h.textContent)){at=blocks[i];break;}}
+  var box=D.createElement('div');box.className='config-block';box.id='fxfxCfg';
+  box.innerHTML='&lt;h3&gt;換匯&lt;/h3&gt;&lt;p class=&quot;fxfx-cfg-s&quot; id=&quot;fxfxCfgText&quot; aria-live=&quot;polite&quot;&gt;&lt;/p&gt;&lt;p class=&quot;fxfx-cfg-n&quot;&gt;日圓、韓圜、美金的訂單和票券用當天的匯率（中間價）換成台幣，算進花費。'+short(autoFrom()).replace('/',' 月 ')+' 日以後的紀錄會自己換算；之前的按下面的按鈕才補上。每筆都可以在編輯頁改匯率或補上實刷金額。&lt;/p&gt;&lt;button type=&quot;button&quot; class=&quot;fxfx-cfg-b&quot; id=&quot;fxfxCfgBtn&quot;&gt;&lt;/button&gt;';
+  if(at&amp;&amp;at.parentNode)at.parentNode.insertBefore(box,at);else{var last=blocks[blocks.length-1];if(last&amp;&amp;last.parentNode)last.parentNode.insertBefore(box,last.nextSibling);else return;}
+  D.getElementById('fxfxCfgBtn').onclick=backfill;drawCfg();}
+ if(typeof W.openConfig==='function'&amp;&amp;!W.openConfig._fxfx){var oc=W.openConfig;W.openConfig=function(){var r=oc.apply(this,arguments);try{cfgMount();}catch(e){}return r;};
+  Object.keys(oc).forEach(function(k){W.openConfig[k]=oc[k];});W.openConfig._fxfx=true;}
+
+ // ── the block on the edit pages ──
+ function css(){if(D.getElementById('fxfx-style'))return;var st=D.createElement('style');st.id='fxfx-style';st.textContent=
+  '.fxfx{margin:2px 0 14px;padding:12px 14px;border-radius:14px;background:var(--surface2,#F1F4F8)}.fxfx[hidden]{display:none}'+
+  '.fxfx-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px;font-weight:700;color:var(--text,#243248)}'+
+  '.fxfx-h b{font-size:15px;font-variant-numeric:tabular-nums}.fxfx-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:10px}'+
+  '.fxfx-row .form-group{margin:0;min-width:0}.fxfx .form-input{box-sizing:border-box;width:100%;min-width:0}'+
+  '.fxfx-s{margin-top:8px;font-size:12px;line-height:1.5;color:var(--text2,#5C6675)}.fxfx-s button{font:inherit;font-weight:600;color:var(--accent,#384E78);background:none;border:0;padding:0 0 0 6px;cursor:pointer}'+
+  '.fxfx-cfg-s{margin:4px 0 6px;font-size:13px;line-height:1.55;color:var(--text)}.fxfx-cfg-n{margin:0 0 10px;font-size:12px;line-height:1.55;color:var(--text2)}'+
+  '.fxfx-cfg-b{font:inherit;font-size:13px;font-weight:600;min-height:40px;padding:0 16px;border-radius:10px;border:0;cursor:pointer;color:#fff;background:var(--accent,#384E78)}.fxfx-cfg-b[disabled]{opacity:.55;cursor:default}'+
+  '.fxpo2-twd{display:block;font-size:11px;font-weight:600;color:var(--text3,#8A93A0);font-variant-numeric:tabular-nums;text-align:right}'+
+  '.fxfx-total{margin-top:6px;font-size:12.5px;color:#5C6675;text-align:right;font-variant-numeric:tabular-nums}.fxfx-total small{display:block;font-size:11px;opacity:.8}';
+  D.head.appendChild(st);}
+ // one block per form: kind 'o' (order) or 'c' (show)
+ var F={o:{cur:'p-currency',day:'f-date',anchor:function(){var t=D.getElementById('itemTotal');return t&amp;&amp;t.closest('.form-group');},total:function(){var s=0;[].forEach.call(D.querySelectorAll('#itemRows tr'),function(r){var p=parseFloat((r.querySelector('.ir-price')||{}).value)||0,q=parseFloat((r.querySelector('.ir-qty')||{}).value)||0;s+=p*q;});return s;},dayLabel:'訂購日'},
+        c:{cur:'c-currency',day:null,anchor:function(){var p=D.getElementById('c-price');return p&amp;&amp;p.closest('.form-row');},total:function(){return parseFloat((D.getElementById('c-price')||{}).value)||0;},dayLabel:'開賣日'}};
+ var st={o:{id:null,was:'',touched:false,changed:false},c:{id:null,was:'',touched:false,changed:false}};
+ function box(kind){var id='fxfx-'+kind,b=D.getElementById(id);if(b)return b;var a=F[kind].anchor();if(!a||!a.parentNode)return null;css();
+  b=D.createElement('div');b.id=id;b.className='fxfx';b.hidden=true;
+  b.innerHTML='&lt;div class=&quot;fxfx-h&quot;&gt;&lt;span&gt;換算台幣&lt;/span&gt;&lt;b class=&quot;fxfx-sum&quot;&gt;&lt;/b&gt;&lt;/div&gt;'+
+   '&lt;div class=&quot;fxfx-row&quot;&gt;&lt;div class=&quot;form-group&quot;&gt;&lt;label class=&quot;form-label&quot; for=&quot;fxfx-'+kind+'-day&quot;&gt;匯率日期&lt;/label&gt;&lt;input class=&quot;form-input fxfx-day&quot; id=&quot;fxfx-'+kind+'-day&quot; type=&quot;date&quot;&gt;&lt;/div&gt;'+
+   '&lt;div class=&quot;form-group&quot;&gt;&lt;label class=&quot;form-label&quot; for=&quot;fxfx-'+kind+'-rate&quot;&gt;匯率（1 元＝台幣）&lt;/label&gt;&lt;input class=&quot;form-input fxfx-rate&quot; id=&quot;fxfx-'+kind+'-rate&quot; type=&quot;number&quot; inputmode=&quot;decimal&quot; step=&quot;any&quot; min=&quot;0&quot; placeholder=&quot;自動&quot;&gt;&lt;/div&gt;&lt;/div&gt;'+
+   '&lt;div class=&quot;fxfx-row&quot;&gt;&lt;div class=&quot;form-group&quot; style=&quot;grid-column:1/-1&quot;&gt;&lt;label class=&quot;form-label&quot; for=&quot;fxfx-'+kind+'-twd&quot;&gt;實刷金額（台幣，選填）&lt;/label&gt;&lt;input class=&quot;form-input fxfx-twd&quot; id=&quot;fxfx-'+kind+'-twd&quot; type=&quot;number&quot; inputmode=&quot;numeric&quot; min=&quot;0&quot; step=&quot;1&quot; placeholder=&quot;刷卡帳單上的台幣金額&quot;&gt;&lt;/div&gt;&lt;/div&gt;'+
+   '&lt;div class=&quot;fxfx-s&quot; aria-live=&quot;polite&quot;&gt;&lt;/div&gt;';
+  a.parentNode.insertBefore(b,a.nextSibling);
+  var q=function(s){return b.querySelector(s);};
+  q('.fxfx-rate').addEventListener('input',function(){st[kind].touched=true;q('.fxfx-rate').setAttribute('data-src','manual');sum(kind);});
+  q('.fxfx-twd').addEventListener('input',function(){st[kind].touched=true;sum(kind);});
+  q('.fxfx-day').addEventListener('change',function(){st[kind].touched=true;fetchInto(kind,true);});
+  b.addEventListener('click',function(e){var t=e.target.closest&amp;&amp;e.target.closest('.fxfx-again');if(t){st[kind].touched=true;fetchInto(kind,true);}});
+  return b;}
+ function curOf(kind){var s=D.getElementById(F[kind].cur);return s?s.value:'TWD';}
+ function vals(kind){var b=box(kind);if(!b)return null;var r=Number(b.querySelector('.fxfx-rate').value),t=Number(b.querySelector('.fxfx-twd').value),d=b.querySelector('.fxfx-day').value;
+  return {cur:curOf(kind),rate:isFinite(r)&amp;&amp;r&gt;0?r:0,twd:Number.isSafeInteger(t)&amp;&amp;t&gt;0?t:0,d:ymd(d),src:b.querySelector('.fxfx-rate').getAttribute('data-src')==='manual'?'manual':'auto'};}
+ function entryOf(v){return v&amp;&amp;CURS.indexOf(v.cur)&gt;=0?clean({cur:v.cur,rate:v.rate,d:v.d,src:v.src,twd:v.twd}):null;}
+ function sum(kind){var b=box(kind);if(!b)return;var v=vals(kind),tot=F[kind].total(),out='';
+  if(v.twd)out=nt(v.twd);else if(v.rate&amp;&amp;tot&gt;0)out='約 '+nt(tot*v.rate);
+  b.querySelector('.fxfx-sum').textContent=out;
+  var s=b.querySelector('.fxfx-s');if(!s._busy)s.innerHTML=(v.twd?'有填實刷金額，花費用實刷金額算。':v.rate?(v.src==='manual'?'用自己填的匯率。':'當天匯率（中間價），可以自己改。'):'還沒有匯率，花費先不算進台幣。')+(v.d?'&lt;button type=&quot;button&quot; class=&quot;fxfx-again&quot;&gt;重新抓匯率&lt;/button&gt;':'');}
+ function fetchInto(kind,force){var b=box(kind);if(!b)return;var v=vals(kind);if(CURS.indexOf(v.cur)&lt;0||!v.d)return sum(kind);
+  var ri=b.querySelector('.fxfx-rate');if(!force&amp;&amp;(ri.value||ri.getAttribute('data-src')==='manual'))return sum(kind);
+  var s=b.querySelector('.fxfx-s');s._busy=true;s.textContent='抓 '+short(v.d)+' 的匯率…';var want=v.cur+v.d;b._want=want;
+  rate(v.cur,v.d).then(function(x){if(b._want!==want)return;s._busy=false;if(x.rate){ri.value=String(Math.round(x.rate*1e6)/1e6);ri.setAttribute('data-src','auto');sum(kind);if(x.d&amp;&amp;x.d!==v.d)s.insertAdjacentText('afterbegin','（'+short(v.d)+' 沒有資料，用 '+short(x.d)+' 的）');}
+   else{sum(kind);s.textContent=why(x.code)+'。';}});}
+ function show(kind){var b=box(kind);if(!b)return;var c=curOf(kind);b.hidden=CURS.indexOf(c)&lt;0;if(b.hidden)return;b.querySelector('.fxfx-h span').textContent='換算台幣 · '+(NAME[c]||c);
+  var ex=st[kind].id?get(kind+st[kind].id):null;if(ex&amp;&amp;ex.cur!==c)ex=null;var ri=b.querySelector('.fxfx-rate');if(!ex&amp;&amp;ri.getAttribute('data-for')!==c){ri.value='';ri.removeAttribute('data-src');}ri.setAttribute('data-for',c);
+  if(kind==='o'){var dd=D.getElementById('f-date'),di=b.querySelector('.fxfx-day');if(dd&amp;&amp;dd.value&amp;&amp;(!di.value||!st.o.touched))di.value=dd.value;}
+  fetchInto(kind,false);sum(kind);}
+ function fillForm(kind,rec){var b=box(kind);if(!b)return;wire(kind);st[kind]={id:rec&amp;&amp;rec.id!=null?rec.id:null,was:'',touched:false,changed:false};
+  var e=rec?get(kind+rec.id):null,cur=rec?rec.currency:'TWD';if(e&amp;&amp;e.cur!==cur)e=null;
+  b.querySelector('.fxfx-rate').value=e&amp;&amp;e.rate?String(e.rate):'';b.querySelector('.fxfx-twd').value=e&amp;&amp;e.twd?String(e.twd):'';
+  var ri=b.querySelector('.fxfx-rate');if(e)ri.setAttribute('data-src',e.src);else ri.removeAttribute('data-src');ri.setAttribute('data-for',cur);
+  b.querySelector('.fxfx-day').value=e&amp;&amp;e.d?e.d:(kind==='o'?ymd(rec&amp;&amp;rec.date)||((D.getElementById('f-date')||{}).value||''):(rec?showDay(rec):''));
+  st[kind].was=JSON.stringify(e||null);show(kind);}
+ function wire(kind){var s=D.getElementById(F[kind].cur);if(s&amp;&amp;!s._fxfx){s._fxfx=true;s.addEventListener('change',function(){show(kind);});}
+  if(kind==='o'){var dd=D.getElementById('f-date');if(dd&amp;&amp;!dd._fxfx){dd._fxfx=true;dd.addEventListener('change',function(){var b=box('o');if(b&amp;&amp;!st.o.touched){b.querySelector('.fxfx-day').value=dd.value;fetchInto('o',true);}});}
+   var rows=D.getElementById('itemRows');if(rows&amp;&amp;!rows._fxfx){rows._fxfx=true;rows.addEventListener('input',function(){sum('o');});}}
+  else{var p=D.getElementById('c-price');if(p&amp;&amp;!p._fxfx){p._fxfx=true;p.addEventListener('input',function(){sum('c');});}}}
+ // what the form says now, kept when the record is saved (a new record waits for the id V2 gives it)
+ function keep(kind,id,before){var e=CURS.indexOf(curOf(kind))&lt;0?null:entryOf(vals(kind));var now=JSON.stringify(e||null);
+  if(id!=null){if(now!==st[kind].was||(e&amp;&amp;!get(kind+id))){if(e)put(kind+id,e);else if(st[kind].was!=='null')put(kind+id,null);st[kind].changed=now!==st[kind].was;st[kind].was=now;}return;}
+  if(!e)return;var list=kind==='o'?orders:shows,n=0,t=setInterval(function(){var nw=list().filter(function(r){return before.indexOf(r.id)&lt;0;});if(nw.length===1){clearInterval(t);put(kind+nw[0].id,e);redraw();}else if(++n&gt;40)clearInterval(t);},250);}
+ // when only the rate changed, V2 has nothing new to save and keeps the page open with 「沒有變更」: close it as after a save
+ function closeIfSame(kind){var ov=D.getElementById(kind==='o'?'sheetOverlay':'concertSheetOverlay'),tries=0,tk=setInterval(function(){
+  if(!ov||!ov.classList.contains('show')){clearInterval(tk);redraw();return;}
+  var msg=kind==='c'?D.getElementById('fx-concert-message'):D.getElementById('fxpoSaveWhy');var txt=msg?msg.textContent||'':'';
+  if(/^沒有變更/.test(txt)){clearInterval(tk);if(msg){msg.textContent='';msg.hidden=kind==='o';}var why=D.getElementById('fxvSaveWhy');if(why){why.hidden=true;why.textContent='';}
+   try{if(kind==='o'){if(typeof W.closeModal==='function')W.closeModal();else ov.classList.remove('show');}else if(typeof W.closeConcertModal==='function')W.closeConcertModal();else ov.classList.remove('show');}catch(e){}redraw();return;}
+  if(++tries&gt;40)clearInterval(tk);},150);}
+ function hook(){
+  var om=W.openModal;if(typeof om==='function'&amp;&amp;!om._fxfx){var o2=function(id){var r=om.apply(this,arguments);try{wire('o');var d=id!=null?orders().find(function(x){return x.id===Number(id);}):null;fillForm('o',d||null);}catch(e){}return r;};
+   Object.keys(om).forEach(function(k){o2[k]=om[k];});o2._fxfx=true;W.openModal=o2;}
+  var si=W.saveItem;if(typeof si==='function'&amp;&amp;!si._fxfx){var s2=function(){var id=st.o.id,before=orders().map(function(x){return x.id;});try{keep('o',id,before);}catch(e){}
+   var r=si.apply(this,arguments);if(id!=null&amp;&amp;st.o.changed){st.o.changed=false;closeIfSame('o');}else setTimeout(redraw,800);return r;};
+   Object.keys(si).forEach(function(k){s2[k]=si[k];});s2._fxfx=true;W.saveItem=s2;}
+  var oc=W.openConcertModal;if(typeof oc==='function'&amp;&amp;!oc._fxfx){var c2=function(id){var r=oc.apply(this,arguments);try{wire('c');var c=id!=null?shows().find(function(x){return x.id===id;}):null;fillForm('c',c||null);}catch(e){}return r;};
+   Object.keys(oc).forEach(function(k){c2[k]=oc[k];});c2._fxfx=true;W.openConcertModal=c2;}
+  var sc=W.saveConcert;if(typeof sc==='function'&amp;&amp;!sc._fxfx){var s3=function(){var id=typeof editConcertId!=='undefined'?editConcertId:null,before=shows().map(function(x){return x.id;});try{keep('c',id,before);}catch(e){}
+   var r=sc.apply(this,arguments);if(id!=null&amp;&amp;st.c.changed){st.c.changed=false;closeIfSame('c');}else setTimeout(redraw,800);return r;};
+   Object.keys(sc).forEach(function(k){s3[k]=sc[k];});s3._fxfx=true;W.saveConcert=s3;}}
+ W.fxFxHook=hook;hook();setTimeout(hook,0);setTimeout(hook,1500);
+ W.fxFxForm=Object.freeze({fill:fillForm,vals:vals,show:show});
+
+ // ── what is on screen again: home, the order list, an open order or show page ──
+ var rd=0;
+ function redraw(){clearTimeout(rd);rd=setTimeout(function(){
+  try{if(W.currentTab==='home'&amp;&amp;typeof W.renderHome==='function')W.renderHome();}catch(e){}
+  try{if(typeof W.render==='function'&amp;&amp;D.getElementById('fxpo2List'))W.render();}catch(e){}
+  try{var cv=D.getElementById('concertView'),id=typeof viewConcertId!=='undefined'?viewConcertId:null,c=id&amp;&amp;shows().find(function(x){return x.id===id;});if(cv&amp;&amp;c&amp;&amp;cv.classList.contains('show')&amp;&amp;typeof W.fxFlightLog==='function')W.fxFlightLog(c);}catch(e){}
+  try{if(typeof W.fxStatsRefresh==='function')W.fxStatsRefresh();}catch(e){}
+  drawCfg();},60);}
+ W.fxFxRedraw=redraw;
+ // the order page (a receipt drawn in its own shadow root): the 台幣 amount under the total
+ var opv=W.openPreorderView;if(typeof opv==='function'&amp;&amp;!opv._fxfx){var v2=function(id){var r=opv.apply(this,arguments);setTimeout(function(){try{receipt(id);}catch(e){}},0);return r;};Object.keys(opv).forEach(function(k){v2[k]=opv[k];});v2._fxfx=true;W.openPreorderView=v2;}
+ function receipt(id){var host=D.getElementById('poDetailHost'),root=host&amp;&amp;host.shadowRoot;if(!root)return;var o=orders().find(function(x){return x.id===Number(id);});var old=root.querySelector('.fxfx-total');if(old)old.remove();
+  if(!o||CURS.indexOf(o.currency)&lt;0)return;var tot=root.querySelector('.total');if(!tot)return;var k='o'+o.id,el=D.createElement('div');el.className='fxfx-total';
+  el.setAttribute('style','margin-top:6px;font-size:12.5px;color:#5C6675;text-align:right;font-variant-numeric:tabular-nums');
+  var l=line(k,o.currency,o.amount),dt=detail(k,o.currency,o.amount);if(!l)return;el.textContent=l;if(dt){var sm=D.createElement('small');sm.setAttribute('style','display:block;font-size:11px;opacity:.8');sm.textContent=dt;el.appendChild(sm);}tot.appendChild(el);}
+ W.fxFxReceipt=receipt;
+ setTimeout(auto,9000);
+ var r0=W.render;if(typeof r0==='function'&amp;&amp;!r0._fxfx){var r2=function(){var r=r0.apply(this,arguments);setTimeout(auto,500);return r;};Object.keys(r0).forEach(function(k){r2[k]=r0[k];});r2._fxfx=true;W.render=r2;}
+})();
+&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.146&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
 &lt;/html&gt;"></iframe></template><script>const fxVariant="v2";// This parent persists only the isolated synthetic route, never tokens or business data.
 const fxKey='fanaxy.synthetic.ui.v2329.'+fxVariant;
 window.addEventListener('message',e=>{
@@ -19351,7 +19563,7 @@ window.FANAXY_RELEASE_CONFIG={
  google:{clientId:'572542517903-838346ubpiappoibgm0o5632mr74qplq.apps.googleusercontent.com',emailSha256:'52f55def066a34e70692fd1aff6db13f92a6ded949661c53602761290d716ccf',book:'1wg8vLcBEscfiEC6Cz7CElodBLsHEpFD78Cdzec0czC0',title:'Fanaxy｜受控資料移轉 v2.2.5 測試副本',archiveSheetId:1290947824}
 };
 
-</script><script>// Fanaxy v2.3.145 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
+</script><script>// Fanaxy v2.3.146 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
 // Microsoft: MSAL 4.x redirect login, token cache in localStorage, engine auth session
 // (approved account + drive only). Data: shared browser runtime (OneDrive version chain).
 // Google: optional click-to-connect, open-time source import (read-only, no Gmail scope).
@@ -19376,7 +19588,7 @@ const SCOPES=['https://graph.microsoft.com/User.Read','https://graph.microsoft.c
 const $=id=>document.getElementById(id);
 // v2.3.87: the version, from this file's first line, is shown at the top of the timing panel and (via the build) at
 // the bottom of the home page inside the UI frame.
-const FX_VERSION='v2.3.145';
+const FX_VERSION='v2.3.146';
 // ---- v2.3.77 (A) timing ----
 // ?timing=1 turns the panel on for this device, ?timing=0 off (kept in localStorage because the
 // Microsoft sign-in redirect drops the address query). Times are ms since the page started loading.
@@ -19614,9 +19826,9 @@ addEventListener('message',e=>{const f=document.querySelector('iframe'),m=e.data
 // pile up. Before reading or writing, the account, drive and media folder are checked as the photo service does.
 // v2.3.125: the 回憶 view (相本／照片牆) and each album's layout stay on this device; the cover chosen for an album (fx_album_cover,
 // show id → one of that show's photo references) is shared through the same file, newer side wins per show.
-const PREF_PREFIX='fanaxy_v2_pref:',PREF_AT='fanaxy_v2_pref_at',PREF_KEY_RE=/^fx_(galaxy_view|album_view|album_layout|album_cover|memory_view|album_crop|order_name|lottery|recap_style|artist_crop|artist_photo:[^\u0000]{1,80})$/;
+const PREF_PREFIX='fanaxy_v2_pref:',PREF_AT='fanaxy_v2_pref_at',PREF_KEY_RE=/^fx_(galaxy_view|album_view|album_layout|album_cover|memory_view|album_crop|order_name|lottery|fx|recap_style|artist_crop|artist_photo:[^\u0000]{1,80})$/;
 const ART_FILE='fanaxy-artist-photos.json',ART_MAX=3.5*1024*1024,PHOTO_RE=/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
-function prefOk(k,v){if(k==='fx_galaxy_view')return v==='list'||v==='map';if(k==='fx_album_view')return v==='book'||v==='wall';if(k==='fx_memory_view')return v==='film'||v==='book'||v==='wall';if(k==='fx_album_crop')return v.length<=300000&&/^\{/.test(v);if(k==='fx_order_name')return v.length<=200000&&/^\{/.test(v);if(k==='fx_lottery')return v.length<=300000&&/^\{/.test(v);if(k==='fx_recap_style')return v==='sky'||v==='posters';if(k==='fx_album_layout')return v.length<=20000&&/^\{/.test(v);if(k==='fx_album_cover')return v.length<=60000&&/^\{/.test(v);if(k==='fx_artist_crop')return v.length<=20000&&/^\{/.test(v);return v.length<=600000&&PHOTO_RE.test(v);}
+function prefOk(k,v){if(k==='fx_galaxy_view')return v==='list'||v==='map';if(k==='fx_album_view')return v==='book'||v==='wall';if(k==='fx_memory_view')return v==='film'||v==='book'||v==='wall';if(k==='fx_album_crop')return v.length<=300000&&/^\{/.test(v);if(k==='fx_order_name')return v.length<=200000&&/^\{/.test(v);if(k==='fx_lottery')return v.length<=300000&&/^\{/.test(v);if(k==='fx_fx')return v.length<=400000&&/^\{/.test(v);if(k==='fx_recap_style')return v==='sky'||v==='posters';if(k==='fx_album_layout')return v.length<=20000&&/^\{/.test(v);if(k==='fx_album_cover')return v.length<=60000&&/^\{/.test(v);if(k==='fx_artist_crop')return v.length<=20000&&/^\{/.test(v);return v.length<=600000&&PHOTO_RE.test(v);}
 function prefGet(k){try{return localStorage.getItem(PREF_PREFIX+k);}catch{return null;}}
 function prefPut(k,v){try{if(v===null)localStorage.removeItem(PREF_PREFIX+k);else localStorage.setItem(PREF_PREFIX+k,v);return true;}catch{return false;}}
 function prefAll(){const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(PREF_PREFIX)){const kk=k.slice(PREF_PREFIX.length),v=localStorage.getItem(k);if(PREF_KEY_RE.test(kk)&&typeof v==='string'&&prefOk(kk,v))o[kk]=v;}}}catch{}return o;}
@@ -19676,6 +19888,40 @@ function lotMerge(remote,local){const R=lotDoc(remote),A={...local.at},lots={...
   else if(lat>rat){out.shows[i]=lots[i]?{rounds:lots[i],at:lat}:{del:true,at:lat};toRemote=true;}
   else if(e)out.shows[i]=e;}
  return {doc:out,local:{lots,at:A},toLocal,toRemote};}
+// v2.3.146 (TP 12/28 「好呀~ 先來把換匯做起來」): orders and tickets in 日圓／韓圜／美金 are also counted in 台幣. Each record's rate
+// and optional 實付台幣 are kept outside the V2 records, as record key (o = order, c = show, then its id) → entry (fx_fx),
+// shared through their own small file next to the others (fanaxy-fx.json), newer side wins per record.
+const FX_FILE='fanaxy-fx.json',FX_CURS=['JPY','KRW','USD'],fxKey=k=>typeof k==='string'&&/^[oc][1-9]\d{0,8}$/.test(k);
+function fxEntry(e){if(!e||typeof e!=='object'||!FX_CURS.includes(e.cur))return null;const o={cur:e.cur},r=Number(e.rate);if(Number.isFinite(r)&&r>0&&r<1000)o.rate=Math.round(r*1e6)/1e6;
+ if(typeof e.d==='string'&&/^\d{4}-\d\d-\d\d$/.test(e.d))o.d=e.d;o.src=e.src==='manual'?'manual':'auto';const t=Number(e.twd);if(Number.isSafeInteger(t)&&t>0&&t<1e10)o.twd=t;return o.rate||o.twd?o:null;}
+function fxsLocal(){try{const o=JSON.parse(prefGet('fx_fx')||'{}');if(!o||typeof o!=='object'||Array.isArray(o))return {};const out={};for(const [k,e] of Object.entries(o)){const v=fxEntry(e);if(fxKey(k)&&v)out[k]=v;}return out;}catch{return {};}}
+function fxDoc(j){const out={v:1,recs:{}};if(!j||typeof j!=='object')return out;
+ for(const [k,e] of Object.entries(j.recs||{})){if(!fxKey(k)||!e||!Number.isSafeInteger(e.at)||e.at<=0)continue;if(e.del===true)out.recs[k]={del:true,at:e.at};else{const v=fxEntry(e.fx);if(v)out.recs[k]={fx:v,at:e.at};}}
+ return out;}
+function fxMerge(remote,local){const R=fxDoc(remote),A={...local.at},fxs={...local.fxs},out={v:1,recs:{}};let toLocal=false,toRemote=false;
+ for(const k of new Set([...Object.keys(R.recs),...Object.keys(fxs),...Object.keys(A).filter(x=>x.startsWith('fx:')).map(x=>x.slice(3))])){if(!fxKey(k))continue;const e=R.recs[k],lat=A['fx:'+k]||(fxs[k]?1:0),rat=e?e.at:0;
+  if(rat>lat){if(e.del){if(fxs[k]){delete fxs[k];toLocal=true;}}else if(JSON.stringify(fxs[k])!==JSON.stringify(e.fx)){fxs[k]=e.fx;toLocal=true;}A['fx:'+k]=rat;out.recs[k]=e;}
+  else if(lat>rat){out.recs[k]=fxs[k]?{fx:fxs[k],at:lat}:{del:true,at:lat};toRemote=true;}
+  else if(e)out.recs[k]=e;}
+ return {doc:out,local:{fxs,at:A},toLocal,toRemote};}
+// The rates: 台幣 for one unit of the currency on that day, from the free daily files of the open exchange-api project
+// (jsDelivr first, its pages.dev copy if that fails). They are mid-market rates, not a bank's or card's, which is why each
+// record can also have a 實付台幣. Its files start on 2024-03-06; a day without a file uses the day before (up to 4 days back).
+// A rate once read is kept on this device. Only these two fixed hosts are asked, with nothing of the person's in the request.
+const RATE_KEY='fanaxy_v2_rate:',RATE_FROM='2024-03-06';
+function dayShift(d,n){const t=new Date(d+'T12:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10);}
+function dayToday(){const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');}
+async function rateFile(cur,day){const c=cur.toLowerCase();
+ for(const u of ['https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@'+day+'/v1/currencies/'+c+'.min.json','https://'+day+'.currency-api.pages.dev/v1/currencies/'+c+'.min.json']){
+  try{const r=await fetch(u,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});if(!r.ok)continue;const x=new URL(r.url||u);if(x.host!=='cdn.jsdelivr.net'&&!x.host.endsWith('.currency-api.pages.dev'))continue;
+   const j=JSON.parse((await r.text()).slice(0,200000)),v=Number(j&&j[c]&&j[c].twd);if(Number.isFinite(v)&&v>0&&v<1000)return {rate:v,d:typeof j.date==='string'&&/^\d{4}-\d\d-\d\d$/.test(j.date)?j.date:day};}catch{}}
+ return null;}
+async function rateFor(cur,day){if(!FX_CURS.includes(cur)||!/^\d{4}-\d\d-\d\d$/.test(day))return {code:'BAD'};const today=dayToday();if(day>today)day=today;if(day<RATE_FROM)return {code:'OLD'};
+ const ck=RATE_KEY+cur+':'+day;try{const c=JSON.parse(localStorage.getItem(ck)||'null');if(c&&Number(c.rate)>0)return c;}catch{}
+ let net=false;for(let i=0;i<5;i++){const d=dayShift(day,-i);if(d<RATE_FROM)break;const x=await rateFile(cur,d);if(x){if(day<today)try{localStorage.setItem(ck,JSON.stringify(x));}catch{}return x;}net=true;}
+ return {code:net?'NONE':'NET'};}
+let rateChain=Promise.resolve();
+function rateAsk(m,src){rateChain=rateChain.then(()=>rateFor(String(m.cur||''),String(m.date||''))).then(x=>{src.postMessage({type:'FX_RATE',id:m.id,ok:!!(x&&x.rate),rate:x&&x.rate,d:x&&x.d,code:x&&x.code||''},'*');},()=>{src.postMessage({type:'FX_RATE',id:m.id,ok:false,code:'NET'},'*');});}
 function photosLocal(){const o={};for(const [k,v] of Object.entries(prefAll()))if(k.startsWith('fx_artist_photo:'))o[k.slice(16)]=v;return o;}
 // the clean shape of the shared file; anything else in it is dropped
 function artDoc(j){const out={v:1,crops:{},photos:{},covers:{}};if(!j||typeof j!=='object')return out;
@@ -19744,6 +19990,9 @@ async function artSyncOnce(){await artCheck();let wrote=false;const errs=[];
  try{for(let i=0;i<3;i++){const {etag,doc}=await artRead(LOT_FILE);const m=lotMerge(doc,{lots:lotsLocal(),at:atAll()});
   if(m.toLocal){const old=prefGet('fx_lottery');prefPut('fx_lottery',Object.keys(m.local.lots).length?JSON.stringify(m.local.lots):null);atKeep(m.local.at);if(old!==null&&prefGet('fx_lottery')===null)artGone.push('fx_lottery');sendPrefs();}else atKeep(m.local.at);
   if(!m.toRemote)break;if(await artWrite(m.doc,etag,LOT_FILE)){wrote=true;break;}if(i===2)throw Error('ART_CLASH');}}catch(e){errs.push(e);}
+ try{for(let i=0;i<3;i++){const {etag,doc}=await artRead(FX_FILE);const m=fxMerge(doc,{fxs:fxsLocal(),at:atAll()});
+  if(m.toLocal){const old=prefGet('fx_fx');prefPut('fx_fx',Object.keys(m.local.fxs).length?JSON.stringify(m.local.fxs):null);atKeep(m.local.at);if(old!==null&&prefGet('fx_fx')===null)artGone.push('fx_fx');sendPrefs();}else atKeep(m.local.at);
+  if(!m.toRemote)break;if(await artWrite(m.doc,etag,FX_FILE)){wrote=true;break;}if(i===2)throw Error('ART_CLASH');}}catch(e){errs.push(e);}
  if(errs.length)throw errs[0];
  return wrote?'written':'same';}
 // v2.3.142: the last result is kept on this device and shown in 設定 → 帳號與同步 (only counts, a time and a code).
@@ -19765,12 +20014,15 @@ addEventListener('message',e=>{const f=document.querySelector('iframe'),m=e.data
    for(const i of new Set([...Object.keys(old),...Object.keys(nw)]))if(nameId(i)&&(old[i]??null)!==(nameVal(nw[i])?nw[i]:null))A['oname:'+i]=now;}
   else if(m.key==='fx_lottery'){const old=lotsLocal();let nw={};try{nw=m.value?JSON.parse(m.value):{};}catch{return;}if(!nw||typeof nw!=='object'||Array.isArray(nw))return;
    for(const i of new Set([...Object.keys(old),...Object.keys(nw)]))if(nameId(i)&&JSON.stringify(old[i]??null)!==JSON.stringify(lotRounds(nw[i])??null))A['lot:'+i]=now;}
+  else if(m.key==='fx_fx'){const old=fxsLocal();let nw={};try{nw=m.value?JSON.parse(m.value):{};}catch{return;}if(!nw||typeof nw!=='object'||Array.isArray(nw))return;
+   for(const k of new Set([...Object.keys(old),...Object.keys(nw)]))if(fxKey(k)&&JSON.stringify(old[k]??null)!==JSON.stringify(fxEntry(nw[k])??null))A['fx:'+k]=now;}
   else if(m.key==='fx_album_crop'){const old=acropsLocal();let nw={};try{nw=m.value?JSON.parse(m.value):{};}catch{return;}if(!nw||typeof nw!=='object'||Array.isArray(nw))return;
    for(const r of new Set([...Object.keys(old),...Object.keys(nw)]))if(coverRef(r)&&JSON.stringify(old[r]??null)!==JSON.stringify(artCrop(nw[r])??null))A['acrop:'+r]=now;}
   else if(m.key==='fx_album_cover'){const old=coversLocal();let nw={};try{nw=m.value?JSON.parse(m.value):{};}catch{return;}if(!nw||typeof nw!=='object'||Array.isArray(nw))return;
    for(const i of new Set([...Object.keys(old),...Object.keys(nw)]))if(coverId(i)&&(old[i]??null)!==(coverRef(nw[i])?nw[i]:null))A['cover:'+i]=now;}
-  if(prefPut(m.key,m.value)){atKeep(A);if(m.key==='fx_artist_crop'||m.key==='fx_album_cover'||m.key==='fx_album_crop'||m.key==='fx_order_name'||m.key==='fx_lottery'||m.key.startsWith('fx_artist_photo:'))artLater();}}
+  if(prefPut(m.key,m.value)){atKeep(A);if(m.key==='fx_artist_crop'||m.key==='fx_album_cover'||m.key==='fx_album_crop'||m.key==='fx_order_name'||m.key==='fx_lottery'||m.key==='fx_fx'||m.key.startsWith('fx_artist_photo:'))artLater();}}
  else if(m.type==='FX_PREF_GET'){sendPrefs();artLater(300);}
+ else if(m.type==='FX_RATE_GET'&&Number.isSafeInteger(m.id))rateAsk(m,e.source);
  else if(m.type==='FX_ART_SYNC_GET')artStatusSend(!artBusy);
  else if(m.type==='FX_ART_SYNC_NOW'){clearTimeout(artTimer);artistSync();}});
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&document.querySelector('iframe'))artLater(800);});
