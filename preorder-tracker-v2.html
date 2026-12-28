@@ -9825,6 +9825,7 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
   +'.fxs-date{text-align:right;padding-top:1px;min-width:0}'
   +'.fxs-date b{display:block;font-size:20px;font-weight:800;line-height:1.1;color:#F2F5F7;font-variant-numeric:tabular-nums;white-space:nowrap}'
   +'.fxs-date span{display:block;font-size:11px;font-weight:600;letter-spacing:.08em;color:#A9B6C4;margin-top:2px}'
+  +'.fxs-date span.fxs-wh{white-space:nowrap;letter-spacing:.03em}.fxs-date i.fxs-hm{font-style:normal;font-weight:700;letter-spacing:.02em;color:#E8D3A2;font-variant-numeric:tabular-nums}.fxlt-node.next .fxs-date i.fxs-hm{color:#F1C76A}'
   +'.fxs-ax{position:relative;display:flex;justify-content:center}'
   +'.fxs-ax:before{content:&quot;&quot;;position:absolute;top:0;bottom:0;left:50%;margin-left:-1px;width:2px;background-image:linear-gradient(to bottom,rgba(233,199,126,.55) 45%,transparent 45%);background-size:2px 8px}'
   +'.fxs-row:last-child .fxs-ax:before{bottom:auto;height:16px}'
@@ -9840,7 +9841,8 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
   // Dates that are over fade back; today and what is still ahead stay bright.
   +'.fxs-row.past .fxs-date,.fxs-row.over .fxs-date{opacity:.45}'
   +'.fxs-row.next .fxs-t{color:#E3C27A}'
-  +'.fxs-today .fxs-date b,.fxs-today .fxs-date span,.fxs-today .fxs-t{color:#E3C27A}'
+  // v2.3.145 (TP 「今天的強調色 感覺要跟其他標題不同 比較容易辨別」): today is ice blue, apart from the gold stops.
+  +'.fxs-today .fxs-date b,.fxs-today .fxs-date span,.fxs-today .fxs-t,.fxs-today .fxs-kk{color:#9ADCFF}.fxs-today .fxs-date b{text-shadow:0 0 10px rgba(122,208,255,.55)}'
   +'.fxs-today .fxs-ev{padding-bottom:64px}'
   +'.fxs-dest{border-radius:20px;background:#17213F;padding:16px;margin-bottom:24px;box-shadow:0 0 0 1px rgba(233,199,126,.35),0 0 40px rgba(233,199,126,.18)}'
   +'.fxs-dh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}'
@@ -9930,7 +9932,7 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
  function say(t){try{if(window.fxNote)window.fxNote(t);else if(typeof showToast==='function')showToast(t);}catch(x){}}
 
  var WK=['SUN','MON','TUE','WED','THU','FRI','SAT'];
- var SVG_COMET='&lt;svg width=&quot;30&quot; height=&quot;16&quot; viewBox=&quot;0 0 30 16&quot; aria-hidden=&quot;true&quot;&gt;&lt;defs&gt;&lt;linearGradient id=&quot;fxsCt&quot; x1=&quot;0&quot; x2=&quot;1&quot;&gt;&lt;stop offset=&quot;0&quot; stop-color=&quot;#E9C77E&quot; stop-opacity=&quot;0&quot;/&gt;&lt;stop offset=&quot;1&quot; stop-color=&quot;#E9C77E&quot; stop-opacity=&quot;.9&quot;/&gt;&lt;/linearGradient&gt;&lt;/defs&gt;&lt;path d=&quot;M0 8 L22 4.5 L22 11.5 Z&quot; fill=&quot;url(#fxsCt)&quot;/&gt;&lt;circle cx=&quot;23&quot; cy=&quot;8&quot; r=&quot;7.5&quot; fill=&quot;#E9C77E&quot; opacity=&quot;.35&quot;/&gt;&lt;circle cx=&quot;23&quot; cy=&quot;8&quot; r=&quot;5&quot; fill=&quot;#FFF3D6&quot;/&gt;&lt;/svg&gt;';
+ var SVG_COMET='&lt;svg width=&quot;30&quot; height=&quot;16&quot; viewBox=&quot;0 0 30 16&quot; aria-hidden=&quot;true&quot;&gt;&lt;defs&gt;&lt;linearGradient id=&quot;fxsCt&quot; x1=&quot;0&quot; x2=&quot;1&quot;&gt;&lt;stop offset=&quot;0&quot; stop-color=&quot;#7FD0F5&quot; stop-opacity=&quot;0&quot;/&gt;&lt;stop offset=&quot;1&quot; stop-color=&quot;#7FD0F5&quot; stop-opacity=&quot;.9&quot;/&gt;&lt;/linearGradient&gt;&lt;/defs&gt;&lt;path d=&quot;M0 8 L22 4.5 L22 11.5 Z&quot; fill=&quot;url(#fxsCt)&quot;/&gt;&lt;circle cx=&quot;23&quot; cy=&quot;8&quot; r=&quot;7.5&quot; fill=&quot;#7FD0F5&quot; opacity=&quot;.4&quot;/&gt;&lt;circle cx=&quot;23&quot; cy=&quot;8&quot; r=&quot;5&quot; fill=&quot;#EAF8FF&quot;/&gt;&lt;/svg&gt;';
  var SVG_PLANET='&lt;svg width=&quot;44&quot; height=&quot;44&quot; viewBox=&quot;0 0 44 44&quot; aria-hidden=&quot;true&quot;&gt;&lt;defs&gt;&lt;radialGradient id=&quot;fxsPl&quot; cx=&quot;.35&quot; cy=&quot;.35&quot;&gt;&lt;stop offset=&quot;0&quot; stop-color=&quot;#FFF3D6&quot;/&gt;&lt;stop offset=&quot;.55&quot; stop-color=&quot;#E9C77E&quot;/&gt;&lt;stop offset=&quot;1&quot; stop-color=&quot;#1B2747&quot;/&gt;&lt;/radialGradient&gt;&lt;/defs&gt;&lt;circle cx=&quot;22&quot; cy=&quot;22&quot; r=&quot;12&quot; fill=&quot;url(#fxsPl)&quot;/&gt;&lt;ellipse cx=&quot;22&quot; cy=&quot;22&quot; rx=&quot;20&quot; ry=&quot;5.5&quot; fill=&quot;none&quot; stroke=&quot;#E9C77E&quot; stroke-width=&quot;1.5&quot; opacity=&quot;.8&quot; transform=&quot;rotate(-18 22 22)&quot;/&gt;&lt;/svg&gt;';
  function stamp(s){if(!s)return 0;var t=Date.parse(String(s).length&lt;=10?s+'T00:00':s);return isFinite(t)?t:0;}
  // Left column: &quot;11/20&quot; over &quot;FRI&quot;. Anything that is not a date shows its own short word.
@@ -9943,8 +9945,13 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
  function acts(list){list=list.filter(Boolean);return list.length?'&lt;div class=&quot;fxl-acts&quot;&gt;'+list.join('')+'&lt;/div&gt;':'';}
  // One row of the route: date column, the mark on the route, and what happens.
  function srow(d,mark,inner,cls,key){
-  return '&lt;div class=&quot;fxs-row'+(cls?' '+cls:'')+'&quot;'+(key?' data-row=&quot;'+key+'&quot;':'')+'&gt;&lt;div class=&quot;fxs-date&quot;&gt;&lt;b&gt;'+e(d.b)+'&lt;/b&gt;'+(d.w?'&lt;span&gt;'+e(d.w)+'&lt;/span&gt;':'')+'&lt;/div&gt;&lt;div class=&quot;fxs-ax&quot;&gt;'+(mark||'&lt;i class=&quot;fxs-dot&quot;&gt;&lt;/i&gt;')+'&lt;/div&gt;&lt;div class=&quot;fxs-ev&quot;&gt;'+inner+'&lt;/div&gt;&lt;/div&gt;';
+  return '&lt;div class=&quot;fxs-row'+(cls?' '+cls:'')+'&quot;'+(key?' data-row=&quot;'+key+'&quot;':'')+'&gt;&lt;div class=&quot;fxs-date&quot;&gt;&lt;b&gt;'+e(d.b)+'&lt;/b&gt;'+(d.w||d.h?'&lt;span'+(d.h?' class=&quot;fxs-wh&quot;':'')+'&gt;'+e(d.w)+(d.h?(d.w?' ':'')+'&lt;i class=&quot;fxs-hm&quot;&gt;'+e(d.h)+'&lt;/i&gt;':'')+'&lt;/span&gt;':'')+'&lt;/div&gt;&lt;div class=&quot;fxs-ax&quot;&gt;'+(mark||'&lt;i class=&quot;fxs-dot&quot;&gt;&lt;/i&gt;')+'&lt;/div&gt;&lt;div class=&quot;fxs-ev&quot;&gt;'+inner+'&lt;/div&gt;&lt;/div&gt;';
  }
+ // v2.3.145 (TP 「想看一版連時間都在左側的~」「可以跟星期同行嗎~」): the lottery stops can show their time on the left, on the weekday's line (SUN 23:59).
+ // window.__fxRouteTime 'left' or 'right' picks it for the preview; ROUTE_TIME is what ships.
+ var ROUTE_TIME='left'; // TP 12/28 20:54 picked 「時間在左」
+ function routeTimeLeft(){var v=window.__fxRouteTime||ROUTE_TIME;return v==='left';}
+ window.fxRouteTimeLeft=routeTimeLeft;
  function ev(kk,t,s){return (kk?'&lt;div class=&quot;fxs-kk&quot;&gt;'+kk+'&lt;/div&gt;':'')+'&lt;div class=&quot;fxs-t&quot;&gt;'+t+'&lt;/div&gt;'+(s?'&lt;div class=&quot;fxs-s&quot;&gt;'+s+'&lt;/div&gt;':'');}
  // Which folded parts the person opened, per show, so a redraw after a save keeps them open. Kept on this device only.
  var opened={};
@@ -9991,7 +9998,7 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
   if(n.same&gt;1&amp;&amp;c.artist)sub.push('第 '+n.same+' 次見到 '+e(c.artist));
   h+='&lt;div class=&quot;fxl-title&quot;&gt;'+(c.artist?'&lt;div class=&quot;fxl-art&quot;&gt;'+e(c.artist)+'&lt;/div&gt;':'')+'&lt;div class=&quot;fxl-name&quot;&gt;'+e(c.name||'未命名演出')+'&lt;/div&gt;'+(String(c.subtitle||'').trim()?'&lt;div class=&quot;fxl-subname&quot;&gt;'+e(String(c.subtitle).trim())+'&lt;/div&gt;':'')+(sub.length?'&lt;div class=&quot;fxl-sub&quot;&gt;'+sub.join(' · ')+'&lt;/div&gt;':'')+'&lt;/div&gt;';
   h+='&lt;div class=&quot;fxs-route&quot;&gt;&lt;div class=&quot;fxs-kk&quot;&gt;STAR ROUTE&lt;/div&gt;';
-  var now=Date.now(),rows=[];
+  var now=Date.now(),rows=[],lotNodes=[];
   // Sale dates, in time order. Before you have a ticket, the next one to open is gold and carries its buttons.
   var ph=[];
   if(!isLive){
@@ -10012,7 +10019,10 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
   // Which sale you bought in is not recorded, so no sale date is marked as bought. The ticket shows on the show card.
   ph.forEach(function(p){
    var t=stamp(p.start),isNext=p===next;
-   if(p.lot){var cl=[];if(isNext)cl.push('next');else if(over(p))cl.push('past');rows.push({t:t||0,html:srow(day(p.start,'—'),'',window.fxLotteryRowInner(c,p.lot,{e:e,ev:ev,act:act,acts:acts,link:link,ICON:ICON}),cl.join(' '),'sale-lottery')});return;}
+   if(p.lot){var cl=[],hh={e:e,ev:ev,act:act,acts:acts,link:link,ICON:ICON};if(isNext)cl.push('next');else if(over(p))cl.push('past');rows.push({t:t||0,html:srow(day(p.start,'—'),'',window.fxLotteryRowInner(c,p.lot,hh),cl.join(' '),'sale-lottery')});
+    // v2.3.145 (TP 「可以也加在線條上嗎~~ 但字小一點點」): each stage is also a small stop on the route itself, at its own date
+    if(typeof window.fxLotteryNodes==='function')window.fxLotteryNodes(c,p.lot,hh).forEach(function(n){var dd=day(n.at,'—');if(routeTimeLeft())dd.h=n.hm||'';lotNodes.push({t:n.t,html:srow(dd,'&lt;i class=&quot;fxs-dot fxlt-ndot&quot;&gt;&lt;/i&gt;',n.html,'fxlt-node'+(n.cls?' '+n.cls:''),'lottery-stage')});});
+    return;}
    var cs=[];if(p.code)cs.push('預購碼 &lt;span class=&quot;fxl-mono&quot;&gt;'+e(p.code)+'&lt;/span&gt;');if(p.elig)cs.push('資格 '+e(p.elig));
    var s=[];if(p.txt)s.push(e(p.txt));else if(!p.start)s.push('時間未填');if(cs.length)s.push(cs.join(' · '));if(isNext&amp;&amp;c.ticketSite)s.push(e(c.ticketSite));
    var inner=ev(p.k==='sale'?'IGNITION':'LAUNCH WINDOW',e(p.lab),s.join('&lt;br&gt;'));
@@ -10029,6 +10039,8 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
    else if(c.ticketSite)rows.push({t:0,html:srow({b:'—',w:''},'',ev('LAUNCH WINDOW','售票系統 '+e(c.ticketSite),'還沒填開賣時間')+acts([act('editFromView()','去填',ICON.edit)]),'next','sale')});
    else rows.push({t:0,html:srow({b:'—',w:''},'',ev('LAUNCH WINDOW','還沒填購票資訊','')+acts([act('editFromView()','去填',ICON.edit)]),'','sale')});
   }
+  // the lottery stages go in by date among the dated rows (rows without a date keep their place)
+  lotNodes.forEach(function(n){var j=rows.length;for(var k=0;k&lt;rows.length;k++){if(rows[k].t&amp;&amp;rows[k].t&gt;n.t){j=k;break;}}rows.splice(j,0,n);});
   // Today, as a comet, with room before the show so the two never sit together. Only before the show day.
   if(cd&amp;&amp;!passed){
    var td=new Date(now),tday={b:'今天',w:(td.getMonth()+1)+'/'+td.getDate()};
@@ -10249,9 +10261,17 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
  }
  function pstore(k,v){if(typeof W.fxStore==='function')return W.fxStore(k,v);try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){}return null;}
  function all(){try{var o=JSON.parse(pstore('fx_lottery')||'{}');return o&amp;&amp;typeof o==='object'&amp;&amp;!Array.isArray(o)?o:{};}catch(e){return {};}}
+ // v2.3.144 (TP 12/28 「抽選的內容不見了」): this page keeps its settings only in memory and gets them from the outer page a moment
+ // after it opens. A save in that moment used to write the rounds as if there were none, wiping the ones kept on this device.
+ // Until the outer page has answered (or 8 seconds have passed), changes wait and are applied on top of what it sends.
+ var loaded=W.parent===W,queue=[];
+ function ready(){if(loaded)return;loaded=true;var q=queue.splice(0);q.forEach(function(x){try{W.fxLotteryStore.set(x[0],x[1]);}catch(e){}});}
+ W.addEventListener('message',function(e){var m=e.data;if(e.source===W.parent&amp;&amp;m&amp;&amp;m.type==='FX_PREFS')setTimeout(ready,0);});
+ setTimeout(ready,8000);
+ W.fxLotteryReady=function(){return loaded;};
  if(!W.fxLotteryStore)W.fxLotteryStore={kind:'file',
   get:function(id){var l=all()[String(id)];return Array.isArray(l)?l:[];},
-  set:function(id,list){id=String(id);if(!/^[1-9]\d{0,8}$/.test(id))return;var a=all(),c=clean(list);if(JSON.stringify(a[id]||[])===JSON.stringify(c))return;if(c.length)a[id]=c;else delete a[id];pstore('fx_lottery',Object.keys(a).length?JSON.stringify(a):null);}};
+  set:function(id,list){id=String(id);if(!/^[1-9]\d{0,8}$/.test(id))return;if(!loaded){queue.push([id,list]);return;}var a=all(),c=clean(list);if(JSON.stringify(a[id]||[])===JSON.stringify(c))return;if(c.length)a[id]=c;else delete a[id];pstore('fx_lottery',Object.keys(a).length?JSON.stringify(a):null);}};
  // rounds that came in from the other device: draw the home page and an open show page again
  W.addEventListener('message',function(e){var m=e.data;if(e.source!==W.parent||!m||m.type!=='FX_PREFS'||!m.prefs||!Object.prototype.hasOwnProperty.call(m.prefs,'fx_lottery'))return;
   setTimeout(function(){try{if(W.currentTab==='home'&amp;&amp;typeof W.renderHome==='function')W.renderHome();}catch(x){}
@@ -10301,32 +10321,82 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
   try{if(typeof W.renderHome==='function')W.renderHome();}catch(e){}
  };
  // One star route row. h = the helpers of the show page (escape, act, link, icons).
+ // v2.3.145 (TP 12/28 「抽選想要每個階段都可以加到行事曆 (可以試試在時間軸加成小區塊的效果嗎~)」): the round's four stages sit in a
+ // small block of their own inside the row, as a mini route (dot + line). Each stage has its own 加入行事曆 button; a stage
+ // that has passed is dimmed, the next one glows. LOTTERY_STAGES ships; window.__fxLotteryStages picks 'block', 'nodes' (stops on the
+ // route line only), 'both' or 'line' (the previous one-line form) in previews.
+ var LOTTERY_STAGES='nodes';
+ var STAGES=[['start','open','報名開始'],['end','apply','報名截止'],['result','result','結果公布'],['pay','pay','付款期限']];
+ function dt(s){var m=String(s||'').match(/^(\d{4})-(\d\d)-(\d\d)T(\d\d:\d\d)$/);if(!m)return '';var d=new Date(+m[1],+m[2]-1,+m[3]),wk='日一二三四五六'.charAt(d.getDay());return (+m[2])+'/'+(+m[3])+'（'+wk+'）'+m[4];}
+ function stageBlock(c,r,h){
+  var e=h.e,now=Date.now(),have=STAGES.filter(function(x){return r[x[0]];});if(!have.length)return '&lt;div class=&quot;fxlt-none&quot;&gt;時間未填&lt;/div&gt;';
+  var nx=W.fxLotteryNext(r),nk=nx&amp;&amp;nx.k;
+  return '&lt;div class=&quot;fxlt-stages&quot;&gt;'+have.map(function(x){var t=ts(r[x[0]]),past=t&amp;&amp;t&lt;now,next=x[1]===nk;
+   var cal='&lt;button type=&quot;button&quot; class=&quot;fxlt-cal&quot; aria-label=&quot;加入行事曆：'+x[2]+'&quot; onclick=&quot;event.stopPropagation();addToCalendar('+c.id+&quot;,'lottery:&quot;+r.i+':'+x[1]+&quot;')&quot;+'&quot;&gt;'+h.ICON.cal+'&lt;/button&gt;';
+   return '&lt;div class=&quot;fxlt-stage'+(past?' past':'')+(next?' next':'')+'&quot;&gt;&lt;span class=&quot;fxlt-dot&quot; aria-hidden=&quot;true&quot;&gt;&lt;/span&gt;&lt;span class=&quot;fxlt-sl&quot;&gt;'+x[2]+'&lt;/span&gt;&lt;span class=&quot;fxlt-sv&quot;&gt;'+e(dt(r[x[0]]))+'&lt;/span&gt;'+cal+'&lt;/div&gt;';}).join('')+'&lt;/div&gt;';}
+ function stageCss(){if(D.getElementById('fxlt-stage-style'))return;var st=D.createElement('style');st.id='fxlt-stage-style';st.textContent=[
+  '.fxlt-stages{position:relative;margin:8px 0 2px;padding:6px 6px 6px 12px;border-radius:12px;background:color-mix(in srgb,var(--surface2,#F3F6FA) 70%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--border,#CCD3DA) 70%,transparent)}',
+  '.fxlt-stages::before{content:&quot;&quot;;position:absolute;left:17px;top:18px;bottom:18px;border-left:1.5px dotted color-mix(in srgb,var(--text2,#6B7280) 55%,transparent)}',
+  '.fxlt-stage{position:relative;display:grid;grid-template-columns:12px 64px minmax(0,1fr) 34px;align-items:center;column-gap:8px;min-height:34px}',
+  '.fxlt-dot{width:8px;height:8px;border-radius:50%;justify-self:center;background:var(--surface,#fff);box-shadow:0 0 0 1.5px var(--text2,#6B7280);z-index:1}',
+  '.fxlt-stage.next .fxlt-dot{background:#B88A2E;box-shadow:0 0 0 2px rgba(184,138,46,.35),0 0 10px rgba(184,138,46,.75)}',
+  '.fxlt-stage.past{opacity:.48}.fxlt-stage.past .fxlt-dot{background:var(--text2,#6B7280)}',
+  '.fxlt-sl{font-size:12px;color:var(--text2);letter-spacing:.04em}.fxlt-sv{font-size:13px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+  '.fxlt-stage.next .fxlt-sv{color:#B88A2E}',
+  '.fxlt-cal{justify-self:end;width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:9px;background:none;color:var(--accent,#384E78);cursor:pointer}.fxlt-cal:active{background:color-mix(in srgb,var(--accent,#384E78) 12%,transparent)}',
+  '.fxlt-cal svg{width:17px;height:17px}.fxlt-none{font-size:12px;color:var(--text2);margin-top:4px}',
+  '.fxlt-node .fxs-date b{font-size:14px;font-weight:700}.fxlt-node .fxs-date span{font-size:10px}.fxlt-node .fxlt-ndot{width:6px;height:6px;margin-top:7px;background:#C9A45A}',
+  '.fxlt-node.next .fxlt-ndot{background:#E0B860;box-shadow:0 0 0 4px #0F1834,0 0 10px rgba(224,184,96,.85)}.fxlt-node.past{opacity:.5}',
+  '.fxlt-nrow{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;margin:-2px 0 10px}.fxlt-ntext{min-width:0}',
+  '.fxlt-nlab{display:block;font-size:12.5px;font-weight:700;color:#E8D3A2;letter-spacing:.02em}.fxlt-node.next .fxlt-nlab{color:#F1C76A}',
+  '.fxlt-nname{display:block;font-size:11px;color:rgba(242,245,247,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+  '.fxlt-node .fxlt-cal{width:28px;height:28px;color:#C9D6E6}.fxlt-node .fxlt-cal svg{width:15px;height:15px}',
+  '.fxlt-node.fxlt-fold{display:none!important}.fxlt-node.fxlt-fold.fxlt-show{display:grid!important}'].join('');D.head.appendChild(st);}
+ function mode(){var m=W.__fxLotteryStages||LOTTERY_STAGES;return /^(block|nodes|both|line)$/.test(m)?m:LOTTERY_STAGES;}
+ // the stages as small stops on the route line (TP 「可以也加在線條上嗎~~ 但字小一點點」), each with its own 加入行事曆
+ // TP 12/28 「整個抽選期程走完可以折疊」: once every stage of a round has passed, its stops fold away under the round's own row,
+ // which gets a 展開階段 button. Open or closed is only for this page view.
+ function done(r){var have=STAGES.filter(function(x){return ts(r[x[0]]);});return have.length&gt;0&amp;&amp;have.every(function(x){return ts(r[x[0]])&lt;Date.now();});}
+ W.fxLotteryFold=function(btn,g){var on=!btn.classList.contains('on');btn.classList.toggle('on',on);btn.textContent=on?'收合階段':'展開階段';
+  [].forEach.call(D.querySelectorAll('.fxlt-g-'+g),function(x){x.classList.toggle('fxlt-show',on);});};
+ W.fxLotteryNodes=function(c,r,h){var m=mode();if(m!=='nodes'&amp;&amp;m!=='both')return [];stageCss();var e=h.e,now=Date.now(),nx=W.fxLotteryNext(r),nk=nx&amp;&amp;nx.k,out=[],fold=done(r)?' fxlt-fold fxlt-g-'+c.id+'-'+r.i:'';
+  STAGES.forEach(function(x){var at=r[x[0]],t=ts(at);if(!at||!t)return;var mm=String(at).match(/T(\d\d:\d\d)$/);
+   // TP 「登記時間的加行事曆可以幫我直接加整個登記區段嗎~ (結束登記就不用加行事曆)」: 報名開始 adds the whole entry window; 報名截止 has no button
+   var lab=x[2],calLab=x[1]==='open'&amp;&amp;r.end?'報名期間':lab;
+   var cal=x[1]==='apply'&amp;&amp;r.start?'':'&lt;button type=&quot;button&quot; class=&quot;fxlt-cal&quot; aria-label=&quot;加入行事曆：'+calLab+'&quot; onclick=&quot;event.stopPropagation();addToCalendar('+c.id+&quot;,'lottery:&quot;+r.i+':'+x[1]+&quot;')&quot;+'&quot;&gt;'+h.ICON.cal+'&lt;/button&gt;';
+   var left=typeof W.fxRouteTimeLeft==='function'&amp;&amp;W.fxRouteTimeLeft();out.push({t:t,at:at,hm:mm?mm[1]:'',cls:(t&lt;now?'past':'')+(x[1]===nk?' next':'')+fold,html:'&lt;div class=&quot;fxlt-nrow&quot;&gt;&lt;div class=&quot;fxlt-ntext&quot;&gt;&lt;span class=&quot;fxlt-nlab&quot;&gt;'+x[2]+(mm&amp;&amp;!left?' '+mm[1]:'')+'&lt;/span&gt;&lt;span class=&quot;fxlt-nname&quot;&gt;'+e(W.fxLotteryLabel(r))+'&lt;/span&gt;&lt;/div&gt;'+cal+'&lt;/div&gt;'});});
+  return out;};
  W.fxLotteryRowInner=function(c,r,h){
-  var e=h.e,lines=[];
-  if(r.start||r.end)lines.push('報名 '+e(r.start&amp;&amp;r.end?md(r.start)+' – '+md(r.end):md(r.start||r.end)));
-  if(r.result)lines.push('公布 '+e(md(r.result)));
-  if(r.pay)lines.push('付款 '+e(md(r.pay))+' 前');
-  if(r.elig)lines.push('資格 '+e(r.elig));
-  if(!lines.length)lines.push('時間未填');
+  var e=h.e;
+  if(mode()==='line'){var lines=[];
+   if(r.start||r.end)lines.push('報名 '+e(r.start&amp;&amp;r.end?md(r.start)+' – '+md(r.end):md(r.start||r.end)));
+   if(r.result)lines.push('公布 '+e(md(r.result)));if(r.pay)lines.push('付款 '+e(md(r.pay))+' 前');if(r.elig)lines.push('資格 '+e(r.elig));if(!lines.length)lines.push('時間未填');
+   var st0='&lt;span class=&quot;fxlt-st fxlt-st-'+(r.state||'none')+'&quot;&gt;'+STATE_TEXT[r.state||'']+'&lt;/span&gt;',nx0=W.fxLotteryNext(r),l0=[];
+   if(r.state!=='lost'&amp;&amp;r.state!=='won')l0.push(h.link(r.url,'開售票頁'));if(nx0)l0.push(h.act('addToCalendar('+c.id+&quot;,'lottery:&quot;+r.i+&quot;:&quot;+nx0.k+&quot;')&quot;,'加入行事曆 · '+nx0.lab,h.ICON.cal));
+   return h.ev('LOTTERY',e(W.fxLotteryLabel(r)),lines.join('&lt;br&gt;')+'&lt;br&gt;'+st0)+h.acts(l0.concat(stateActs(c,r,h)));}
+  stageCss();var md0=mode();
   var st='&lt;span class=&quot;fxlt-st fxlt-st-'+(r.state||'none')+'&quot;&gt;'+STATE_TEXT[r.state||'']+'&lt;/span&gt;';
-  var inner=h.ev('LOTTERY',e(W.fxLotteryLabel(r)),lines.join('&lt;br&gt;')+'&lt;br&gt;'+st);
-  var nx=W.fxLotteryNext(r),list=[];
-  if(r.state!=='lost'&amp;&amp;r.state!=='won')list.push(h.link(r.url,'開售票頁'));
-  if(nx)list.push(h.act('addToCalendar('+c.id+&quot;,'lottery:&quot;+r.i+&quot;:&quot;+nx.k+&quot;')&quot;,'加入行事曆 · '+nx.lab,h.ICON.cal));
-  var set=function(s,label){return h.act('fxLotterySetState('+c.id+','+r.i+&quot;,'&quot;+s+&quot;')&quot;,label,'');};
+  var sub=st+(r.elig?'&lt;span class=&quot;fxlt-elig&quot;&gt;　資格 '+e(r.elig)+'&lt;/span&gt;':'');
+  var inner=h.ev('LOTTERY',e(W.fxLotteryLabel(r)),sub)+(md0==='nodes'?'':stageBlock(c,r,h));
+  var list=[];if(r.state!=='lost'&amp;&amp;r.state!=='won')list.push(h.link(r.url,'開售票頁'));
+  if(md0!=='block'&amp;&amp;done(r))list.push('&lt;button type=&quot;button&quot; class=&quot;fxl-act fxlt-fold-b&quot; onclick=&quot;event.stopPropagation();fxLotteryFold(this,\''+c.id+'-'+r.i+'\')&quot;&gt;展開階段&lt;/button&gt;');
+  return inner+h.acts(list.concat(stateActs(c,r,h)));
+ };
+ function stateActs(c,r,h){var list=[],set=function(s,label){return h.act('fxLotterySetState('+c.id+','+r.i+&quot;,'&quot;+s+&quot;')&quot;,label,'');};
   if(!r.state)list.push(set('applied','我已報名'));
   else if(r.state==='applied'){list.push(set('won','中選'));list.push(set('lost','落選'));}
   else if(r.state==='won')list.push(h.act('editFromView()','付款後改成待取票',h.ICON.edit));
-  return inner+h.acts(list);
- };
+  return list;}
  // Calendar: kind is lottery:&lt;round&gt;:&lt;open|apply|result|pay&gt;.
  W.fxLotteryCalendar=function(c,kind){
   var m=/^lottery:(\d+):(open|apply|result|pay)$/.exec(String(kind||''));if(!m)return null;
   var r=W.fxLotteries(c)[+m[1]];if(!r)return {err:'這場沒有這個抽選'};
-  var map={open:['start','抽選報名開始'],apply:['end','抽選報名截止'],result:['result','抽選結果公布'],pay:['pay','抽選付款期限']},f=map[m[2]],at=r[f[0]];
+  var map={open:['start',r.end?'抽選報名期間':'抽選報名開始'],apply:['end','抽選報名截止'],result:['result','抽選結果公布'],pay:['pay','抽選付款期限']},f=map[m[2]],at=r[f[0]];
   if(!at)return {err:'這個抽選沒有'+f[1].replace('抽選','')+'時間'};
   var lines=[];if(r.elig)lines.push('資格：'+r.elig);if(r.url)lines.push('售票連結：'+r.url);
-  return {at:at,summary:'【'+f[1]+(r.name?'・'+r.name:'')+'】',lines:lines};
+  // v2.3.145: 報名期間 is one event from 報名開始 to 報名截止
+  var until=m[2]==='open'&amp;&amp;r.end&amp;&amp;ts(r.end)&gt;ts(r.start)?r.end:'';
+  return {at:at,until:until,summary:'【'+f[1]+(r.name?'・'+r.name:'')+'】',lines:lines};
  };
 
  // ── edit page: a 抽選 section before 一般售票 ──
@@ -10359,6 +10429,8 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
   if(!D.getElementById('fx-lt-style')){var s=el('style');s.id='fx-lt-style';s.textContent=[
    '.fx-lt-wrap{margin:6px 0 4px}.fx-lt-list{display:flex;flex-direction:column;gap:12px;margin-top:4px}',
    '.fx-lt-block{padding:14px 14px 4px;border-radius:14px;background:var(--surface2,#F3F6FA);box-shadow:inset 0 0 0 1px var(--border,#CCD3DA)}',
+   '.fx-lt-block .form-row{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.fx-lt-block .form-row&gt;.form-group{min-width:0;margin-right:0}',
+   '.fx-lt-block .form-input{box-sizing:border-box;width:100%;min-width:0;max-width:100%}',
    '.fx-lt-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.fx-lt-title{font-size:12px;font-weight:800;color:var(--text)}',
    '.fx-lt-remove{border:0;background:none;color:var(--text2);font-size:12px;padding:4px 2px}',
    '.fx-lt-add{display:block;width:100%;margin:10px 0 6px;padding:11px;border-radius:12px;border:1px dashed var(--border,#CCD3DA);background:none;color:var(--accent);font-size:13px;font-weight:700}',
@@ -10368,7 +10440,8 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
    '.fxlt-st-none::before,.fxlt-st-lost::before{box-shadow:none;opacity:.6}'].join('');D.head.appendChild(s);}
   return true;
  }
- function fill(c){if(!install())return;list.innerHTML='';W.fxLotteries(c).forEach(function(r){list.appendChild(block(r));});relabel();}
+ var filledFor=null;
+ function fill(c){if(!install())return;filledFor=c&amp;&amp;c.id!=null?String(c.id):null;list.innerHTML='';W.fxLotteries(c).forEach(function(r){list.appendChild(block(r));});relabel();}
  W.fxLotteryFill=fill;
  W.fxLotteryFormRows=rows;
  install();
@@ -10382,7 +10455,19 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
   var sc=W.saveConcert;if(typeof sc!=='function'||sc._fxLottery)return;
   var w=function(){var id=typeof editConcertId!=='undefined'?editConcertId:null,l=rows(),before=(W.concertData||[]).map(function(c){return c.id;});
    var r=sc.apply(this,arguments);
-   try{if(id)W.fxLotteryStore.set(id,l);else if(l.length){var n=0,t=setInterval(function(){var nw=(W.concertData||[]).filter(function(c){return before.indexOf(c.id)&lt;0;});if(nw.length===1){clearInterval(t);W.fxLotteryStore.set(nw[0].id,l);}else if(++n&gt;40)clearInterval(t);},250);}}catch(e){}
+   // v2.3.144: rounds are only written from this show's own edit page, as it was filled when the page opened, so a list left
+   // over from another show or a page that never showed them can neither wipe nor replace them; 移除 there still removes.
+   var key=id!=null?String(id):null,was=key?JSON.stringify(W.fxLotteryStore.get(key)):'';
+   try{if(id&amp;&amp;filledFor===key)W.fxLotteryStore.set(id,l);else if(l.length){var n=0,t=setInterval(function(){var nw=(W.concertData||[]).filter(function(c){return before.indexOf(c.id)&lt;0;});if(nw.length===1){clearInterval(t);W.fxLotteryStore.set(nw[0].id,l);}else if(++n&gt;40)clearInterval(t);},250);}}catch(e){}
+   // v2.3.144 (TP 12/28 「重填但存不了」「按儲存會跳回來 沒有紅字」): when only the rounds changed, V2 itself has nothing new to save
+   // and keeps the edit page open with 「沒有變更」. The rounds were already kept, so the page now closes as after any save.
+   if(key&amp;&amp;filledFor===key&amp;&amp;JSON.stringify(clean(l))!==was){var tries=0,tk=setInterval(function(){var ov=D.getElementById('concertSheetOverlay'),cm=D.getElementById('fx-concert-message');
+    if(!ov||!ov.classList.contains('show')){clearInterval(tk);return;}
+    if(cm&amp;&amp;/^沒有變更/.test(cm.textContent||'')){clearInterval(tk);cm.textContent='';var why=D.getElementById('fxvSaveWhy');if(why){why.hidden=true;why.textContent='';}
+     try{if(typeof W.closeConcertModal==='function')W.closeConcertModal();else ov.classList.remove('show');}catch(e){}
+     try{var c=(W.concertData||[]).find(function(x){return String(x.id)===key;});if(c&amp;&amp;typeof W.fxFlightLog==='function'&amp;&amp;D.getElementById('concertView')&amp;&amp;D.getElementById('concertView').classList.contains('show'))W.fxFlightLog(c);}catch(e){}
+     try{if(W.currentTab==='home'&amp;&amp;typeof W.renderHome==='function')W.renderHome();}catch(e){}return;}
+    if(++tries&gt;40)clearInterval(tk);},150);}
    return r;};
   Object.keys(sc).forEach(function(k){w[k]=sc[k];});w._fxLottery=true;W.saveConcert=w;
  }
@@ -10597,7 +10682,7 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
    // v2.3.139: a lottery round's 報名開始／報名截止／結果公布／付款期限 as a short event at that time
    var lt=typeof fxLotteryCalendar==='function'?fxLotteryCalendar(c,kind):null;
    if(!lt||lt.err){note(lt&amp;&amp;lt.err||'這場沒有這個抽選');return;}
-   s=icsStamp(lt.at);e=addHour(s,1);summary=lt.summary+name;lines=lines.concat(lt.lines);
+   s=icsStamp(lt.at);e=lt.until?icsStamp(lt.until):addHour(s,1);summary=lt.summary+name;lines=lines.concat(lt.lines);
   }else if(kind==='sale'){
    if(!c.saleDate){note('這場沒有一般售票時間');return;}
    s=icsStampDC(c.saleDate,c.saleClock);e=s;summary='【售票】'+name;
@@ -13405,7 +13490,7 @@ try{
 }
 window.fxPaper={read,open}
 })();
-&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.143&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
+&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.145&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
 &lt;/html&gt;"></iframe></template><script>const fxVariant="v2";// This parent persists only the isolated synthetic route, never tokens or business data.
 const fxKey='fanaxy.synthetic.ui.v2329.'+fxVariant;
 window.addEventListener('message',e=>{
@@ -19266,7 +19351,7 @@ window.FANAXY_RELEASE_CONFIG={
  google:{clientId:'572542517903-838346ubpiappoibgm0o5632mr74qplq.apps.googleusercontent.com',emailSha256:'52f55def066a34e70692fd1aff6db13f92a6ded949661c53602761290d716ccf',book:'1wg8vLcBEscfiEC6Cz7CElodBLsHEpFD78Cdzec0czC0',title:'Fanaxy｜受控資料移轉 v2.2.5 測試副本',archiveSheetId:1290947824}
 };
 
-</script><script>// Fanaxy v2.3.143 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
+</script><script>// Fanaxy v2.3.145 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
 // Microsoft: MSAL 4.x redirect login, token cache in localStorage, engine auth session
 // (approved account + drive only). Data: shared browser runtime (OneDrive version chain).
 // Google: optional click-to-connect, open-time source import (read-only, no Gmail scope).
@@ -19291,7 +19376,7 @@ const SCOPES=['https://graph.microsoft.com/User.Read','https://graph.microsoft.c
 const $=id=>document.getElementById(id);
 // v2.3.87: the version, from this file's first line, is shown at the top of the timing panel and (via the build) at
 // the bottom of the home page inside the UI frame.
-const FX_VERSION='v2.3.143';
+const FX_VERSION='v2.3.145';
 // ---- v2.3.77 (A) timing ----
 // ?timing=1 turns the panel on for this device, ?timing=0 off (kept in localStorage because the
 // Microsoft sign-in redirect drops the address query). Times are ms since the page started loading.
