@@ -9965,7 +9965,8 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
  // v2.3.107 backdrop: the show's own colour as a soft glow at the top, and faint sparkles down both sides.
  var SPARKS=[[6,118,12,.55,5.2,0],[88,64,9,.45,6.4,1.6],[93,300,13,.5,5.8,3.1],[4,520,9,.4,6.8,.8],[95,760,11,.45,5.6,2.4],[5,1010,12,.5,6.2,4.0],[91,1250,9,.4,5.4,1.2],[8,1400,10,.45,6.0,2.8]];
  function tintRgb(c){
-  var s=String(c.coverColor||c.autoColor||'').trim(),m;
+  // v2.3.147: a show without a poster takes the colour of its galaxy poster (frame-poster-fill.js) once it is known
+  var s=String(c.coverColor||c.autoColor||(!c.cover&amp;&amp;typeof window.fxPosterTint==='function'?window.fxPosterTint(c.id):'')||'').trim(),m;
   if((m=/^#([0-9a-f]{6})$/i.exec(s)))return [0,2,4].map(function(i){return parseInt(m[1].slice(i,i+2),16);}).join(',');
   if((m=/^#([0-9a-f]{3})$/i.exec(s)))return m[1].split('').map(function(x){return parseInt(x+x,16);}).join(',');
   if((m=/rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})/i.exec(s)))return [m[1],m[2],m[3]].map(function(x){return Math.min(255,+x);}).join(',');
@@ -10576,6 +10577,9 @@ window.fxAsk=function(msg,okLabel){return new Promise(function(done){
   P+'.fxv-home&gt;#homeAsk:empty,'+P+'.fxv-home&gt;#homeRecap:empty{display:none}',
   P+'.fxc-home&gt;#homeRecap&gt;*,'+P+'.fxc-home&gt;#homeAsk&gt;*{margin-bottom:0!important}',
   P+'.fxv-home&gt;*+*{margin-top:var(--fxu-gap)!important}',
+  // v2.3.147 (TP 12/30 「首頁的即將到來卡片 跟header黏在一起 有點奇怪」): the first card had no space above it once its own padding
+  // went into the card; it now sits one block gap under the header, like the gap between the cards
+  P+'.fxv-home&gt;#fxvTop:first-child{margin-top:var(--fxu-gap)!important}',
   // headings: one size, inside the card
   P+'.fxv-head{margin:0 0 10px}'+P+'.fxv-head h2,'+P+'.fxv-head-sm h2{font-size:19px;font-weight:600}',
   // 即將到來: the section is the card; heading on top, poster edge to edge, then the details and the next two shows as rows
@@ -11383,9 +11387,36 @@ var fxPosterArt=(function(){
    slots.push(cv)
   }catch(_){ /* The original star field remains if canvas is unavailable. */ }
  }
- return {show:show}
+ // v2.3.147 (TP 12/30 「之前有多放好幾張海報圖當隨機佔位符 好像只有更新到首頁 演唱會列表跟詳細頁沒有更新到」): the same art as
+ // an image for the 演唱會 list cards and the show page, the same design per show as on home. One image per design and
+ // size is drawn once and kept for the page's life (16 designs at most).
+ const urls={}
+ function url(id,big){
+  const index=pick(id),w=big?800:400,k=index+':'+w
+  if(urls[k])return urls[k]
+  try{
+   const cv=document.createElement('canvas');cv.width=w;cv.height=w*1.25
+   paint(cv,index)
+   urls[k]=cv.toDataURL('image/jpeg',.9);cv.width=cv.height=0
+   return urls[k]
+  }catch(_){return ''}
+ }
+ // TP 12/30 「列表的卡片底色會抓隨機海報的顏色嗎~」→「加進去」: each design's own colour, read from its picture the way a
+ // real poster's colour is read (extractColor), once per design; tintNow gives it once known, '' before
+ const tints={}
+ function tint(id,cb){
+  const i=pick(id)
+  if(Object.prototype.hasOwnProperty.call(tints,i)&amp;&amp;tints[i]!==undefined){if(cb)cb(tints[i]);return tints[i]}
+  const u=url(id,false)
+  if(!u||typeof extractColor!=='function'){tints[i]=null;if(cb)cb(null);return null}
+  extractColor(u,function(col){tints[i]=typeof col==='string'&amp;&amp;/^#[0-9a-f]{6}$/i.test(col)?col:null;if(cb)cb(tints[i])})
+  return undefined
+ }
+ function tintNow(id){const v=tints[pick(id)];return typeof v==='string'?v:''}
+ return {show:show,url:url,pick:pick,tint:tint,tintNow:tintNow}
 })()
 
+ W.fxPosterArt=typeof fxPosterArt!==&quot;undefined&quot;?fxPosterArt:null; // v2.3.147: also used by the 演唱會 list and the show page (frame-poster-fill.js)
  var cardCache={},miniCache={},singleCache={};
  function posterEntry(cache,c,cls,full){
   var key=String(c.id),ref=typeof c.cover==='string'?c.cover:'',ent=cache[key];
@@ -12129,6 +12160,43 @@ var fxPosterArt=(function(){
  (D.head||D.documentElement).appendChild(css);
  var base=W.renderConcertStats;if(typeof base==='function'){W.renderConcertStats=function(){var r=base.apply(this,arguments);try{draw();}catch(e){}return r;};}
  W.fxConcertTabsTest={draw:draw,counts:counts};
+})();
+&lt;/script&gt;&lt;script&gt;// v2.3.147 (TP 12/30 「之前有多放好幾張海報圖當隨機佔位符 好像只有更新到首頁 演唱會列表跟詳細頁沒有更新到」): v2.3.136 drew the
+// sixteen text-free galaxy posters only on home (it said so: 「不改…演唱會列表」). A show without a poster now gets the same
+// design in the 演唱會 list (and the recap cards, which are the same tickets) and on its show page, picked by its id as on
+// home. Only the screen changes: nothing is written to the show, and a real poster always wins.
+(function(){
+ 'use strict';
+ var W=window,D=document;
+ function art(){return W.fxPosterArt&amp;&amp;typeof W.fxPosterArt.url==='function'?W.fxPosterArt:null;}
+ function shows(){return Array.isArray(W.concertData)?W.concertData:(typeof concertData!=='undefined'&amp;&amp;Array.isArray(concertData)?concertData:[]);}
+ function byId(id){id=Number(id);return shows().find(function(c){return c&amp;&amp;c.id===id;})||null;}
+ // the 演唱會 list (and recap) tickets: .ticket.n3.nocover holds a star cluster where the poster would be
+ function cards(root){var A=art();if(!A)return;[].forEach.call((root||D).querySelectorAll('.ticket.n3.nocover[data-cid],.ticket.n3.fxpa-tk[data-cid]'),function(t){
+  var p=t.querySelector('.n3-poster');if(!p||p.querySelector('img.fxpa'))return;var c=byId(t.getAttribute('data-cid'));if(!c||c.cover)return;
+  var u=A.url(c.id,false);if(!u)return;var img=D.createElement('img');img.className='fxpa';img.alt='';img.setAttribute('aria-hidden','true');
+  // TP 「列表的卡片底色會抓隨機海報的顏色嗎~」→「加進去」: the card then takes its colour from the picture exactly as a card
+  // with a real poster does (V2's own colour reading), so it no longer counts as a card without a poster
+  t.classList.remove('nocover');t.classList.add('fxpa-tk');img.onload=function(){try{if(typeof n3PosterEdgeLoaded==='function')n3PosterEdgeLoaded(img);}catch(e){}};img.src=u;
+  p.classList.add('fxpa-on');p.appendChild(img);});}
+ // the show page's big poster: V2 shows 🎵 there when a show has none
+ function hero(id){var A=art(),c=byId(id);if(!A||!c||c.cover)return;var img=D.getElementById('cvHeroImg'),ph=D.getElementById('cvHeroPh');if(!img)return;
+  var u=A.url(c.id,true);if(u&amp;&amp;!(img.getAttribute('src')===u&amp;&amp;img.style.display!=='none')){img.onerror=null;img.src=u;img.style.display='';img.classList.add('fxpa-hero');if(ph)ph.style.display='none';}
+  // the page takes the picture's colour too (as a real poster's page does), redrawn once when the colour is known
+  if(typeof A.tint==='function')A.tint(c.id,function(col){var cv=D.getElementById('concertView');if(!col||!cv||!cv.classList.contains('show')||(typeof viewConcertId!=='undefined'&amp;&amp;viewConcertId!==c.id)||c.cover||c.coverColor||c.autoColor)return;
+   if(cv._fxpaTint===col+':'+c.id)return;cv._fxpaTint=col+':'+c.id;cv.style.setProperty('--cv-color',col);try{if(typeof setGlassTint==='function')setGlassTint(col);if(typeof setThemeColor==='function')setThemeColor(col);}catch(e){}
+   try{if(typeof W.fxFlightLog==='function')W.fxFlightLog(c);}catch(e){}});}
+ W.fxPosterTint=function(id){var A=art();return A&amp;&amp;typeof A.tintNow==='function'?A.tintNow(id):'';};
+ function css(){if(D.getElementById('fxpa-style'))return;var s=D.createElement('style');s.id='fxpa-style';
+  s.textContent='.n3-poster.fxpa-on&gt;:not(img){display:none}.n3-poster img.fxpa{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}';D.head.appendChild(s);}
+ css();
+ function wrap(name,after){var f=W[name];if(typeof f!=='function'||f._fxpa)return;var g=function(){var r=f.apply(this,arguments),a=arguments;try{after.apply(null,a);}catch(e){}setTimeout(function(){try{after.apply(null,a);}catch(e){}},0);return r;};
+  Object.keys(f).forEach(function(k){g[k]=f[k];});g._fxpa=true;W[name]=g;}
+ function hook(){wrap('renderConcerts',function(){cards();});wrap('renderRecap',function(){cards();});wrap('openConcertView',function(id){hero(id);});}
+ hook();setTimeout(hook,0);setTimeout(hook,1500);
+ // the lists can also be drawn by other code paths: fill any new ticket that appears
+ if(typeof W.MutationObserver==='function'){var t=0;new W.MutationObserver(function(){clearTimeout(t);t=setTimeout(function(){cards();var cv=D.getElementById('concertView');if(cv&amp;&amp;cv.classList.contains('show')&amp;&amp;typeof viewConcertId!=='undefined')hero(viewConcertId);},50);}).observe(D.body,{childList:true,subtree:true});}
+ W.fxPosterFill=Object.freeze({cards:cards,hero:hero});
 })();
 &lt;/script&gt;&lt;script&gt;// v2.3.128 (TP 「預購頁 請幫我用奶霜的版型套主題色」): the 預購 list in the 奶霜 layout (K1 on the design page) with the V2
 // light-blue theme colours (TP's 「奶霜＋藍星 option 3」), and the 星空 theme through the same colour variables.
@@ -13702,7 +13770,7 @@ window.fxPaper={read,open}
  setTimeout(auto,9000);
  var r0=W.render;if(typeof r0==='function'&amp;&amp;!r0._fxfx){var r2=function(){var r=r0.apply(this,arguments);setTimeout(auto,500);return r;};Object.keys(r0).forEach(function(k){r2[k]=r0[k];});r2._fxfx=true;W.render=r2;}
 })();
-&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.146&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
+&lt;/script&gt;&lt;script&gt;(function(){var V=&quot;v2.3.147&quot;;window.fxVersion=V;function put(){var h=document.getElementById(&quot;homePage&quot;);if(!h)return;var e=document.getElementById(&quot;fxVersion&quot;);if(!e){e=document.createElement(&quot;div&quot;);e.id=&quot;fxVersion&quot;;e.style.cssText=&quot;text-align:center;font-size:11px;color:var(--text3,#999);opacity:.7;padding:18px 0 4px;user-select:text&quot;;e.textContent=&quot;Fanaxy V2 &quot;+V;}if(h.lastElementChild!==e)h.appendChild(e);}var o=window.renderHome;if(typeof o===&quot;function&quot;)window.renderHome=function(){var r=o.apply(this,arguments);try{put();}catch(x){}return r;};put();})();&lt;/script&gt;&lt;/body&gt;
 &lt;/html&gt;"></iframe></template><script>const fxVariant="v2";// This parent persists only the isolated synthetic route, never tokens or business data.
 const fxKey='fanaxy.synthetic.ui.v2329.'+fxVariant;
 window.addEventListener('message',e=>{
@@ -19563,7 +19631,7 @@ window.FANAXY_RELEASE_CONFIG={
  google:{clientId:'572542517903-838346ubpiappoibgm0o5632mr74qplq.apps.googleusercontent.com',emailSha256:'52f55def066a34e70692fd1aff6db13f92a6ded949661c53602761290d716ccf',book:'1wg8vLcBEscfiEC6Cz7CElodBLsHEpFD78Cdzec0czC0',title:'Fanaxy｜受控資料移轉 v2.2.5 測試副本',archiveSheetId:1290947824}
 };
 
-</script><script>// Fanaxy v2.3.146 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
+</script><script>// Fanaxy v2.3.147 release host (v2.3.67 base) (parent page around the unchanged sandboxed V2 UI).
 // Microsoft: MSAL 4.x redirect login, token cache in localStorage, engine auth session
 // (approved account + drive only). Data: shared browser runtime (OneDrive version chain).
 // Google: optional click-to-connect, open-time source import (read-only, no Gmail scope).
@@ -19588,7 +19656,7 @@ const SCOPES=['https://graph.microsoft.com/User.Read','https://graph.microsoft.c
 const $=id=>document.getElementById(id);
 // v2.3.87: the version, from this file's first line, is shown at the top of the timing panel and (via the build) at
 // the bottom of the home page inside the UI frame.
-const FX_VERSION='v2.3.146';
+const FX_VERSION='v2.3.147';
 // ---- v2.3.77 (A) timing ----
 // ?timing=1 turns the panel on for this device, ?timing=0 off (kept in localStorage because the
 // Microsoft sign-in redirect drops the address query). Times are ms since the page started loading.
